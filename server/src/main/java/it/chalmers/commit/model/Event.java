@@ -31,21 +31,18 @@ public final class Event {
         updateEvent(name, description, date, endDate, capacity, signupDeadline);
     }
 
-    // TODO: Use the State pattern here as in publishEvent(). Only PUBLISHED may return CANCELLED,
-    // and only before the event starts.
     public void cancelEvent() {
-        if (!isPublishedBeforeStart()) {
-            throw new IllegalStateException("Only published events can be cancelled before they start");
-        }
-        this.status = EventStatus.CANCELLED;
+        this.status = getStatus().cancel(LocalDateTime.now(), date);
     }
 
     // A null deadline means signups remain open until the event starts.
     public void updateEvent(String name, String description, LocalDateTime date,
                             LocalDateTime endDate, int capacity, LocalDateTime signupDeadline) {
-        // TODO: Delegate edit permission to EventStatus. DRAFT allows edits. PUBLISHED requires
-        // both the current and proposed start times to be in the future.
-        requireEditable();
+        EventStatus currentStatus = getStatus();
+        LocalDateTime now = LocalDateTime.now();
+        if (!currentStatus.canEdit(now, this.date)) {
+            throw new IllegalStateException("Only drafts and published events that have not started can be updated");
+        }
         requireText(name, "Name");
         Objects.requireNonNull(description, "Description is required");
         Objects.requireNonNull(date, "Event date is required");
@@ -61,9 +58,7 @@ public final class Event {
         if (capacity <= 0 || capacity < attendees.size()) {
             throw new IllegalArgumentException("Capacity must be positive and fit all attendees");
         }
-        if (this.status == EventStatus.PUBLISHED && !date.isAfter(LocalDateTime.now())) {
-            throw new IllegalArgumentException("A published event must start in the future");
-        }
+        currentStatus.validateNewStartDate(now, date);
 
         this.name = name;
         this.description = description;
@@ -75,18 +70,15 @@ public final class Event {
     }
 
     public void publishEvent() {
-        this.status = this.status.publish(LocalDateTime.now(), date);
+        this.status = getStatus().publish(LocalDateTime.now(), date);
     }
 
     public int getAvailableSpots() {
         return capacity - attendees.size();
     }
 
-    // TODO: Delegate canSignup() to EventStatus. Only PUBLISHED accepts signups before the
-    // deadline, even when all confirmed spots are taken.
     public boolean canSignup() {
-        return getStatus() == EventStatus.PUBLISHED
-                && LocalDateTime.now().isBefore(signupDeadline);
+        return getStatus().canSignup(LocalDateTime.now(), signupDeadline);
     }
 
     // TODO(team): When merging the Signup and Queue implementations, check which signup
@@ -116,11 +108,9 @@ public final class Event {
         return signup;
     }
 
-    // TODO: Delegate withdrawal permission to EventStatus. PUBLISHED allows withdrawals until
-    // the event starts, including after the signup deadline.
     // TODO(team): Reuse the merged Signup/Queue API for removal and promotion when available.
     public void cancelSignup(User guest) {
-        if (!isPublishedBeforeStart()) {
+        if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
             throw new IllegalStateException("Signups can only be cancelled before the event starts");
         }
 
@@ -147,16 +137,6 @@ public final class Event {
             attendees.put(next.getKey(), next.getValue());
             iterator.remove();
         }
-    }
-
-    private void requireEditable() {
-        if (status != EventStatus.DRAFT && !isPublishedBeforeStart()) {
-            throw new IllegalStateException("Only drafts and published events that have not started can be updated");
-        }
-    }
-
-    private boolean isPublishedBeforeStart() {
-        return getStatus() == EventStatus.PUBLISHED && LocalDateTime.now().isBefore(date);
     }
 
     private static String requireUserId(User user) {
