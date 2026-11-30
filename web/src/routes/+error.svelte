@@ -9,13 +9,25 @@
 <div class="container page-container">
 	<section class="panel error-panel">
 		<p class="eyebrow">{page.status}</p>
-		<h1 class="page-title">{page.status === 404 ? 'Här var det tomt.' : 'Något gick fel.'}</h1>
+		<h1 class="page-title">
+			{page.status === 409
+				? 'Eventet kan inte ändras.'
+				: page.status === 404
+					? 'Här var det tomt.'
+					: 'Något gick fel.'}
+		</h1>
 		<p>
 			{page.status === 404
 				? 'Sidan eller eventet du letar efter kunde inte hittas.'
-				: 'Försök igen om en stund.'}
+				: page.status === 409
+					? page.error?.message
+					: 'Försök igen om en stund.'}
 		</p>
-		<a class="button" href={resolve('/')}>Till startsidan <Icon name="arrow" size={18} /></a>
+		{#if page.status === 409 && page.route.id?.startsWith('/host/')}
+			<a class="button" href={resolve('/host')}>Till Mina event <Icon name="arrow" size={18} /></a>
+		{:else}
+			<a class="button" href={resolve('/')}>Till startsidan <Icon name="arrow" size={18} /></a>
+		{/if}
 	</section>
 </div>
 

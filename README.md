@@ -2,7 +2,7 @@
 
 En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `web/` och den befintliga Spring Boot-servern i `server/`.
 
-**För att se och testa skissen behöver du bara starta frontend.** Databas, Java och server behövs inte för det.
+**För att testa prototypen behöver du bara starta frontend.** Öppna [gästvyn](http://localhost:5173/) för att bläddra bland event eller [arrangörsvyn](http://localhost:5173/host) för att publicera ett event. Båda adresserna fungerar utan inloggning.
 
 ## Vad fungerar nu?
 
@@ -12,7 +12,7 @@ En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `w
 - Bekräftelse för en testanmälan, samt lägen för fullbokade/stängda event och okända adresser.
 - Svenska texter och IT-sektionens turkosa färg `#09CDDA`, enligt [stadgan §14.2](https://docs.chalmers.it/stadga.pdf).
 
-Alla event, arrangörer och platser i listan är **exempeldata**. Formuläret kontrollerar uppgifter men sparar dem inte, bokar ingen plats och skickar inget mejl. Använd påhittade uppgifter. Gamma-inloggning, betalning, kö och koppling till Spring Boot är ännu inte implementerade.
+Listan innehåller exempeldata och event som publicerats via `/host`. Publicerade event sparas i `web/.data/events.sqlite` när du kör från `web/` och finns kvar efter omstart. Gästernas anmälningar är fortfarande testanmälningar. Använd påhittade uppgifter när du provar anmälan.
 
 ## Verktyg och versioner
 

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	let hostView = $derived(page.route.id?.startsWith('/host') ?? false);
 </script>
 
 <header class="site-header">
@@ -10,11 +12,17 @@
 			<span>event<span class="brand-dot">.</span></span>
 		</a>
 		<nav aria-label="Huvudmeny">
-			<a class="nav-link" href={`${resolve('/')}#events`}>Alla event</a>
+			<a class="nav-link list-link" href={hostView ? resolve('/host') : `${resolve('/')}#events`}
+				>{hostView ? 'Mina event' : 'Alla event'}</a
+			>
 			<a class="nav-link how-link" href={`${resolve('/')}#sa-funkar-det`}>Så funkar det</a>
 			<a class="section-link" href="https://chalmers.it/"
 				>IT-sektionen <Icon name="arrow-up-right" size={16} /></a
 			>
+			<div class="view-switch" role="group" aria-label="Välj prototypvy">
+				<a href={resolve('/')} aria-current={!hostView ? 'true' : undefined}>Gäst</a>
+				<a href={resolve('/host')} aria-current={hostView ? 'true' : undefined}>Arrangör</a>
+			</div>
 		</nav>
 	</div>
 </header>
@@ -78,6 +86,26 @@
 		border-left: 1px solid var(--border);
 		padding: 10px 0 10px 24px;
 	}
+	.view-switch {
+		display: inline-flex;
+		padding: 3px;
+		border: 1px solid var(--border);
+		border-radius: 6px;
+		background: var(--background);
+	}
+	.view-switch a {
+		padding: 8px 12px;
+		border-radius: 3px;
+	}
+	.view-switch a[aria-current] {
+		background: var(--ink);
+		color: var(--surface);
+	}
+	@media (max-width: 760px) {
+		.section-link {
+			display: none;
+		}
+	}
 	@media (max-width: 640px) {
 		.header-inner {
 			min-height: 72px;
@@ -103,8 +131,8 @@
 			font-size: 22px;
 		}
 	}
-	@media (max-width: 380px) {
-		.section-link {
+	@media (max-width: 440px) {
+		.list-link {
 			display: none;
 		}
 	}

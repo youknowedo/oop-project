@@ -1,8 +1,9 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { resolve } from '$app/paths';
 	import EventCard from './EventCard.svelte';
-	import { eventCategories, type EventCategory, type StudentEvent } from '../types';
-	let { events }: { events: StudentEvent[] } = $props();
+	import { canEditEvent, eventCategories, type EventCategory, type StudentEvent } from '../types';
+	let { events, editable = false }: { events: StudentEvent[]; editable?: boolean } = $props();
 	let category = $state<EventCategory | 'Alla'>('Alla');
 	let search = $state('');
 	const categories = ['Alla', ...eventCategories] as const;
@@ -36,7 +37,30 @@
 </p>
 {#if filteredEvents.length}
 	<div class="event-grid">
-		{#each filteredEvents as event (event.id)}<EventCard {event} />{/each}
+		{#each filteredEvents as event (event.id)}
+			{#if editable}
+				<div class="editable-card">
+					<EventCard {event} />
+					{#if canEditEvent(event)}
+						<a
+							class="button button-secondary"
+							href={resolve('/host/redigera/[slug]', { slug: event.slug })}
+							>Redigera<span class="sr-only"> {event.title}</span></a
+						>
+					{:else}
+						<button class="button button-secondary" disabled>
+							{event.status === 'CANCELLED'
+								? 'Inställt'
+								: event.status === 'FINISHED'
+									? 'Avslutat'
+									: 'Påbörjat'} · Redigering låst
+						</button>
+					{/if}
+				</div>
+			{:else}
+				<EventCard {event} />
+			{/if}
+		{/each}
 	</div>
 {:else}
 	<div class="empty-state">
@@ -117,6 +141,11 @@
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 20px;
+	}
+	.editable-card {
+		display: grid;
+		grid-template-rows: 1fr auto;
+		gap: 8px;
 	}
 	.empty-state {
 		display: grid;

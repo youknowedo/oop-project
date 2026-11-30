@@ -6,7 +6,13 @@
 	let { event }: { event: StudentEvent } = $props();
 </script>
 
-<a class="event-card" href={resolve('/events/[slug]', { slug: event.slug })}>
+<a
+	id={`event-${event.slug}`}
+	class="event-card"
+	href={event.status === 'DRAFT'
+		? resolve('/host/redigera/[slug]', { slug: event.slug })
+		: resolve('/events/[slug]', { slug: event.slug })}
+>
 	<div class="card-top">
 		<time class="date-stamp" datetime={event.startsAt}
 			><strong>{formatDay(event.startsAt)}</strong><span>{formatMonth(event.startsAt)}</span></time
@@ -47,6 +53,10 @@
 	.event-card:hover {
 		border-color: var(--ink);
 		transform: translateY(-3px);
+	}
+	.event-card:target {
+		outline: 2px solid var(--brand-dark);
+		outline-offset: 3px;
 	}
 	.card-top {
 		display: flex;

@@ -70,12 +70,9 @@
 				<p class="eyebrow">Skriv in något kul i kalendern</p>
 				<h2 id="events-heading">På gång på IT<span>.</span></h2>
 			</div>
-			<span class="demo-label">Skiss · exempel-event</span>
 		</div>
 		<EventList events={data.events} />
-		<p class="demo-note">
-			Alla event är exempel. Du kan testa flödet, men ingen riktig plats bokas.
-		</p>
+		<p class="demo-note">Du kan prova anmälan till öppna event. Anmälan är en testanmälan.</p>
 	</section>
 
 	<section class="how-section" id="sa-funkar-det" aria-labelledby="how-heading">
@@ -268,14 +265,6 @@
 	}
 	.section-heading h2 span {
 		color: var(--brand-dark);
-	}
-	.demo-label {
-		color: var(--muted);
-		font-size: 11px;
-		padding: 6px 10px;
-		border: 1px dashed var(--border);
-		border-radius: 4px;
-		white-space: nowrap;
 	}
 	.demo-note {
 		font-size: 12px;

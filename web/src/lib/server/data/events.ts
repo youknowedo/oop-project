@@ -5,6 +5,7 @@ import type { StudentEvent } from '#lib/features/events/types.ts';
 export const demoEvents: readonly StudentEvent[] = [
 	{
 		id: '1',
+		status: 'PUBLISHED',
 		slug: 'hostens-sittning',
 		title: 'En helt vanlig IT-sittning',
 		summary: 'Sånghäfte, god mat och ett bord fullt av nya och gamla vänner.',
@@ -26,6 +27,7 @@ export const demoEvents: readonly StudentEvent[] = [
 	},
 	{
 		id: '2',
+		status: 'PUBLISHED',
 		slug: 'fredag-i-hubben',
 		title: 'Fredag i Hubben',
 		summary: 'Veckan är slut. Kom förbi på quiz, snacks och skönt häng.',
@@ -47,6 +49,7 @@ export const demoEvents: readonly StudentEvent[] = [
 	},
 	{
 		id: '3',
+		status: 'PUBLISHED',
 		slug: 'plugg-och-kaffe',
 		title: 'Plugg, kaffe & sällskap',
 		summary: 'En eftermiddag för att knäcka uppgifter och fylla på kaffekoppen.',
@@ -68,6 +71,7 @@ export const demoEvents: readonly StudentEvent[] = [
 	},
 	{
 		id: '4',
+		status: 'PUBLISHED',
 		slug: 'bradspelskvall',
 		title: 'Bara en runda till',
 		summary: 'Brädspel, kortspel och lagom mycket tävlingsinstinkt.',
@@ -89,6 +93,7 @@ export const demoEvents: readonly StudentEvent[] = [
 	},
 	{
 		id: '5',
+		status: 'PUBLISHED',
 		slug: 'frukost-pa-sektionen',
 		title: 'En bättre start på dagen',
 		summary: 'Frukost och en lugn stund tillsammans före första föreläsningen.',
@@ -110,6 +115,7 @@ export const demoEvents: readonly StudentEvent[] = [
 	},
 	{
 		id: '6',
+		status: 'PUBLISHED',
 		slug: 'vintersittning',
 		title: 'En sista skål för terminen',
 		summary: 'Vi sjunger ut läsperioden och firar in lite välförtjänt ledighet.',
