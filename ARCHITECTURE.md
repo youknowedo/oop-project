@@ -162,7 +162,6 @@ classDiagram
         -String name
         -String description
         -DateTime date
-        -DateTime endDate
         -int capacity
         -DateTime signUpOpens
         -EventStatus status
@@ -247,7 +246,7 @@ stateDiagram-v2
     [*] --> DRAFT
     DRAFT --> PUBLISHED : post
     PUBLISHED --> CANCELLED : cancel
-    PUBLISHED --> FINISHED : endDate reached
+    PUBLISHED --> FINISHED : date passed
     CANCELLED --> [*]
     FINISHED --> [*]
 ```

@@ -70,6 +70,12 @@ public enum EventStatus {
         throw new IllegalStateException("Only published events can be cancelled before they start");
     }
 
+    void requireEditable(LocalDateTime now, LocalDateTime startDate) {
+        if (!canEdit(now, startDate)) {
+            throw new IllegalStateException("Only drafts and published events that have not started can be updated");
+        }
+    }
+
     boolean canEdit(LocalDateTime now, LocalDateTime startDate) {
         return false;
     }

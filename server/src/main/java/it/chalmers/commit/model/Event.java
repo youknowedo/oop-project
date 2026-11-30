@@ -28,36 +28,42 @@ public final class Event {
                  LocalDateTime date, LocalDateTime endDate, int capacity, LocalDateTime signupDeadline) {
         this.id = requireText(id, "ID");
         this.poster = Objects.requireNonNull(poster, "Poster is required");
-        updateEvent(name, description, date, endDate, capacity, signupDeadline);
+        this.updateEvent(name, description, date, endDate, capacity, signupDeadline);
     }
 
     public void cancelEvent() {
         this.status = getStatus().cancel(LocalDateTime.now(), date);
     }
 
+    // Apply the new capacity before promoting waiting guests into available spots.
     // A null deadline means signups remain open until the event starts.
+    // dependent on queue
     public void updateEvent(String name, String description, LocalDateTime date,
                             LocalDateTime endDate, int capacity, LocalDateTime signupDeadline) {
         EventStatus currentStatus = getStatus();
         LocalDateTime now = LocalDateTime.now();
-        if (!currentStatus.canEdit(now, this.date)) {
-            throw new IllegalStateException("Only drafts and published events that have not started can be updated");
-        }
+
+        currentStatus.requireEditable(now, this.date);
+
         requireText(name, "Name");
         Objects.requireNonNull(description, "Description is required");
         Objects.requireNonNull(date, "Event date is required");
         Objects.requireNonNull(endDate, "Event end date is required");
+
         if (!endDate.isAfter(date)) {
             throw new IllegalArgumentException("Event end date must be after the start date");
         }
 
         LocalDateTime deadline = signupDeadline == null ? date : signupDeadline;
+
         if (deadline.isAfter(date)) {
             throw new IllegalArgumentException("Signup deadline cannot be after the event starts");
         }
+
         if (capacity <= 0 || capacity < attendees.size()) {
             throw new IllegalArgumentException("Capacity must be positive and fit all attendees");
         }
+        
         currentStatus.validateNewStartDate(now, date);
 
         this.name = name;
@@ -73,6 +79,7 @@ public final class Event {
         this.status = getStatus().publish(LocalDateTime.now(), date);
     }
 
+    // Only confirmed attendees count toward capacity.
     public int getAvailableSpots() {
         return capacity - attendees.size();
     }
@@ -81,12 +88,8 @@ public final class Event {
         return getStatus().canSignup(LocalDateTime.now(), signupDeadline);
     }
 
-    // TODO(team): When merging the Signup and Queue implementations, check which signup
-    // operations they already handle. Delegate through their agreed APIs and remove duplicated
-    // validation, duplicate detection, Signup creation or queue insertion below where applicable.
-    // Keep event-specific rules enforced: signups must be open, each user can register only once,
-    // and confirmed attendees must not exceed capacity. If another component handles the entire
-    // signup flow, replace this body with delegation rather than maintaining two implementations.
+    // Check the queue for duplicate signups and enqueue the guest when the event is full.
+    // dependent on queue
     public Signup signUp(User guest, Info info) {
         if (!canSignup()) {
             throw new IllegalStateException("Signups are closed for this event");
@@ -108,7 +111,8 @@ public final class Event {
         return signup;
     }
 
-    // TODO(team): Reuse the merged Signup/Queue API for removal and promotion when available.
+    // Remove a queued guest by ID, or promote waiting guests when an attendee cancels.
+    // dependent on queue
     public void cancelSignup(User guest) {
         if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
             throw new IllegalStateException("Signups can only be cancelled before the event starts");
@@ -122,14 +126,8 @@ public final class Event {
         }
     }
 
-    // TODO(team): When merging the self-implemented Queue class, replace the map iterator
-    // logic below with Queue's API for getting/removing the next signup. Remove the duplicated
-    // queue-ordering and removal logic here; let Queue determine who is next. Event should still
-    // fill available spots and add promoted signups to attendees. If Queue already handles the
-    // entire promotion process, remove this method and replace its calls in updateEvent() and
-    // cancelSignup() with the agreed Queue operation. Also adapt the queue field, signUp(),
-    // duplicate detection, cancellation and getQueue() to that API, removing obsolete map code
-    // and the Iterator import once it is no longer used.
+    // Promote waiting signups in arrival order until all spots are filled or the queue is empty.
+    // dependent on queue
     private void fillAvailableSpots() {
         Iterator<Map.Entry<String, Signup>> iterator = queue.entrySet().iterator();
         while (getAvailableSpots() > 0 && iterator.hasNext()) {
@@ -194,6 +192,8 @@ public final class Event {
         return List.copyOf(attendees.values());
     }
 
+    // Return a snapshot of the queue in arrival order.
+    // dependent on queue
     public List<Signup> getQueue() {
         return List.copyOf(queue.values());
     }
