@@ -7,12 +7,13 @@ import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
+import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.UserView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The current user's own information and registrations. */
+/** The current user's own information, events and registrations. */
 public class UserController {
 
   /** The body of {@code PUT /api/me}. A field that is left out is not changed. */
@@ -41,6 +42,22 @@ public class UserController {
                   .update(user.getId(), stored -> apply(update, stored))
                   .orElseThrow(() -> HttpException.unauthorized("Unknown user"));
           return Response.ok(UserView.of(saved));
+        });
+
+    router.get(
+        "/api/me/events",
+        request -> {
+          User user = currentUser.of(request);
+          CurrentUser.requireOrganizer(user);
+          List<EventView> organized = new ArrayList<>();
+          for (Event event : events.all()) {
+            synchronized (event) {
+              if (event.isOrganizedBy(user)) {
+                organized.add(EventView.of(event));
+              }
+            }
+          }
+          return Response.ok(organized);
         });
 
     router.get(

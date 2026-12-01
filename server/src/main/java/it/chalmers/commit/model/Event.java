@@ -85,6 +85,16 @@ public final class Event {
     this.status = getStatus().publish(LocalDateTime.now(), date);
   }
 
+  // A draft is private to its organizer. Any other event has been published, so it is public, also
+  // after it is cancelled or finished. The viewer is null when nobody is logged in.
+  public boolean isVisibleTo(User viewer) {
+    return getStatus() != EventStatus.DRAFT || isOrganizedBy(viewer);
+  }
+
+  public boolean isOrganizedBy(User user) {
+    return poster.equals(user);
+  }
+
   // Only confirmed attendees count toward capacity.
   public int getAvailableSpots() {
     return capacity - registrations.attendees().size();
