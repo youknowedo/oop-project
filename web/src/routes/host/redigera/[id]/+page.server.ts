@@ -1,19 +1,12 @@
-import { error, fail, redirect, type Cookies } from '@sveltejs/kit';
+import { fail, redirect, type Cookies } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { listHostEvents, updateEvent } from '#lib/server/events.ts';
+import { requireOwnChangeableEvent, updateEvent } from '#lib/server/events.ts';
 import { eventFormValues, validateEventForm } from '#lib/server/event-form.ts';
 import { actionError } from '#lib/server/api.ts';
-import { requireOrganizer } from '#lib/server/session.ts';
-import { canEditEvent } from '#lib/features/events/types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-async function ownEditableEvent(cookies: Cookies, url: URL, id: string) {
-	await requireOrganizer(cookies, url);
-	const event = (await listHostEvents(cookies)).find((item) => item.id === id);
-	if (!event) error(404, 'Eventet kunde inte hittas bland dina event.');
-	if (!canEditEvent(event)) error(409, 'Eventets tillstånd tillåter inte redigering.');
-	return event;
-}
+const ownEditableEvent = (cookies: Cookies, url: URL, id: string) =>
+	requireOwnChangeableEvent(cookies, url, id, 'Eventets tillstånd tillåter inte redigering.');
 
 export const load = (async ({ params, cookies, url }) => {
 	return { values: eventFormValues(await ownEditableEvent(cookies, url, params.id)) };

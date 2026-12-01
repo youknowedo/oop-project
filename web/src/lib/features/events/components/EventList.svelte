@@ -42,11 +42,20 @@
 				<div class="editable-card">
 					<EventCard {event} />
 					{#if canEditEvent(event)}
-						<a
-							class="button button-secondary"
-							href={resolve('/host/redigera/[id]', { id: event.id })}
-							>Redigera<span class="sr-only"> {event.title}</span></a
-						>
+						<div class="card-actions">
+							<a
+								class="button button-secondary"
+								href={resolve('/host/redigera/[id]', { id: event.id })}
+								>Redigera<span class="sr-only"> {event.title}</span></a
+							>
+							<a
+								class="button button-secondary"
+								href={resolve('/host/bekrafta/[id]', { id: event.id })}
+								>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}<span class="sr-only">
+									{event.title}</span
+								></a
+							>
+						</div>
 					{:else}
 						<button class="button button-secondary" disabled>
 							{event.status === 'CANCELLED'
@@ -151,6 +160,12 @@
 	.editable-card {
 		display: grid;
 		grid-template-rows: 1fr auto;
+		gap: 8px;
+	}
+	.card-actions {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 1fr;
 		gap: 8px;
 	}
 	.empty-state {

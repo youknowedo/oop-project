@@ -1,12 +1,14 @@
-import type { Cookies } from '@sveltejs/kit';
-import type {
-	EventCategory,
-	EventStatus,
-	Registration,
-	StudentEvent
+import { error, type Cookies } from '@sveltejs/kit';
+import {
+	canEditEvent,
+	type EventCategory,
+	type EventStatus,
+	type Registration,
+	type StudentEvent
 } from '#lib/features/events/types.ts';
 import { stockholmTime } from '#lib/features/events/time.ts';
 import { api, ApiError } from './api.ts';
+import { requireOrganizer } from './session.ts';
 
 const categories = {
 	SITTNING: 'Sittning',
@@ -93,6 +95,21 @@ export async function listHostEvents(cookies: Cookies): Promise<StudentEvent[]> 
 	return (await api<ApiEvent[]>(cookies, '/me/events')).map(toEvent);
 }
 
+// For the host pages that change one event. Drafts, and published events that have not started,
+// can be edited, and also deleted or cancelled.
+export async function requireOwnChangeableEvent(
+	cookies: Cookies,
+	url: URL,
+	id: string,
+	lockedMessage: string
+): Promise<StudentEvent> {
+	await requireOrganizer(cookies, url);
+	const event = (await listHostEvents(cookies)).find((item) => item.id === id);
+	if (!event) error(404, 'Eventet kunde inte hittas bland dina event.');
+	if (!canEditEvent(event)) error(409, lockedMessage);
+	return event;
+}
+
 // The API creates a draft, which is published in a second step. A draft that cannot be published
 // is removed again, so a retry does not leave copies behind.
 export async function publishEvent(cookies: Cookies, body: EventBody): Promise<StudentEvent> {
@@ -100,13 +117,18 @@ export async function publishEvent(cookies: Cookies, body: EventBody): Promise<S
 	try {
 		return toEvent(await api<ApiEvent>(cookies, `${eventPath(id)}/publish`, { method: 'POST' }));
 	} catch (error) {
-		await api(cookies, eventPath(id), { method: 'DELETE' }).catch(() => {});
+		await deleteOrCancelEvent(cookies, id).catch(() => {});
 		throw error;
 	}
 }
 
 export async function updateEvent(cookies: Cookies, id: string, body: EventBody) {
 	await api(cookies, eventPath(id), { method: 'PUT', body });
+}
+
+// Deletes a draft, but cancels a published event, which stays visible.
+export async function deleteOrCancelEvent(cookies: Cookies, id: string) {
+	await api(cookies, eventPath(id), { method: 'DELETE' });
 }
 
 export async function findRegistration(

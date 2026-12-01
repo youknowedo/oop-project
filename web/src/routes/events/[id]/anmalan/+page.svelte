@@ -34,7 +34,19 @@
 	<a class="text-link back-link" href={resolve('/events/[id]', { id: event.id })}
 		><Icon name="arrow-left" size={17} />Tillbaka till eventet</a
 	>
-	{#if registration}
+	{#if event.status === 'CANCELLED'}
+		<section class="panel unavailable-panel">
+			<p class="eyebrow">{event.title}</p>
+			<h1 class="page-title">Inställt</h1>
+			<p>
+				Eventet blir inte av.
+				{#if registration}Du behöver inte avanmäla dig.{/if}
+			</p>
+			<a class="button" href={`${resolve('/')}#events`}
+				>Se andra event <Icon name="arrow" size={18} /></a
+			>
+		</section>
+	{:else if registration}
 		<section class="panel confirmation" aria-labelledby="confirmation-heading">
 			<span class="confirmation-icon"><Icon name="check" size={32} /></span>
 			<p class="eyebrow">{event.title}</p>

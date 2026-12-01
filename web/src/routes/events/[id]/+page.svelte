@@ -6,6 +6,7 @@
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let event = $derived(data.event);
+	let cancelled = $derived(event.status === 'CANCELLED');
 </script>
 
 <svelte:head
@@ -23,6 +24,7 @@
 		<article>
 			<div class="event-labels">
 				<span class="pill">{event.category}</span>
+				{#if cancelled}<span class="pill cancelled-pill">Inställt</span>{/if}
 			</div>
 			<h1 class="page-title">{event.title}</h1>
 			<p class="page-intro">{event.summary}</p>
@@ -48,32 +50,36 @@
 		<aside class="panel signup-panel" aria-label="Eventinformation och anmälan">
 			<p class="eyebrow">Bra att veta</p>
 			<EventFacts {event} />
-			<div class="registration-status">
-				<span class="status-dot" class:unavailable={event.registrationStatus !== 'open'}
-				></span>{registrationLabels[
-					event.registrationStatus
-				]}{#if event.registrationStatus === 'open'}<span class="spots"
-						>{event.spotsLeft} platser kvar</span
+			{#if cancelled}
+				<p class="cancelled-note"><strong>Inställt.</strong> Eventet blir inte av.</p>
+			{:else}
+				<div class="registration-status">
+					<span class="status-dot" class:unavailable={event.registrationStatus !== 'open'}
+					></span>{registrationLabels[
+						event.registrationStatus
+					]}{#if event.registrationStatus === 'open'}<span class="spots"
+							>{event.spotsLeft} platser kvar</span
+						>{/if}
+				</div>
+				{#if data.registration}
+					<a class="button signup-button" href={resolve('/events/[id]/anmalan', { id: event.id })}
+						>{data.registration.status === 'ATTENDING' ? 'Du är anmäld' : 'Du står i kö'}
+						<Icon name="arrow" size={18} /></a
+					>
+				{:else if event.registrationStatus !== 'closed'}
+					<a class="button signup-button" href={resolve('/events/[id]/anmalan', { id: event.id })}
+						>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
+						<Icon name="arrow" size={18} /></a
+					>
+				{:else}<button class="button signup-button" disabled
+						>{registrationLabels[event.registrationStatus]}</button
 					>{/if}
-			</div>
-			{#if data.registration}
-				<a class="button signup-button" href={resolve('/events/[id]/anmalan', { id: event.id })}
-					>{data.registration.status === 'ATTENDING' ? 'Du är anmäld' : 'Du står i kö'}
-					<Icon name="arrow" size={18} /></a
-				>
-			{:else if event.registrationStatus !== 'closed'}
-				<a class="button signup-button" href={resolve('/events/[id]/anmalan', { id: event.id })}
-					>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
-					<Icon name="arrow" size={18} /></a
-				>
-			{:else}<button class="button signup-button" disabled
-					>{registrationLabels[event.registrationStatus]}</button
-				>{/if}
-			<p class="deadline">
-				Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
-					event.registrationDeadline
-				)}.
-			</p>
+				<p class="deadline">
+					Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
+						event.registrationDeadline
+					)}.
+				</p>
+			{/if}
 		</aside>
 	</div>
 </div>
@@ -90,6 +96,16 @@
 		align-items: center;
 		gap: 14px;
 		margin-bottom: 22px;
+	}
+	.cancelled-pill {
+		border-color: var(--danger);
+		color: var(--danger);
+		font-weight: 650;
+	}
+	.cancelled-note {
+		margin-top: 23px;
+		color: var(--danger);
+		font-size: 14px;
 	}
 	.event-description {
 		margin-top: 40px;
