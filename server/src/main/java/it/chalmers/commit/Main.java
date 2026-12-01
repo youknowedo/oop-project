@@ -3,6 +3,7 @@ package it.chalmers.commit;
 import it.chalmers.commit.controller.CurrentUser;
 import it.chalmers.commit.controller.EventController;
 import it.chalmers.commit.controller.HealthController;
+import it.chalmers.commit.controller.UserController;
 import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.controller.http.Server;
 import it.chalmers.commit.model.Database;
@@ -32,6 +33,7 @@ public class Main {
     Events events = new Events();
     CurrentUser currentUser = new CurrentUser(users);
     new EventController(currentUser, events).register(router);
+    new UserController(currentUser, events).register(router);
 
     Server server = new Server(settings.port(), router);
     Runtime.getRuntime()
