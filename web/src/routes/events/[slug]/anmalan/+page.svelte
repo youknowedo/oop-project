@@ -120,7 +120,7 @@
 					</div>
 					{#if event.includesFood}<div class="field">
 							<label for="dietaryRequirements"
-								>Allergier och specialkost <span>(valfritt)</span></label
+								>Matpref <span>(valfritt)</span></label
 							><textarea
 								id="dietaryRequirements"
 								name="dietaryRequirements"
