@@ -7,3 +7,7 @@ yarn.lock
 /.svelte-kit
 /build
 /static
+
+# Local
+/node_modules
+/.local-preview
