@@ -20,7 +20,7 @@
 >
 
 <div class="page-container container">
-	<a class="text-link back-link" href={resolve('/events/[slug]', { slug: event.slug })}
+	<a class="text-link back-link" href={resolve('/events/[id]', { id: event.id })}
 		><Icon name="arrow-left" size={17} />Tillbaka till eventet</a
 	>
 	{#if form?.success}
@@ -138,7 +138,7 @@
 								name="arrow"
 								size={18}
 							/></button
-						><a class="text-link" href={resolve('/events/[slug]', { slug: event.slug })}>Avbryt</a>
+						><a class="text-link" href={resolve('/events/[id]', { id: event.id })}>Avbryt</a>
 					</div>
 				</form>
 			</section>

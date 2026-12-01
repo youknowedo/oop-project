@@ -57,9 +57,7 @@
 					>{/if}
 			</div>
 			{#if event.registrationStatus === 'open'}
-				<a
-					class="button signup-button"
-					href={resolve('/events/[slug]/anmalan', { slug: event.slug })}
+				<a class="button signup-button" href={resolve('/events/[id]/anmalan', { id: event.id })}
 					>Anmäl dig <Icon name="arrow" size={18} /></a
 				>
 			{:else}<button class="button signup-button" disabled

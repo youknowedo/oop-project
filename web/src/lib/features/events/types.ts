@@ -1,10 +1,11 @@
 export const eventCategories = ['Sittning', 'Pub & häng', 'Studieliv'] as const;
 
 export type EventCategory = (typeof eventCategories)[number];
+// 'full' means that new sign-ups join the queue.
 export type RegistrationStatus = 'open' | 'full' | 'closed';
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'FINISHED';
 
-// Mirrors EventStatus.canEdit in the Spring Boot event model.
+// Mirrors EventStatus.canEdit in the server's model.
 export function canEditEvent(event: StudentEvent): boolean {
 	return (
 		event.status === 'DRAFT' ||
@@ -14,7 +15,6 @@ export function canEditEvent(event: StudentEvent): boolean {
 
 export interface StudentEvent {
 	id: string;
-	slug: string;
 	status: EventStatus;
 	title: string;
 	summary: string;
@@ -26,6 +26,7 @@ export interface StudentEvent {
 	organizer: string;
 	price: number;
 	registrationStatus: RegistrationStatus;
+	capacity: number;
 	spotsLeft: number;
 	registrationDeadline: string;
 	dressCode: string;

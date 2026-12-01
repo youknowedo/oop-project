@@ -1,6 +1,6 @@
-import type { Cookies } from '@sveltejs/kit';
+import { error, redirect, type Cookies } from '@sveltejs/kit';
 import type { User } from '#lib/features/users/types.ts';
-import { api, ApiError, sessionCookie } from './api.ts';
+import { api, ApiError, loginPath, sessionCookie } from './api.ts';
 
 export async function currentUser(cookies: Cookies): Promise<User | null> {
 	if (!cookies.get(sessionCookie)) return null;
@@ -10,6 +10,18 @@ export async function currentUser(cookies: Cookies): Promise<User | null> {
 		if (cause instanceof ApiError && cause.status === 401) return null;
 		throw cause;
 	}
+}
+
+export async function requireUser(cookies: Cookies, url: URL): Promise<User> {
+	const user = await currentUser(cookies);
+	if (!user) redirect(303, loginPath(url.pathname));
+	return user;
+}
+
+export async function requireOrganizer(cookies: Cookies, url: URL): Promise<User> {
+	const user = await requireUser(cookies, url);
+	if (user.role !== 'ORGANIZER') error(403, 'Bara arrangörer kan se den här sidan.');
+	return user;
 }
 
 // The API sets the session cookie on its own response, which only reaches the web server.
