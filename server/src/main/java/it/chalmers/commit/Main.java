@@ -14,11 +14,15 @@ import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.LoginSessions;
 import it.chalmers.commit.model.Users;
 import java.io.IOException;
+import java.util.TimeZone;
 
 /** Starts the server. Settings come from environment variables, see {@link Settings}. */
 public class Main {
 
   public static void main(String[] args) throws IOException {
+    // Event times are Swedish wall-clock times without a zone, so "now" has to be Swedish time too,
+    // also when the machine runs on UTC.
+    TimeZone.setDefault(TimeZone.getTimeZone("Europe/Stockholm"));
     Settings settings = Settings.fromEnvironment();
 
     Database database = new Database(settings.dbUrl(), settings.dbUser(), settings.dbPassword());

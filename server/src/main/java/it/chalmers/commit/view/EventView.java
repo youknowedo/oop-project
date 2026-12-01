@@ -20,6 +20,7 @@ public record EventView(
     LocalDateTime signupDeadline,
     int capacity,
     int availableSpots,
+    boolean signupOpen,
     String status,
     String organizerId) {
 
@@ -40,6 +41,7 @@ public record EventView(
         event.getSignupDeadline(),
         event.getCapacity(),
         event.getAvailableSpots(),
+        event.canSignup(),
         event.getStatus().name(),
         event.getPoster().getId());
   }
