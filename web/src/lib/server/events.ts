@@ -4,6 +4,7 @@ import {
 	type EventCategory,
 	type EventStatus,
 	type Registration,
+	type SignUpList,
 	type StudentEvent
 } from '#lib/features/events/types.ts';
 import { stockholmTime } from '#lib/features/events/time.ts';
@@ -95,6 +96,18 @@ export async function listHostEvents(cookies: Cookies): Promise<StudentEvent[]> 
 	return (await api<ApiEvent[]>(cookies, '/me/events')).map(toEvent);
 }
 
+// For the host pages about one event. Other organizers' events answer 404.
+export async function requireOwnEvent(
+	cookies: Cookies,
+	url: URL,
+	id: string
+): Promise<StudentEvent> {
+	await requireOrganizer(cookies, url);
+	const event = (await listHostEvents(cookies)).find((item) => item.id === id);
+	if (!event) error(404, 'Eventet kunde inte hittas bland dina event.');
+	return event;
+}
+
 // For the host pages that change one event. Drafts, and published events that have not started,
 // can be edited, and also deleted or cancelled.
 export async function requireOwnChangeableEvent(
@@ -103,9 +116,7 @@ export async function requireOwnChangeableEvent(
 	id: string,
 	lockedMessage: string
 ): Promise<StudentEvent> {
-	await requireOrganizer(cookies, url);
-	const event = (await listHostEvents(cookies)).find((item) => item.id === id);
-	if (!event) error(404, 'Eventet kunde inte hittas bland dina event.');
+	const event = await requireOwnEvent(cookies, url, id);
 	if (!canEditEvent(event)) error(409, lockedMessage);
 	return event;
 }
@@ -138,6 +149,11 @@ export async function findRegistration(
 	const registrations = await api<(Registration & { event: ApiEvent })[]>(cookies, '/me/signups');
 	const found = registrations.find(({ event }) => event.id === eventId);
 	return found && { status: found.status, queuePosition: found.queuePosition };
+}
+
+// The API only answers the event's organizer.
+export function listSignUps(cookies: Cookies, eventId: string): Promise<SignUpList> {
+	return api<SignUpList>(cookies, `${eventPath(eventId)}/signups`);
 }
 
 export async function signUp(cookies: Cookies, eventId: string) {

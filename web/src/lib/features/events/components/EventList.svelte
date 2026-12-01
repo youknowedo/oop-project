@@ -41,6 +41,14 @@
 			{#if editable}
 				<div class="editable-card">
 					<EventCard {event} />
+					<!-- Nobody can sign up for a draft. -->
+					{#if event.status !== 'DRAFT'}
+						<a
+							class="button button-secondary"
+							href={resolve('/host/anmalda/[id]', { id: event.id })}
+							>Visa anmälda<span class="sr-only"> till {event.title}</span></a
+						>
+					{/if}
 					{#if canEditEvent(event)}
 						<div class="card-actions">
 							<a
@@ -159,7 +167,9 @@
 	}
 	.editable-card {
 		display: grid;
-		grid-template-rows: 1fr auto;
+		/* The card fills the height that its buttons leave over. */
+		grid-template-rows: 1fr;
+		grid-auto-rows: auto;
 		gap: 8px;
 	}
 	.card-actions {
