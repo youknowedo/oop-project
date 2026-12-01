@@ -38,3 +38,15 @@ export interface Registration {
 	status: 'ATTENDING' | 'QUEUED';
 	queuePosition?: number;
 }
+
+// One person on an organizer's sign-up list.
+export interface Participant {
+	userId: string;
+	userName: string;
+}
+
+// The queue is in the order people will get a spot.
+export interface SignUpList {
+	attendees: Participant[];
+	queue: Participant[];
+}
