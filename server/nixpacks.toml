@@ -1,0 +1,3 @@
+# The build leaves two jars in target/, and only server.jar is runnable.
+[start]
+cmd = "java $JAVA_OPTS -jar target/server.jar"
