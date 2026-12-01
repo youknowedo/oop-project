@@ -27,12 +27,16 @@
 		>
 	</div>
 	<div class="card-bottom">
-		<div class="availability" class:unavailable={event.registrationStatus !== 'open'}>
-			<span class="status-dot"></span>
-			{event.registrationStatus === 'open'
-				? `${event.spotsLeft} platser kvar`
-				: registrationLabels[event.registrationStatus]}
-		</div>
+		{#if event.status === 'CANCELLED'}
+			<div class="availability cancelled"><span class="status-dot"></span>Inställt</div>
+		{:else}
+			<div class="availability" class:unavailable={event.registrationStatus !== 'open'}>
+				<span class="status-dot"></span>
+				{event.registrationStatus === 'open'
+					? `${event.spotsLeft} platser kvar`
+					: registrationLabels[event.registrationStatus]}
+			</div>
+		{/if}
 		<span class="price">{formatPrice(event.price)} <Icon name="arrow-up-right" size={18} /></span>
 	</div>
 </a>
@@ -144,6 +148,10 @@
 	}
 	.unavailable {
 		color: var(--ui-muted);
+	}
+	.cancelled {
+		color: var(--danger);
+		font-weight: 650;
 	}
 	.price {
 		font-weight: 650;
