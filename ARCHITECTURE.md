@@ -40,7 +40,7 @@ Dependencies run `controller -> view -> model`. These rules are checked by `Arch
 
 ## Web-server communication
 
-> Decided. The routing, the single domain and the web app's side are not implemented yet.
+> Decided. The routing and the single domain are not implemented yet.
 
 Both apps are served on a single domain. The reverse proxy routes by path:
 
@@ -54,7 +54,7 @@ Consequences:
 - In local development the two apps are on different ports, so the server allows the `WEB_ORIGIN` origin with credentials, and the web app has to call it with `credentials: 'include'`.
 - `/api` is reserved for the server. SvelteKit must not define routes under it, because the proxy would intercept them.
 - The server is publicly reachable, but only under `/api`. Every endpoint there requires login unless noted in the [API table](#api).
-- SvelteKit `load` functions may also call the server, over the private network and forwarding the user's cookie.
+- SvelteKit `load` functions and form actions may also call the server, over the private network (`API_URL`) and forwarding the user's cookie. So far this is the only way the web app calls it.
 - The limit to `/api` is enforced by the routing in Dokploy: only `/api` is forwarded to the server, so nothing else on it is reachable from outside.
 
 ## Authentication (Gamma)

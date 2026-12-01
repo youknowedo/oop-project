@@ -1,0 +1,43 @@
+import type { Cookies } from '@sveltejs/kit';
+import type { User } from '#lib/features/users/types.ts';
+import { api, ApiError, sessionCookie } from './api.ts';
+
+export async function currentUser(cookies: Cookies): Promise<User | null> {
+	if (!cookies.get(sessionCookie)) return null;
+	try {
+		return await api<User>(cookies, '/me');
+	} catch (cause) {
+		if (cause instanceof ApiError && cause.status === 401) return null;
+		throw cause;
+	}
+}
+
+// The API sets the session cookie on its own response, which only reaches the web server.
+// Copy the token into a cookie of our own so the browser keeps the session.
+export async function devLogin(cookies: Cookies, userId: string) {
+	const apiCookies: { token?: string; maxAge?: number } = {};
+	await api(cookies, '/dev/login', {
+		method: 'POST',
+		body: { userId },
+		onResponse: (response) => {
+			for (const header of response.headers.getSetCookie()) {
+				const token = header.match(new RegExp(`^${sessionCookie}=([^;]+)`))?.[1];
+				if (!token) continue;
+				apiCookies.token = token;
+				apiCookies.maxAge = Number(header.match(/Max-Age=(\d+)/)?.[1]);
+			}
+		}
+	});
+	if (!apiCookies.token) throw new Error('The API did not start a session');
+	cookies.set(sessionCookie, apiCookies.token, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		maxAge: apiCookies.maxAge
+	});
+}
+
+export async function logOut(cookies: Cookies) {
+	await api(cookies, '/logout', { method: 'POST' });
+	cookies.delete(sessionCookie, { path: '/' });
+}
