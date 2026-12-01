@@ -1,10 +1,7 @@
 package it.chalmers.commit.model;
 
 import java.time.LocalDateTime;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 /** An event with lifecycle rules, attendee signups and a FIFO waiting queue. */
@@ -19,10 +16,7 @@ public final class Event {
   private int capacity;
   private EventStatus status = EventStatus.DRAFT;
 
-  // Keying signups by user ID prevents duplicates, even across User instances.
-  private final Map<String, Signup> attendees = new LinkedHashMap<>();
-  // LinkedHashMap preserves arrival order and supports fast removal by user ID.
-  private final Map<String, Signup> queue = new LinkedHashMap<>();
+  private final Registrations registrations = new Registrations(new FirstComeFirstServed());
 
   public Event(
       String id,
@@ -72,7 +66,7 @@ public final class Event {
       throw new IllegalArgumentException("Signup deadline cannot be after the event starts");
     }
 
-    if (capacity <= 0 || capacity < attendees.size()) {
+    if (capacity <= 0 || capacity < registrations.attendees().size()) {
       throw new IllegalArgumentException("Capacity must be positive and fit all attendees");
     }
 
@@ -93,66 +87,49 @@ public final class Event {
 
   // Only confirmed attendees count toward capacity.
   public int getAvailableSpots() {
-    return capacity - attendees.size();
+    return capacity - registrations.attendees().size();
   }
 
   public boolean canSignup() {
     return getStatus().canSignup(LocalDateTime.now(), signupDeadline);
   }
 
-  // Check the queue for duplicate signups and enqueue the guest when the event is full.
-  // dependent on queue
-  public Signup signUp(User guest, Info info) {
+  // Join the queue, then admit right away if there is a free spot.
+  public Registration signUp(User guest) {
     if (!canSignup()) {
       throw new IllegalStateException("Signups are closed for this event");
     }
 
-    String userId = requireUserId(guest);
-    if (attendees.containsKey(userId) || queue.containsKey(userId)) {
-      throw new IllegalArgumentException("User is already registered or queued");
-    }
-
-    Objects.requireNonNull(info, "Signup info is required");
-    // 'this' is the event the guest is signing up for.
-    Signup signup = new Signup(guest, this, info);
-    if (getAvailableSpots() > 0) {
-      attendees.put(userId, signup);
-    } else {
-      queue.put(userId, signup);
-    }
-    return signup;
+    requireUserId(guest);
+    Registration registration = registrations.add(guest);
+    fillAvailableSpots();
+    return registration;
   }
 
-  // Remove a queued guest by ID, or promote waiting guests when an attendee cancels.
-  // dependent on queue
+  // Remove the guest's registration and give any freed spot to the next in the queue.
   public void cancelSignup(User guest) {
     if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
       throw new IllegalStateException("Signups can only be cancelled before the event starts");
     }
 
-    String userId = requireUserId(guest);
-    if (attendees.remove(userId) != null) {
-      fillAvailableSpots();
-    } else if (queue.remove(userId) == null) {
+    requireUserId(guest);
+    if (!registrations.remove(guest)) {
       throw new IllegalArgumentException("User is not registered or queued");
     }
+    fillAvailableSpots();
   }
 
-  // Promote waiting signups in arrival order until all spots are filled or the queue is empty.
-  // dependent on queue
+  // Admit queued guests until all spots are filled or the queue is empty.
   private void fillAvailableSpots() {
-    Iterator<Map.Entry<String, Signup>> iterator = queue.entrySet().iterator();
-    while (getAvailableSpots() > 0 && iterator.hasNext()) {
-      Map.Entry<String, Signup> next = iterator.next();
-      attendees.put(next.getKey(), next.getValue());
-      iterator.remove();
+    while (getAvailableSpots() > 0 && registrations.admitNext().isPresent()) {
+      // admitNext does the work.
     }
   }
 
-  private static String requireUserId(User user) {
+  private static void requireUserId(User user) {
     Objects.requireNonNull(user, "User is required");
     // The same user must keep the same ID across instances and signup/cancellation calls.
-    return requireText(user.getId(), "User ID");
+    requireText(user.getId(), "User ID");
   }
 
   private static String requireText(String value, String field) {
@@ -200,13 +177,12 @@ public final class Event {
   }
 
   // Immutable snapshots keep callers from bypassing signup rules.
-  public List<Signup> getAttendees() {
-    return List.copyOf(attendees.values());
+  public List<Registration> getAttendees() {
+    return registrations.attendees();
   }
 
-  // Return a snapshot of the queue in arrival order.
-  // dependent on queue
-  public List<Signup> getQueue() {
-    return List.copyOf(queue.values());
+  // The queue in the order guests will be admitted.
+  public List<Registration> getQueue() {
+    return registrations.queue();
   }
 }
