@@ -1,10 +1,12 @@
 package it.chalmers.commit.controller;
 
+import it.chalmers.commit.controller.http.HttpException;
 import it.chalmers.commit.controller.http.Response;
 import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
+import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.UserView;
 import java.util.ArrayList;
@@ -17,10 +19,12 @@ public class UserController {
   record UpdateMe(String name, List<String> foodPreferences) {}
 
   private final CurrentUser currentUser;
+  private final Users users;
   private final Events events;
 
-  public UserController(CurrentUser currentUser, Events events) {
+  public UserController(CurrentUser currentUser, Users users, Events events) {
     this.currentUser = currentUser;
+    this.users = users;
     this.events = events;
   }
 
@@ -32,18 +36,11 @@ public class UserController {
         request -> {
           User user = currentUser.of(request);
           UpdateMe update = request.body(UpdateMe.class);
-          synchronized (user) {
-            if (update.name() != null) {
-              user.updateName(update.name());
-            }
-            if (update.foodPreferences() != null) {
-              for (String preference : new ArrayList<>(user.getFoodPreferences())) {
-                user.removeFoodPreference(preference);
-              }
-              update.foodPreferences().forEach(user::addFoodPreference);
-            }
-            return Response.ok(UserView.of(user));
-          }
+          User saved =
+              users
+                  .update(user.getId(), stored -> apply(update, stored))
+                  .orElseThrow(() -> HttpException.unauthorized("Unknown user"));
+          return Response.ok(UserView.of(saved));
         });
 
     router.get(
@@ -58,5 +55,17 @@ public class UserController {
           }
           return Response.ok(registrations);
         });
+  }
+
+  private static void apply(UpdateMe update, User user) {
+    if (update.name() != null) {
+      user.updateName(update.name());
+    }
+    if (update.foodPreferences() != null) {
+      for (String preference : new ArrayList<>(user.getFoodPreferences())) {
+        user.removeFoodPreference(preference);
+      }
+      update.foodPreferences().forEach(user::addFoodPreference);
+    }
   }
 }

@@ -341,7 +341,7 @@ classDiagram
 
 ## Persistence and schema
 
-> Proposed. Nothing here is implemented yet.
+> Proposed. So far only users are stored in the database.
 
 There is one thing to keep in sync: the database schema with the entity classes in `model`.
 
