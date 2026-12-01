@@ -165,12 +165,20 @@ classDiagram
         -int capacity
         -DateTime signUpOpens
         -EventStatus status
-        -AllocationStrategy allocation
         +publish()
         +cancel()
         +signUp(User, now) Registration
         +cancelRegistration(Registration, now)
         +markNoShow(Registration)
+        +attendees() List~Registration~
+        +queue() List~Registration~
+    }
+    class Registrations {
+        -AllocationStrategy strategy
+        +add(User) Registration
+        +remove(User) boolean
+        +admitNext() Registration
+        +positionOf(User) int
         +attendees() List~Registration~
         +queue() List~Registration~
     }
@@ -183,15 +191,17 @@ classDiagram
 
     User "1" -- "*" Event : organizes
     User "1" -- "*" Registration : makes
-    Event "1" *-- "*" Registration : owns
+    Event "1" *-- "1" Registrations : owns
+    Registrations "1" *-- "*" Registration : contains
 ```
 
 Enums: `Role` (STUDENT, ORGANIZER), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
 
-- **Event owns its registrations.** An event holds its `Registration` objects and is the only thing that creates or changes them. Other code asks the event, e.g. `event.signUp(user, now)`.
+- **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, now)`.
+- **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
 - **Registration** is one user's sign-up for one event. The attendee list and the queue are both registrations, told apart by `status`.
 - **Signing up:** `signUp` checks that the event is published and sign-up has opened, then creates a registration that is `ATTENDING` if there is a free spot and `QUEUED` otherwise.
-- **Queue promotion:** when an attending registration is cancelled, or the capacity is raised, the event takes the first registration in the order given by its `AllocationStrategy` and makes it `ATTENDING`.
+- **Queue promotion:** when an attending registration is cancelled, or the capacity is raised, the event asks `Registrations` to admit from the front of the queue until the spots are filled.
 - **Illegal changes are rejected by the model itself**, for example signing up twice or cancelling a registration that is already cancelled.
 - **Time is passed in.** Methods that depend on the current time take it as a parameter, so the model never reads the system clock and tests can choose the time.
 
@@ -259,7 +269,7 @@ Editing a published event does not change its status. Only a draft can be delete
 
 ### Allocation (Strategy)
 
-How spots are given out is behind an interface, so the rule can change without touching the rest. The organizer picks one per event, and the event holds it as an `AllocationStrategy` object. First come, first served is the default.
+How spots are given out is behind an interface, so the rule can change without touching the rest. The organizer picks one per event, and the event's `Registrations` holds it as an `AllocationStrategy` object. First come, first served is the default.
 
 ```mermaid
 classDiagram
