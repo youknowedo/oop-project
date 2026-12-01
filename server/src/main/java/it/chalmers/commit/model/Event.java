@@ -1,23 +1,79 @@
 package it.chalmers.commit.model;
 
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import org.hibernate.Length;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 /** An event with lifecycle rules, attendee signups and a FIFO waiting queue. */
-public final class Event {
-  private final String id;
-  private final User poster;
+@Entity
+@Table(name = "events")
+public class Event {
+  @Id private String id;
+
+  @ManyToOne(optional = false)
+  @JoinColumn(
+      name = "poster_id",
+      nullable = false,
+      foreignKey = @ForeignKey(name = "events_poster_id_fkey"))
+  private User poster;
+
+  @Column(nullable = false, length = Length.LONG32)
   private String name;
+
+  @Column(nullable = false, length = Length.LONG32)
   private String description;
-  private EventInfo info;
+
+  @Embedded private EventInfo info;
+
+  @Column(name = "start_date", nullable = false)
   private LocalDateTime date;
+
+  @Column(name = "end_date", nullable = false)
   private LocalDateTime endDate;
+
+  @Column(name = "signup_deadline", nullable = false)
   private LocalDateTime signupDeadline;
+
+  @Column(nullable = false)
   private int capacity;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
   private EventStatus status = EventStatus.DRAFT;
 
-  private final Registrations registrations = new Registrations(new FirstComeFirstServed());
+  // The list behind Registrations, in order of arrival: IDs count up as people sign up. It is
+  // loaded with the event, so it can still be read after the transaction has ended. It uses a query
+  // of its own, which Events.update relies on to read the list after locking the event.
+  @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+  @Fetch(FetchMode.SELECT)
+  @JoinColumn(
+      name = "event_id",
+      nullable = false,
+      updatable = false,
+      foreignKey = @ForeignKey(name = "registrations_event_id_fkey"))
+  @OrderBy("id")
+  private List<Registration> registrations = new ArrayList<>();
+
+  /** For Hibernate, which fills in the fields itself. */
+  protected Event() {}
 
   public Event(
       String id,
@@ -70,7 +126,7 @@ public final class Event {
       throw new IllegalArgumentException("Signup deadline cannot be after the event starts");
     }
 
-    if (capacity <= 0 || capacity < registrations.attendees().size()) {
+    if (capacity <= 0 || capacity < registrations().attendees().size()) {
       throw new IllegalArgumentException("Capacity must be positive and fit all attendees");
     }
 
@@ -102,7 +158,7 @@ public final class Event {
 
   // Only confirmed attendees count toward capacity.
   public int getAvailableSpots() {
-    return capacity - registrations.attendees().size();
+    return capacity - registrations().attendees().size();
   }
 
   public boolean canSignup() {
@@ -116,7 +172,7 @@ public final class Event {
     }
 
     requireUserId(guest);
-    Registration registration = registrations.add(guest);
+    Registration registration = registrations().add(guest);
     fillAvailableSpots();
     return registration;
   }
@@ -128,7 +184,7 @@ public final class Event {
     }
 
     requireUserId(guest);
-    if (!registrations.remove(guest)) {
+    if (!registrations().remove(guest)) {
       throw new IllegalArgumentException("User is not registered or queued");
     }
     fillAvailableSpots();
@@ -136,9 +192,14 @@ public final class Event {
 
   // Admit queued guests until all spots are filled or the queue is empty.
   private void fillAvailableSpots() {
-    while (getAvailableSpots() > 0 && registrations.admitNext().isPresent()) {
+    while (getAvailableSpots() > 0 && registrations().admitNext().isPresent()) {
       // admitNext does the work.
     }
+  }
+
+  // Made on each use, so it works on the list Hibernate has filled in.
+  private Registrations registrations() {
+    return new Registrations(registrations, new FirstComeFirstServed());
   }
 
   private static void requireUserId(User user) {
@@ -197,11 +258,11 @@ public final class Event {
 
   // Immutable snapshots keep callers from bypassing signup rules.
   public List<Registration> getAttendees() {
-    return registrations.attendees();
+    return registrations().attendees();
   }
 
   // The queue in the order guests will be admitted.
   public List<Registration> getQueue() {
-    return registrations.queue();
+    return registrations().queue();
   }
 }

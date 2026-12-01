@@ -3,7 +3,6 @@ package it.chalmers.commit.controller;
 import it.chalmers.commit.controller.http.HttpException;
 import it.chalmers.commit.controller.http.Response;
 import it.chalmers.commit.controller.http.Router;
-import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
@@ -49,28 +48,21 @@ public class UserController {
         request -> {
           User user = currentUser.of(request);
           CurrentUser.requireOrganizer(user);
-          List<EventView> organized = new ArrayList<>();
-          for (Event event : events.all()) {
-            synchronized (event) {
-              if (event.isOrganizedBy(user)) {
-                organized.add(EventView.of(event));
-              }
-            }
-          }
-          return Response.ok(organized);
+          return Response.ok(
+              events.all().stream()
+                  .filter(event -> event.isOrganizedBy(user))
+                  .map(EventView::of)
+                  .toList());
         });
 
     router.get(
         "/api/me/signups",
         request -> {
           User user = currentUser.of(request);
-          List<MyRegistrationView> registrations = new ArrayList<>();
-          for (Event event : events.all()) {
-            synchronized (event) {
-              MyRegistrationView.of(event, user).ifPresent(registrations::add);
-            }
-          }
-          return Response.ok(registrations);
+          return Response.ok(
+              events.all().stream()
+                  .flatMap(event -> MyRegistrationView.of(event, user).stream())
+                  .toList());
         });
   }
 

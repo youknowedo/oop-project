@@ -360,7 +360,7 @@ classDiagram
 
 ## Persistence and schema
 
-> Proposed. So far only users and login sessions are stored in the database.
+> Proposed. Users, login sessions, events and registrations are stored in the database.
 
 There is one thing to keep in sync: the database schema with the entity classes in `model`.
 
@@ -378,6 +378,8 @@ There is one thing to keep in sync: the database schema with the entity classes 
 - **The model classes are the entities.** `Event`, `User` and the rest carry the Hibernate annotations directly. Entities need a `protected` no-argument constructor and non-final fields, but still have no public setters.
 - **Aggregate = `Event` with its `Registration`s.** The aggregate is loaded and saved as a whole, so `Event` can enforce its rules over all its registrations.
 - **Collection-style classes in `model`** (for example `Events`) load and save through `Database.inTransaction`. Nothing outside `model` sees a Hibernate session.
+- **Changes to an event go through `Events.update`** (or `Events.deleteOrCancel`). It locks the event's row until the transaction ends, so changes to the same event run one at a time, also across several server processes, and two people cannot both get the last spot. An event returned by `Events` is a copy: changing it saves nothing.
+- **Order of arrival is the registration's ID**, which the database counts up. The queue order therefore survives a restart.
 - **Cross-event history lives in `model` too.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) queries it.
 - **Rejected: a separate persistence layer with hand-written entities and mappers.** It keeps the model free of annotations, but doubles the classes. We chose less code over a model with no framework imports.
 

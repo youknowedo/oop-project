@@ -10,19 +10,20 @@ import it.chalmers.commit.model.EventInfo;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
-import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * The event endpoints, including signing up. The rules (capacity, queue, deadlines) live in {@link
  * Event}, so the handlers only check who is allowed, call the model and answer with a view.
  *
- * <p>An {@link Event} is not safe to use from several threads, and the server handles requests in
- * parallel, so every handler works on an event inside {@code synchronized (event)}.
+ * <p>The server handles requests in parallel, so every change goes through {@link Events}, which
+ * runs the changes to one event one at a time. Who is allowed is checked inside the change, against
+ * the same stored event that is changed.
  */
 public class EventController {
 
@@ -48,12 +49,10 @@ public class EventController {
   }
 
   private final CurrentUser currentUser;
-  private final Users users;
   private final Events events;
 
-  public EventController(CurrentUser currentUser, Users users, Events events) {
+  public EventController(CurrentUser currentUser, Events events) {
     this.currentUser = currentUser;
-    this.users = users;
     this.events = events;
   }
 
@@ -64,8 +63,8 @@ public class EventController {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
           return Response.ok(
               events.all().stream()
-                  .filter(event -> isVisible(event, viewer))
-                  .map(this::view)
+                  .filter(event -> event.isVisibleTo(viewer))
+                  .map(EventView::of)
                   .toList());
         });
 
@@ -87,34 +86,37 @@ public class EventController {
                   body.capacity(),
                   body.signupDeadline());
           events.add(event);
-          return Response.created(view(event));
+          return Response.created(EventView.of(event));
         });
 
     router.get(
         "/api/events/{id}",
         request -> {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
-          return Response.ok(view(find(request, viewer)));
+          return Response.ok(EventView.of(find(request, viewer)));
         });
 
     router.put(
         "/api/events/{id}",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request, user);
           EventBody body = request.body(EventBody.class);
-          synchronized (event) {
-            requireOrganizerOf(event, user);
-            event.updateEvent(
-                body.name(),
-                body.description(),
-                body.info(),
-                body.date(),
-                body.endDate(),
-                body.capacity(),
-                body.signupDeadline());
-            return Response.ok(EventView.of(event));
-          }
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireOrganizerOf(stored, user);
+                    stored.updateEvent(
+                        body.name(),
+                        body.description(),
+                        body.info(),
+                        body.date(),
+                        body.endDate(),
+                        body.capacity(),
+                        body.signupDeadline());
+                  });
+          return Response.ok(EventView.of(event));
         });
 
     // Creating and publishing are separate steps, so an event starts out as a private draft.
@@ -122,50 +124,50 @@ public class EventController {
         "/api/events/{id}/publish",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request, user);
-          synchronized (event) {
-            requireOrganizerOf(event, user);
-            event.publishEvent();
-            return Response.ok(EventView.of(event));
-          }
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireOrganizerOf(stored, user);
+                    stored.publishEvent();
+                  });
+          return Response.ok(EventView.of(event));
         });
 
     router.delete(
         "/api/events/{id}",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request, user);
-          synchronized (event) {
-            requireOrganizerOf(event, user);
-            if (event.getStatus() == EventStatus.DRAFT) {
-              events.remove(event);
-              return Response.ok(java.util.Map.of("deleted", true));
-            }
-            event.cancelEvent();
-            return Response.ok(EventView.of(event));
+          Event event =
+              events
+                  .deleteOrCancel(
+                      request.pathParam("id"),
+                      stored -> {
+                        requireVisible(stored, user);
+                        requireOrganizerOf(stored, user);
+                      })
+                  .orElseThrow(EventController::eventNotFound);
+          if (event.getStatus() == EventStatus.DRAFT) {
+            return Response.ok(java.util.Map.of("deleted", true));
           }
+          return Response.ok(EventView.of(event));
         });
 
     router.post(
         "/api/events/{id}/signups",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request, user);
-          synchronized (event) {
-            event.signUp(user);
-            return Response.created(MyRegistrationView.of(event, user).orElseThrow());
-          }
+          Event event = change(request, user, stored -> stored.signUp(user));
+          return Response.created(MyRegistrationView.of(event, user).orElseThrow());
         });
 
     router.delete(
         "/api/events/{id}/signups/me",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request, user);
-          synchronized (event) {
-            event.cancelSignup(user);
-            return Response.ok(EventView.of(event));
-          }
+          Event event = change(request, user, stored -> stored.cancelSignup(user));
+          return Response.ok(EventView.of(event));
         });
 
     router.get(
@@ -173,34 +175,42 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           Event event = find(request, user);
-          synchronized (event) {
-            requireOrganizerOf(event, user);
-            return Response.ok(RegistrationsView.of(event, users));
-          }
+          requireOrganizerOf(event, user);
+          return Response.ok(RegistrationsView.of(event));
         });
   }
 
-  private EventView view(Event event) {
-    synchronized (event) {
-      return EventView.of(event);
-    }
+  /** Changes the event in the path and saves it, if the user may see it. */
+  private Event change(Request request, User user, Consumer<Event> change) {
+    return events
+        .update(
+            request.pathParam("id"),
+            event -> {
+              requireVisible(event, user);
+              change.accept(event);
+            })
+        .orElseThrow(EventController::eventNotFound);
+  }
+
+  /** The event in the path, if the viewer may see it. */
+  private Event find(Request request, User viewer) {
+    Event event = events.find(request.pathParam("id")).orElseThrow(EventController::eventNotFound);
+    requireVisible(event, viewer);
+    return event;
   }
 
   /**
-   * The event in the path, if the viewer may see it. A hidden draft answers 404 just like an ID
-   * that does not exist, so nobody can tell that it is there.
+   * A hidden draft answers 404 just like an ID that does not exist, so nobody can tell that it is
+   * there.
    */
-  private Event find(Request request, User viewer) {
-    return events
-        .find(request.pathParam("id"))
-        .filter(event -> isVisible(event, viewer))
-        .orElseThrow(() -> HttpException.notFound("Event not found"));
+  private static void requireVisible(Event event, User viewer) {
+    if (!event.isVisibleTo(viewer)) {
+      throw eventNotFound();
+    }
   }
 
-  private boolean isVisible(Event event, User viewer) {
-    synchronized (event) {
-      return event.isVisibleTo(viewer);
-    }
+  private static HttpException eventNotFound() {
+    return HttpException.notFound("Event not found");
   }
 
   private static void requireOrganizerOf(Event event, User user) {
