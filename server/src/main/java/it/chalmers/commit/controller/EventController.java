@@ -5,6 +5,8 @@ import it.chalmers.commit.controller.http.Request;
 import it.chalmers.commit.controller.http.Response;
 import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.model.Event;
+import it.chalmers.commit.model.EventCategory;
+import it.chalmers.commit.model.EventInfo;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
@@ -28,10 +30,22 @@ public class EventController {
   record EventBody(
       String name,
       String description,
+      String summary,
+      EventCategory category,
+      String location,
+      String organizer,
+      int price,
+      String dressCode,
+      boolean includesFood,
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
-      LocalDateTime signupDeadline) {}
+      LocalDateTime signupDeadline) {
+
+    EventInfo info() {
+      return new EventInfo(summary, category, location, organizer, price, dressCode, includesFood);
+    }
+  }
 
   private final CurrentUser currentUser;
   private final Users users;
@@ -67,6 +81,7 @@ public class EventController {
                   user,
                   body.name(),
                   body.description(),
+                  body.info(),
                   body.date(),
                   body.endDate(),
                   body.capacity(),
@@ -93,6 +108,7 @@ public class EventController {
             event.updateEvent(
                 body.name(),
                 body.description(),
+                body.info(),
                 body.date(),
                 body.endDate(),
                 body.capacity(),
