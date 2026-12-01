@@ -10,7 +10,7 @@
 	<title>IT event — Lite mer studentliv</title>
 	<meta
 		name="description"
-		content="Hitta sittningar, häng och andra event för IT på Chalmers. En första prototyp för att upptäcka event och testa en anmälan."
+		content="Hitta sittningar, häng och andra event för IT på Chalmers. Upptäck event och anmäl dig."
 	/>
 </svelte:head>
 
@@ -72,7 +72,6 @@
 			</div>
 		</div>
 		<EventList events={data.events} />
-		<p class="demo-note">Du kan prova anmälan till öppna event. Anmälan är en testanmälan.</p>
 	</section>
 
 	<section class="how-section" id="sa-funkar-det" aria-labelledby="how-heading">
@@ -99,7 +98,7 @@
 				<span class="step-number">03</span>
 				<div>
 					<h3>Anmäl dig</h3>
-					<p>Fyll i formuläret. I skissen testar du bara flödet.</p>
+					<p>Logga in och boka din plats, eller ställ dig i kön.</p>
 				</div>
 			</li>
 		</ol>
@@ -265,11 +264,6 @@
 	}
 	.section-heading h2 span {
 		color: var(--brand-dark);
-	}
-	.demo-note {
-		font-size: 12px;
-		color: var(--ui-muted);
-		margin-top: 22px;
 	}
 	.how-section {
 		border-top: 1px solid var(--ui-border);

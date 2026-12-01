@@ -41,7 +41,7 @@
 				</div>
 				{#if event.includesFood}<div>
 						<dt>Mat</dt>
-						<dd>Ange specialkost i anmälningsformuläret.</dd>
+						<dd>Ange matpreferenser när du anmäler dig.</dd>
 					</div>{/if}
 			</dl>
 		</article>
@@ -56,9 +56,15 @@
 						>{event.spotsLeft} platser kvar</span
 					>{/if}
 			</div>
-			{#if event.registrationStatus === 'open'}
+			{#if data.registration}
 				<a class="button signup-button" href={resolve('/events/[id]/anmalan', { id: event.id })}
-					>Anmäl dig <Icon name="arrow" size={18} /></a
+					>{data.registration.status === 'ATTENDING' ? 'Du är anmäld' : 'Du står i kö'}
+					<Icon name="arrow" size={18} /></a
+				>
+			{:else if event.registrationStatus !== 'closed'}
+				<a class="button signup-button" href={resolve('/events/[id]/anmalan', { id: event.id })}
+					>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
+					<Icon name="arrow" size={18} /></a
 				>
 			{:else}<button class="button signup-button" disabled
 					>{registrationLabels[event.registrationStatus]}</button
@@ -68,7 +74,6 @@
 					event.registrationDeadline
 				)}.
 			</p>
-			<p class="prototype-note">Du testar en prototyp. Ingen riktig plats bokas.</p>
 		</aside>
 	</div>
 </div>
@@ -153,13 +158,6 @@
 		font-size: 11px;
 		color: var(--ui-muted);
 		margin-top: 14px;
-	}
-	.prototype-note {
-		margin-top: 20px;
-		padding-top: 16px;
-		border-top: 1px dashed var(--ui-border);
-		font-size: 12px;
-		color: var(--ui-muted);
 	}
 	@media (max-width: 900px) {
 		.detail-grid {
