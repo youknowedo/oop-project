@@ -1,13 +1,51 @@
 package it.chalmers.commit.model;
 
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import org.hibernate.Length;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
+/** A person using the app. Two instances with the same ID are the same user. */
+@Entity
+@Table(name = "users") // "user" is a reserved word in PostgreSQL
 public class User {
-  private String id;
+  @Id private String id;
+
+  @Column(nullable = false, length = Length.LONG32)
   private String name;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
   private UserRole role;
+
+  // Loaded together with the user, so it can still be read after the transaction has ended. It uses
+  // a query of its own, which Users.update relies on to read the list after locking the user.
+  @ElementCollection(fetch = FetchType.EAGER)
+  @Fetch(FetchMode.SELECT)
+  @CollectionTable(
+      name = "user_food_preferences",
+      joinColumns = @JoinColumn(name = "user_id"),
+      foreignKey = @ForeignKey(name = "user_food_preferences_user_id_fkey"))
+  @OrderColumn(name = "position")
+  @Column(name = "food_preference", nullable = false, length = Length.LONG32)
   private List<String> foodPreferences;
+
+  /** For Hibernate, which fills in the fields itself. */
+  protected User() {}
 
   public User(String id, String name, UserRole role, List<String> foodPreferences) {
     this.id = id;
@@ -17,7 +55,7 @@ public class User {
   }
 
   public void addFoodPreference(String foodPreference) {
-    foodPreferences.add(foodPreference);
+    foodPreferences.add(Objects.requireNonNull(foodPreference, "Food preference is required"));
   }
 
   public void removeFoodPreference(String foodPreference) {
@@ -42,5 +80,16 @@ public class User {
 
   public void updateName(String newName) {
     this.name = newName;
+  }
+
+  @Override
+  public boolean equals(Object other) {
+    // Uses the getter, because Hibernate may pass in a proxy whose own fields are empty.
+    return this == other || other instanceof User user && Objects.equals(id, user.getId());
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hashCode(id);
   }
 }

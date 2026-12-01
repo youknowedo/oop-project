@@ -9,6 +9,7 @@ import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.UserRole;
+import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.RegistrationsView;
@@ -34,10 +35,12 @@ public class EventController {
       LocalDateTime signupDeadline) {}
 
   private final CurrentUser currentUser;
+  private final Users users;
   private final Events events;
 
-  public EventController(CurrentUser currentUser, Events events) {
+  public EventController(CurrentUser currentUser, Users users, Events events) {
     this.currentUser = currentUser;
+    this.users = users;
     this.events = events;
   }
 
@@ -153,7 +156,7 @@ public class EventController {
           Event event = find(request);
           synchronized (event) {
             requireOrganizerOf(event, user);
-            return Response.ok(RegistrationsView.of(event));
+            return Response.ok(RegistrationsView.of(event, users));
           }
         });
   }

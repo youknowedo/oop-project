@@ -25,15 +25,15 @@ public class Main {
     Router router = new Router(settings.webOrigin());
     new HealthController().register(router);
 
-    // TEMPORARY: events and users live in memory and two users exist, until login and persistence
-    // are built. Pick one with the X-User-Id header.
-    Users users = new Users();
-    users.add(new User("organizer", "Olivia Organizer", UserRole.ORGANIZER, List.of()));
-    users.add(new User("student", "Sam Student", UserRole.STUDENT, List.of()));
+    // TEMPORARY: two users are created until login is built, and events live in memory until they
+    // are stored in the database. Pick a user with the X-User-Id header.
+    Users users = new Users(database);
+    users.addIfMissing(new User("organizer", "Olivia Organizer", UserRole.ORGANIZER, List.of()));
+    users.addIfMissing(new User("student", "Sam Student", UserRole.STUDENT, List.of()));
     Events events = new Events();
     CurrentUser currentUser = new CurrentUser(users);
-    new EventController(currentUser, events).register(router);
-    new UserController(currentUser, events).register(router);
+    new EventController(currentUser, users, events).register(router);
+    new UserController(currentUser, users, events).register(router);
 
     Server server = new Server(settings.port(), router);
     Runtime.getRuntime()
