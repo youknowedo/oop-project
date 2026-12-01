@@ -33,7 +33,7 @@
 		display: grid;
 		grid-template-columns: 88px 1fr;
 		gap: 16px;
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--ui-border);
 		font-size: 14px;
 	}
 	.event-facts div:last-child {
@@ -43,7 +43,7 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		color: var(--muted);
+		color: var(--ui-muted);
 	}
 	dd {
 		margin: 0;

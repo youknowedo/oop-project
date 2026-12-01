@@ -18,7 +18,7 @@
 <svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — IT event</title></svelte:head
 >
 
-<div class="container page-container">
+<div class="page-container container">
 	<a class="text-link back-link" href={resolve('/host')}
 		><Icon name="arrow-left" size={17} />Till eventlistan</a
 	>
@@ -131,7 +131,7 @@
 		width: 100%;
 		min-width: 0;
 		padding: 10px 12px;
-		border: 1px solid var(--border);
+		border: 1px solid var(--ui-border);
 		border-radius: 5px;
 		background: var(--surface);
 		font-weight: 400;

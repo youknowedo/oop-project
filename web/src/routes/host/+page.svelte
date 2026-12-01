@@ -9,7 +9,7 @@
 
 <svelte:head><title>Arrangörsvy — IT event</title></svelte:head>
 
-<section class="container page-container" aria-labelledby="events-heading">
+<section class="page-container container" aria-labelledby="events-heading">
 	<header>
 		<div>
 			<p class="eyebrow">Arrangörsvy</p>
@@ -34,7 +34,7 @@
 		margin-bottom: 32px;
 	}
 	.eyebrow {
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin-bottom: 8px;
 	}
 </style>

@@ -19,7 +19,7 @@
 	/></svelte:head
 >
 
-<div class="container page-container">
+<div class="page-container container">
 	<a class="text-link back-link" href={resolve('/events/[slug]', { slug: event.slug })}
 		><Icon name="arrow-left" size={17} />Tillbaka till eventet</a
 	>
@@ -119,9 +119,7 @@
 							</p>{/if}
 					</div>
 					{#if event.includesFood}<div class="field">
-							<label for="dietaryRequirements"
-								>Matpref <span>(valfritt)</span></label
-							><textarea
+							<label for="dietaryRequirements">Matpref <span>(valfritt)</span></label><textarea
 								id="dietaryRequirements"
 								name="dietaryRequirements"
 								rows="3"
@@ -175,7 +173,7 @@
 		margin-block: 24px 28px;
 	}
 	.required-note {
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-size: 12px;
 		margin-bottom: 20px;
 	}
@@ -189,7 +187,7 @@
 		font-weight: 550;
 	}
 	label span {
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-weight: 400;
 	}
 	input,
@@ -240,9 +238,9 @@
 		margin-block: 16px 20px;
 	}
 	.summary-note {
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-size: 12px;
-		border-top: 1px dashed var(--border);
+		border-top: 1px dashed var(--ui-border);
 		padding-top: 18px;
 		margin-top: 8px;
 	}
@@ -272,7 +270,7 @@
 		margin-bottom: 22px;
 	}
 	.confirmation-note {
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin: 16px auto 26px;
 		max-width: 410px;
 		font-size: 14px;

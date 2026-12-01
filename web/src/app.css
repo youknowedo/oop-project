@@ -6,19 +6,19 @@
 		--brand-soft: #e2f8f7;
 		--brand-border: #a9dddc;
 		--ink: #1c3032;
-		--muted: #59686a;
+		--ui-muted: #59686a;
 		--surface: #ffffff;
-		--background: #f7f8f6;
-		--border: #dce2de;
+		--ui-background: #f7f8f6;
+		--ui-border: #dce2de;
 		--danger: #a52d38;
-		--radius: 8px;
+		--ui-radius: 8px;
 		font-family:
 			'Segoe UI',
 			-apple-system,
 			BlinkMacSystemFont,
 			sans-serif;
 		color: var(--ink);
-		background: var(--background);
+		background: var(--ui-background);
 		font-synthesis: none;
 		-webkit-font-smoothing: antialiased;
 	}
@@ -26,12 +26,15 @@
 		box-sizing: border-box;
 	}
 	html {
+		line-height: normal;
 		scroll-behavior: smooth;
 		scroll-padding-top: 24px;
 	}
 	body {
 		margin: 0;
 		min-width: 320px;
+		color: var(--ink);
+		background: var(--ui-background);
 	}
 	h1,
 	h2,
@@ -42,6 +45,7 @@
 	h1,
 	h2,
 	h3 {
+		font-weight: bold;
 		text-wrap: balance;
 	}
 	p {
@@ -130,9 +134,9 @@
 		background: var(--brand-soft);
 	}
 	.button:disabled {
-		color: var(--muted);
+		color: var(--ui-muted);
 		background: #edf0ed;
-		border-color: var(--border);
+		border-color: var(--ui-border);
 	}
 	.text-link {
 		display: inline-flex;
@@ -148,7 +152,7 @@
 	}
 	.back-link {
 		margin-bottom: 32px;
-		color: var(--muted);
+		color: var(--ui-muted);
 	}
 	.page-container {
 		padding-block: 40px 80px;
@@ -160,14 +164,14 @@
 	}
 	.page-intro {
 		font-size: 17px;
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin-top: 16px;
 		max-width: 600px;
 	}
 	.panel {
 		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
+		border: 1px solid var(--ui-border);
+		border-radius: var(--ui-radius);
 		padding: 28px;
 	}
 	.notice {
@@ -184,7 +188,7 @@
 	}
 	.pill {
 		display: inline-block;
-		border: 1px solid var(--border);
+		border: 1px solid var(--ui-border);
 		background: var(--surface);
 		padding: 5px 10px;
 		border-radius: 4px;

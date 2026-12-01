@@ -6,7 +6,7 @@
 
 <svelte:head><title>{page.status} — IT event</title></svelte:head>
 
-<div class="container page-container">
+<div class="page-container container">
 	<section class="panel error-panel">
 		<p class="eyebrow">{page.status}</p>
 		<h1 class="page-title">
@@ -46,7 +46,7 @@
 		margin-bottom: 20px;
 	}
 	p:not(.eyebrow) {
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin-bottom: 28px;
 	}
 </style>

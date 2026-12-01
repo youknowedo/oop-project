@@ -3,7 +3,7 @@
 </script>
 
 <footer>
-	<div class="container footer-inner">
+	<div class="footer-inner container">
 		<div>
 			<strong>it event.</strong>
 			<p>Lite mer liv mellan föreläsningarna.</p>
@@ -19,7 +19,7 @@
 <style>
 	footer {
 		margin-top: auto;
-		border-top: 1px solid var(--border);
+		border-top: 1px solid var(--ui-border);
 	}
 	.footer-inner {
 		display: flex;
@@ -33,13 +33,13 @@
 		letter-spacing: -0.7px;
 	}
 	p {
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin: 7px 0 0;
 	}
 	.footer-meta {
 		display: grid;
 		gap: 8px;
-		color: var(--muted);
+		color: var(--ui-muted);
 		text-align: right;
 	}
 	a {

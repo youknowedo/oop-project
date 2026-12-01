@@ -15,7 +15,7 @@
 	/></svelte:head
 >
 
-<div class="container page-container">
+<div class="page-container container">
 	<a class="text-link back-link" href={`${resolve('/')}#events`}
 		><Icon name="arrow-left" size={17} />Alla event</a
 	>
@@ -97,14 +97,14 @@
 		margin-bottom: 18px;
 	}
 	.event-description p {
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin-block: 14px;
 		font-size: 15px;
 	}
 	.extra-facts {
 		margin: 28px 0 0;
 		padding-top: 22px;
-		border-top: 1px solid var(--border);
+		border-top: 1px solid var(--ui-border);
 		display: grid;
 		gap: 16px;
 		font-size: 14px;
@@ -115,7 +115,7 @@
 		gap: 20px;
 	}
 	.extra-facts dt {
-		color: var(--muted);
+		color: var(--ui-muted);
 	}
 	.extra-facts dd {
 		margin: 0;
@@ -141,11 +141,11 @@
 		border-radius: 50%;
 	}
 	.status-dot.unavailable {
-		background: var(--muted);
+		background: var(--ui-muted);
 	}
 	.spots {
 		margin-left: auto;
-		color: var(--muted);
+		color: var(--ui-muted);
 	}
 	.signup-button {
 		width: 100%;
@@ -153,15 +153,15 @@
 	}
 	.deadline {
 		font-size: 11px;
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin-top: 14px;
 	}
 	.prototype-note {
 		margin-top: 20px;
 		padding-top: 16px;
-		border-top: 1px dashed var(--border);
+		border-top: 1px dashed var(--ui-border);
 		font-size: 12px;
-		color: var(--muted);
+		color: var(--ui-muted);
 	}
 	@media (max-width: 900px) {
 		.detail-grid {
