@@ -14,6 +14,7 @@ public final class Event {
     private String name;
     private String description;
     private LocalDateTime date;
+    private LocalDateTime endDate;
     private LocalDateTime signupDeadline;
     private int capacity;
     private EventStatus status = EventStatus.DRAFT;
@@ -24,87 +25,71 @@ public final class Event {
     private final Map<String, Signup> queue = new LinkedHashMap<>();
 
     public Event(String id, User poster, String name, String description,
-                 LocalDateTime date, int capacity, LocalDateTime signupDeadline) {
+                 LocalDateTime date, LocalDateTime endDate, int capacity, LocalDateTime signupDeadline) {
         this.id = requireText(id, "ID");
         this.poster = Objects.requireNonNull(poster, "Poster is required");
-        updateEvent(name, description, date, capacity, signupDeadline);
+        this.updateEvent(name, description, date, endDate, capacity, signupDeadline);
     }
 
     public void cancelEvent() {
-        EventStatus currentStatus = getStatus();
-        if (currentStatus == EventStatus.CANCELLED || currentStatus == EventStatus.DONE) {
-            throw new IllegalStateException("A cancelled or completed event cannot be cancelled");
-        }
-        this.status = EventStatus.CANCELLED;
+        this.status = getStatus().cancel(LocalDateTime.now(), date);
     }
 
+    // Apply the new capacity before promoting waiting guests into available spots.
     // A null deadline means signups remain open until the event starts.
+    // dependent on queue
     public void updateEvent(String name, String description, LocalDateTime date,
-                            int capacity, LocalDateTime signupDeadline) {
-        requireEditable();
+                            LocalDateTime endDate, int capacity, LocalDateTime signupDeadline) {
+        EventStatus currentStatus = getStatus();
+        LocalDateTime now = LocalDateTime.now();
+
+        currentStatus.requireEditable(now, this.date);
+
         requireText(name, "Name");
         Objects.requireNonNull(description, "Description is required");
         Objects.requireNonNull(date, "Event date is required");
+        Objects.requireNonNull(endDate, "Event end date is required");
+
+        if (!endDate.isAfter(date)) {
+            throw new IllegalArgumentException("Event end date must be after the start date");
+        }
 
         LocalDateTime deadline = signupDeadline == null ? date : signupDeadline;
+
         if (deadline.isAfter(date)) {
             throw new IllegalArgumentException("Signup deadline cannot be after the event starts");
         }
+
         if (capacity <= 0 || capacity < attendees.size()) {
             throw new IllegalArgumentException("Capacity must be positive and fit all attendees");
         }
-        if (this.status == EventStatus.PUBLISHED && !date.isAfter(LocalDateTime.now())) {
-            throw new IllegalArgumentException("A published event must start in the future");
-        }
+        
+        currentStatus.validateNewStartDate(now, date);
 
         this.name = name;
         this.description = description;
         this.date = date;
+        this.endDate = endDate;
         this.capacity = capacity;
         this.signupDeadline = deadline;
         fillAvailableSpots();
     }
 
     public void publishEvent() {
-        if (this.status != EventStatus.DRAFT) {
-            throw new IllegalStateException("Only draft events can be published");
-        }
-        if (!date.isAfter(LocalDateTime.now())) {
-            throw new IllegalStateException("An event must start in the future to be published");
-        }
-        this.status = EventStatus.PUBLISHED;
+        this.status = getStatus().publish(LocalDateTime.now(), date);
     }
 
-    // Refresh on access; no background task or thread is created per event.
-    private void startEvent() {
-        if (this.status == EventStatus.PUBLISHED && !LocalDateTime.now().isBefore(date)) {
-            this.status = EventStatus.ONGOING;
-        }
-    }
-
-    public void completeEvent() {
-        if (getStatus() != EventStatus.ONGOING) {
-            throw new IllegalStateException("Only ongoing events can be completed");
-        }
-        this.status = EventStatus.DONE;
-    }
-
+    // Only confirmed attendees count toward capacity.
     public int getAvailableSpots() {
         return capacity - attendees.size();
     }
 
-    // Full events still accept signups into the waiting queue.
     public boolean canSignup() {
-        return getStatus() == EventStatus.PUBLISHED
-                && LocalDateTime.now().isBefore(signupDeadline);
+        return getStatus().canSignup(LocalDateTime.now(), signupDeadline);
     }
 
-    // TODO(team): When merging the Signup and Queue implementations, check which signup
-    // operations they already handle. Delegate through their agreed APIs and remove duplicated
-    // validation, duplicate detection, Signup creation or queue insertion below where applicable.
-    // Keep event-specific rules enforced: signups must be open, each user can register only once,
-    // and confirmed attendees must not exceed capacity. If another component handles the entire
-    // signup flow, replace this body with delegation rather than maintaining two implementations.
+    // Check the queue for duplicate signups and enqueue the guest when the event is full.
+    // dependent on queue
     public Signup signUp(User guest, Info info) {
         if (!canSignup()) {
             throw new IllegalStateException("Signups are closed for this event");
@@ -126,13 +111,10 @@ public final class Event {
         return signup;
     }
 
-    // Allow withdrawals after the signup deadline, but only before the event starts.
-    // TODO(team): If the merged Signup/Queue code handles cancellation, delegate to its API and
-    // remove duplicated attendee/queue removal and promotion logic below. Ensure cancellation
-    // still respects the event's status, removes the registration from the correct collection,
-    // and promotes the next queued signup exactly once when an attendee's spot becomes available.
+    // Remove a queued guest by ID, or promote waiting guests when an attendee cancels.
+    // dependent on queue
     public void cancelSignup(User guest) {
-        if (getStatus() != EventStatus.PUBLISHED) {
+        if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
             throw new IllegalStateException("Signups can only be cancelled before the event starts");
         }
 
@@ -144,27 +126,14 @@ public final class Event {
         }
     }
 
-    // TODO(team): When merging the self-implemented Queue class, replace the map iterator
-    // logic below with Queue's API for getting/removing the next signup. Remove the duplicated
-    // queue-ordering and removal logic here; let Queue determine who is next. Event should still
-    // fill available spots and add promoted signups to attendees. If Queue already handles the
-    // entire promotion process, remove this method and replace its calls in updateEvent() and
-    // cancelSignup() with the agreed Queue operation. Also adapt the queue field, signUp(),
-    // duplicate detection, cancellation and getQueue() to that API, removing obsolete map code
-    // and the Iterator import once it is no longer used.
+    // Promote waiting signups in arrival order until all spots are filled or the queue is empty.
+    // dependent on queue
     private void fillAvailableSpots() {
         Iterator<Map.Entry<String, Signup>> iterator = queue.entrySet().iterator();
         while (getAvailableSpots() > 0 && iterator.hasNext()) {
             Map.Entry<String, Signup> next = iterator.next();
             attendees.put(next.getKey(), next.getValue());
             iterator.remove();
-        }
-    }
-
-    private void requireEditable() {
-        EventStatus currentStatus = getStatus();
-        if (currentStatus != EventStatus.DRAFT && currentStatus != EventStatus.PUBLISHED) {
-            throw new IllegalStateException("Only draft or published events can be updated");
         }
     }
 
@@ -201,6 +170,10 @@ public final class Event {
         return date;
     }
 
+    public LocalDateTime getEndDate() {
+        return endDate;
+    }
+
     public LocalDateTime getSignupDeadline() {
         return signupDeadline;
     }
@@ -210,7 +183,7 @@ public final class Event {
     }
 
     public EventStatus getStatus() {
-        startEvent();
+        this.status = this.status.atTime(LocalDateTime.now(), endDate);
         return this.status;
     }
 
@@ -219,6 +192,8 @@ public final class Event {
         return List.copyOf(attendees.values());
     }
 
+    // Return a snapshot of the queue in arrival order.
+    // dependent on queue
     public List<Signup> getQueue() {
         return List.copyOf(queue.values());
     }
