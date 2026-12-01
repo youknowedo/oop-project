@@ -7,11 +7,11 @@
 </script>
 
 <a
-	id={`event-${event.slug}`}
+	id={`event-${event.id}`}
 	class="event-card"
 	href={event.status === 'DRAFT'
-		? resolve('/host/redigera/[slug]', { slug: event.slug })
-		: resolve('/events/[slug]', { slug: event.slug })}
+		? resolve('/host/redigera/[id]', { id: event.id })
+		: resolve('/events/[id]', { id: event.id })}
 >
 	<div class="card-top">
 		<time class="date-stamp" datetime={event.startsAt}

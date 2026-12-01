@@ -12,14 +12,16 @@
 		<h1 class="page-title">
 			{page.status === 409
 				? 'Eventet kan inte ändras.'
-				: page.status === 404
-					? 'Här var det tomt.'
-					: 'Något gick fel.'}
+				: page.status === 403
+					? 'Du har inte tillgång.'
+					: page.status === 404
+						? 'Här var det tomt.'
+						: 'Något gick fel.'}
 		</h1>
 		<p>
 			{page.status === 404
 				? 'Sidan eller eventet du letar efter kunde inte hittas.'
-				: page.status === 409
+				: page.status === 409 || page.status === 403
 					? page.error?.message
 					: 'Försök igen om en stund.'}
 		</p>

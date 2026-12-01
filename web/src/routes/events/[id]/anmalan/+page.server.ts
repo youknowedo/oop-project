@@ -4,8 +4,8 @@ import { validateRegistration } from '#lib/features/registration/validation.ts';
 import type { Actions } from './$types';
 
 export const actions = {
-	default: async ({ params, request }) => {
-		const event = await findEvent(params.slug);
+	default: async ({ params, request, cookies }) => {
+		const event = await findEvent(cookies, params.id);
 		if (!event) error(404, 'Eventet kunde inte hittas.');
 
 		const { values, errors, valid } = validateRegistration(

@@ -1,18 +1,19 @@
 # IT event
 
-En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `web/` och den befintliga Spring Boot-servern i `server/`.
+En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `web/` (SvelteKit) och Java-servern i `server/`.
 
-**För att bläddra bland event behöver du bara starta frontend; inloggningen kräver även [Java-servern](#starta-java-servern).** Öppna [gästvyn](http://localhost:5173/) för att bläddra bland event eller [arrangörsvyn](http://localhost:5173/host) för att publicera ett event. Båda adresserna fungerar utan inloggning.
+**Starta både servern och frontend.** Frontend hämtar och sparar allt via serverns API. Börja med [databasen och servern](#starta-java-servern) och starta sedan frontend. Öppna [gästvyn](http://localhost:5173/) för att bläddra bland event eller [arrangörsvyn](http://localhost:5173/host) för att publicera ett event.
 
 ## Vad fungerar nu?
 
-- Responsiv startsida med exempel-event, sökning och kategorifilter.
-- Klickbara event med datum, tid, plats, pris och anmälningsstatus.
-- Separat anmälningsformulär med validering i webbläsaren och på SvelteKit-servern.
-- Bekräftelse för en testanmälan, samt lägen för fullbokade/stängda event och okända adresser.
+- Startsida med publicerade event, sökning och kategorifilter.
+- Eventsidor med datum, tid, plats, pris och anmälningsstatus.
+- Testinloggning som student eller arrangör (kräver `DEV_LOGIN=true` på servern). Gamma-inloggning finns inte ännu.
+- Anmälningsformulär med validering. Anmälan är än så länge en testanmälan som inte sparas.
+- Arrangören kan publicera och redigera sina event.
 - Svenska texter och IT-sektionens turkosa färg `#09CDDA`, enligt [stadgan §14.2](https://docs.chalmers.it/stadga.pdf).
 
-Listan innehåller exempeldata och event som publicerats via `/host`. Publicerade event sparas i `web/.data/events.sqlite` när du kör från `web/` och finns kvar efter omstart. Gästernas anmälningar är fortfarande testanmälningar. Använd påhittade uppgifter när du provar anmälan.
+Användare och inloggningar sparas i PostgreSQL. **Event ligger än så länge i serverns minne och försvinner när servern startas om.**
 
 ## Verktyg och versioner
 
@@ -21,8 +22,8 @@ Listan innehåller exempeldata och event som publicerats via `/host`. Publicerad
 | Git | Installerat | Hämta och versionshantera projektet |
 | Node.js | **24.x** | Frontend; låst till huvudversionen i `web/.nvmrc` och `engines` |
 | pnpm | **12.18.0** | Frontend; låst i `web/package.json` |
-| JDK | **17** | Endast Java-servern |
-| PostgreSQL | Lokal installation eller Docker | Endast Java-servern |
+| JDK | **17** | Java-servern |
+| PostgreSQL | Lokal installation eller Docker | Java-servern |
 
 Frontend använder SvelteKit 3.1, Svelte 5, TypeScript 6 och Vite 8. Exakta beroendeversioner finns i `web/pnpm-lock.yaml`. Använd pnpm och checka in ändringar i låsfilen tillsammans med `package.json`.
 
@@ -184,12 +185,12 @@ En `.env`-fil läses inte automatiskt av Java-konfigurationen.
 oop-project/
 ├── README.md
 ├── ARCHITECTURE.md                 # Övergripande projektidé och backendplan
-├── server/                         # Befintlig Java/Spring Boot-applikation
+├── server/                         # Java-servern med modellen och API:t
 └── web/
     ├── .nvmrc                     # Node 24
     ├── package.json               # Skript, beroenden och pnpm-version
     ├── pnpm-lock.yaml
-    ├── vite.config.ts             # SvelteKit 3-konfiguration och adapter-auto
+    ├── vite.config.ts             # SvelteKit 3-konfiguration och adapter-node
     └── src/
         ├── app.css                # Färgtokens, reset och gemensamma stilar
         ├── lib/
@@ -198,16 +199,20 @@ oop-project/
         │   │   └── ui/            # Generella UI-delar, t.ex. ikoner
         │   ├── features/
         │   │   ├── events/        # Eventtyper, datumformat och eventkomponenter
-        │   │   └── registration/  # Formulärmodell och validering
+        │   │   ├── registration/  # Formulärmodell och validering
+        │   │   └── users/         # Användartyp
         │   └── server/
-        │       ├── events.ts      # Gräns för framtida API-anrop
-        │       └── data/events.ts # Tydligt avskild exempeldata
+        │       ├── api.ts         # Anrop till Java-serverns API
+        │       ├── events.ts      # Event
+        │       └── session.ts     # Inloggning och sessionscookie
         └── routes/
             ├── +layout.svelte     # Gemensamt sidramverk
             ├── +page.server.ts    # Hämtar startsidans eventdata
             ├── +page.svelte       # Startsida
             ├── +error.svelte      # 404 och andra felsidor
-            └── events/[slug]/
+            ├── login/             # Testinloggning och utloggning
+            ├── host/              # Arrangörsvyn
+            └── events/[id]/
                 ├── +layout.server.ts  # Hämtar event; 404 om det saknas
                 ├── +page.svelte       # Eventdetaljer
                 └── anmalan/
@@ -215,28 +220,25 @@ oop-project/
                     └── +page.server.ts # Validerar testanmälan
 ```
 
-Sidorna ansvarar för routing och sammansättning. Återanvändbara komponenter och domänlogik ligger i `lib/`. Data hämtas via `lib/server/events.ts`, så att exempeldata senare kan ersättas med API-anrop utan att eventkorten byggs om. Inget muterbart register över användare eller anmälningar hålls i SvelteKit-processen.
+Sidorna ansvarar för routing och sammansättning. Återanvändbara komponenter och domänlogik ligger i `lib/`. All data hämtas via `lib/server/`, som anropar API:t och skickar med besökarens sessionscookie. SvelteKit-processen lagrar ingen data.
 
 SvelteKit 3 använder `#lib`-importer och konfiguration i `vite.config.ts`. Ange filändelse för `#lib`-importer. Svelte 5-komponenterna använder runes (`$props`, `$state`, `$derived`). Datum visas alltid i `Europe/Stockholm` för att server och klient ska visa samma tid.
 
 ## Testa flödet manuellt
 
-1. Öppna startsidan och prova sökning och kategorifilter.
-2. Klicka på **En helt vanlig IT-sittning** och därefter **Anmäl dig**.
-3. Fyll i exempelvis `Test Student` och `test@example.com`, välj eventuell specialkost och tryck **Testa anmälan**.
-4. Kontrollera bekräftelsen. Gå tillbaka och prova tomma/ogiltiga fält.
-5. Prova ett fullbokat eller stängt event och en okänd eventadress.
-6. Kontrollera sidorna med smalt fönster och tangentbord.
+1. Starta servern med `DEV_LOGIN=true` och starta frontend.
+2. Logga in som arrangör och publicera ett event.
+3. Redigera eventet och kontrollera ändringen i gästlistan.
+4. Prova testanmälan, även med tomma och ogiltiga fält, och en okänd eventadress.
+5. Kontrollera sidorna med smalt fönster och tangentbord.
 
 Formulärpostning fungerar även utan JavaScript. Sökning och kategorifilter kräver JavaScript.
 
 ## Deployment och nästa steg
 
-`adapter-auto` används tills driftsmiljön är bestämd. Välj en konkret adapter innan deployment, exempelvis `adapter-node` för en Node-server. Ett meddelande om att ingen produktionsmiljö kunde identifieras vid lokal build är väntat med `adapter-auto`.
+Frontend byggs med `adapter-node` och behöver `API_URL` när servern inte finns på `http://localhost:8080`. Prototypen har `noindex` i sidornas metadata; ändra det när en riktig tjänst ska bli sökbar.
 
-Anmälningsformuläret använder SvelteKit form actions och behöver en serverruntime; en helt statisk export räcker inte för nuvarande implementation. Ingen publicering eller produktionskonfiguration är gjord. Prototypen har `noindex` i sidornas metadata; ändra det när en riktig tjänst ska bli sökbar.
-
-Nästa funktionella steg är att koppla `lib/server/events.ts` och formulärets action till Spring Boot, införa Gamma-inloggning samt spara anmälningar och hantera kapacitet på backend. [ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
+Nästa funktionella steg är att koppla anmälan till API:t, spara event och anmälningar i databasen och att införa Gamma-inloggning. [ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
 
 ## Felsökning
 
