@@ -119,9 +119,7 @@
 							</p>{/if}
 					</div>
 					{#if event.includesFood}<div class="field">
-							<label for="dietaryRequirements"
-								>Allergier och specialkost <span>(valfritt)</span></label
-							><textarea
+							<label for="dietaryRequirements">Matpref <span>(valfritt)</span></label><textarea
 								id="dietaryRequirements"
 								name="dietaryRequirements"
 								rows="3"
@@ -148,7 +146,7 @@
 				<p class="eyebrow">Du anmäler dig till</p>
 				<h2>{event.title}</h2>
 				<EventFacts {event} />
-				<p class="summary-note">{event.spotsLeft} platser kvar i exempel-eventet.</p>
+				<p class="summary-note">{event.spotsLeft} platser kvar.</p>
 			</aside>
 		</div>
 	{/if}

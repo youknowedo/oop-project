@@ -22,14 +22,14 @@
 	<div class="detail-grid">
 		<article>
 			<div class="event-labels">
-				<span class="pill">{event.category}</span><span class="example-label">Exempel-event</span>
+				<span class="pill">{event.category}</span>
 			</div>
 			<h1 class="page-title">{event.title}</h1>
 			<p class="page-intro">{event.summary}</p>
-			<div class="event-description">
-				<h2>Det här händer</h2>
-				{#each event.description as paragraph}<p>{paragraph}</p>{/each}
-			</div>
+			{#if event.description.length}<div class="event-description">
+					<h2>Det här händer</h2>
+					{#each event.description as paragraph}<p>{paragraph}</p>{/each}
+				</div>{/if}
 			<dl class="extra-facts">
 				<div>
 					<dt>Arrangör</dt>
@@ -87,10 +87,6 @@
 		align-items: center;
 		gap: 14px;
 		margin-bottom: 22px;
-	}
-	.example-label {
-		font-size: 12px;
-		color: var(--ui-muted);
 	}
 	.event-description {
 		margin-top: 40px;

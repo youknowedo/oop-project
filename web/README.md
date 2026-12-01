@@ -22,4 +22,8 @@ Formatering: `pnpm format`. Kontrollera formatering: `pnpm format:check`.
 
 Flöde: `/` → `/events/[slug]` → `/events/[slug]/anmalan`.
 
-Detta är en prototyp med exempeldata och validerad testanmälan. Inget sparas och frontend är ännu inte kopplat till Java-servern. `adapter-auto` behålls tills deploymål är bestämt. Inga tester är tillagda.
+Växla mellan **Gäst** och **Arrangör** i sidhuvudet. Under **Mina event** (`/host`) kan du välja **Lägg upp event** eller **Redigera** på ett event du redan har publicerat. När du sparar markeras eventet i din lista. Gäster ser ändringarna på samma eventlänk.
+
+Redigeringsregeln följer `EventStatus` på backendgrenen `event-design`. Utkast (`DRAFT`) kan redigeras och publicerade event (`PUBLISHED`) kan redigeras fram till start. Inställda (`CANCELLED`) och avslutade (`FINISHED`) event är låsta. Formuläret **Lägg upp event** publicerar direkt.
+
+Prototypen känner igen arrangören med en cookie i webbläsaren. Om du rensar cookien försvinner åtkomsten till redigering av dina tidigare event. Event från äldre versioner saknar ägare och visas i gästlistan. Publicerade event sparas lokalt i `.data/events.sqlite`. Gästernas anmälningar är testanmälningar.

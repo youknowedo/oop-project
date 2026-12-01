@@ -8,6 +8,7 @@
 		| 'clock'
 		| 'search'
 		| 'check'
+		| 'plus'
 		| 'ticket'
 		| 'close';
 	let { name, size = 20 }: { name: IconName; size?: number } = $props();
@@ -21,6 +22,7 @@
 		clock: 'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
 		search: 'm21 21-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
 		check: 'm5 12 4 4L19 6',
+		plus: 'M12 5v14M5 12h14',
 		ticket: 'M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V7Zm13 0v3m0 4v5',
 		close: 'm6 6 12 12M6 18 18 6'
 	};

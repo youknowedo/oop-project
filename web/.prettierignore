@@ -11,3 +11,4 @@ yarn.lock
 # Local
 /node_modules
 /.local-preview
+/.data
