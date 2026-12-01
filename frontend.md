@@ -5,7 +5,7 @@ SvelteKit-servern anropar Java-serverns API. Webbläsaren pratar bara med Svelte
 | Fil i `web/src/lib/server/` | Ansvar |
 | --- | --- |
 | `api.ts` | Gör anropen till `API_URL` (standard `http://localhost:8080`), skickar med sessionscookien och översätter felsvar till `ApiError`. |
-| `events.ts` | Event. Översätter API:ts JSON till `StudentEvent`. |
+| `events.ts` | Event, anmälningar och matpreferenser. Översätter API:ts JSON till `StudentEvent`. |
 | `session.ts` | Aktuell användare, testinloggning och utloggning. |
 | `event-form.ts` | Validerar eventformuläret och bygger det API:t tar emot. |
 

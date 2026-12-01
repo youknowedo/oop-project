@@ -1,5 +1,10 @@
 import type { Cookies } from '@sveltejs/kit';
-import type { EventCategory, EventStatus, StudentEvent } from '#lib/features/events/types.ts';
+import type {
+	EventCategory,
+	EventStatus,
+	Registration,
+	StudentEvent
+} from '#lib/features/events/types.ts';
 import { stockholmTime } from '#lib/features/events/time.ts';
 import { api, ApiError } from './api.ts';
 
@@ -102,4 +107,25 @@ export async function publishEvent(cookies: Cookies, body: EventBody): Promise<S
 
 export async function updateEvent(cookies: Cookies, id: string, body: EventBody) {
 	await api(cookies, eventPath(id), { method: 'PUT', body });
+}
+
+export async function findRegistration(
+	cookies: Cookies,
+	eventId: string
+): Promise<Registration | undefined> {
+	const registrations = await api<(Registration & { event: ApiEvent })[]>(cookies, '/me/signups');
+	const found = registrations.find(({ event }) => event.id === eventId);
+	return found && { status: found.status, queuePosition: found.queuePosition };
+}
+
+export async function signUp(cookies: Cookies, eventId: string) {
+	await api(cookies, `${eventPath(eventId)}/signups`, { method: 'POST' });
+}
+
+export async function cancelSignUp(cookies: Cookies, eventId: string) {
+	await api(cookies, `${eventPath(eventId)}/signups/me`, { method: 'DELETE' });
+}
+
+export async function saveFoodPreferences(cookies: Cookies, foodPreferences: string[]) {
+	await api(cookies, '/me', { method: 'PUT', body: { foodPreferences } });
 }

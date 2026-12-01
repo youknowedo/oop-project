@@ -9,11 +9,11 @@ En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `w
 - Startsida med publicerade event, sökning och kategorifilter.
 - Eventsidor med datum, tid, plats, pris och anmälningsstatus.
 - Testinloggning som student eller arrangör (kräver `DEV_LOGIN=true` på servern). Gamma-inloggning finns inte ännu.
-- Anmälningsformulär med validering. Anmälan är än så länge en testanmälan som inte sparas.
+- Anmälan, kö när eventet är fullt, avanmälan och sparade matpreferenser.
 - Arrangören kan publicera och redigera sina event.
 - Svenska texter och IT-sektionens turkosa färg `#09CDDA`, enligt [stadgan §14.2](https://docs.chalmers.it/stadga.pdf).
 
-Användare och inloggningar sparas i PostgreSQL. **Event ligger än så länge i serverns minne och försvinner när servern startas om.**
+Användare och inloggningar sparas i PostgreSQL. **Event och anmälningar ligger än så länge i serverns minne och försvinner när servern startas om.**
 
 ## Verktyg och versioner
 
@@ -199,11 +199,10 @@ oop-project/
         │   │   └── ui/            # Generella UI-delar, t.ex. ikoner
         │   ├── features/
         │   │   ├── events/        # Eventtyper, datumformat och eventkomponenter
-        │   │   ├── registration/  # Formulärmodell och validering
         │   │   └── users/         # Användartyp
         │   └── server/
         │       ├── api.ts         # Anrop till Java-serverns API
-        │       ├── events.ts      # Event
+        │       ├── events.ts      # Event och anmälningar
         │       └── session.ts     # Inloggning och sessionscookie
         └── routes/
             ├── +layout.svelte     # Gemensamt sidramverk
@@ -216,8 +215,8 @@ oop-project/
                 ├── +layout.server.ts  # Hämtar event; 404 om det saknas
                 ├── +page.svelte       # Eventdetaljer
                 └── anmalan/
-                    ├── +page.svelte    # Formulär och bekräftelse
-                    └── +page.server.ts # Validerar testanmälan
+                    ├── +page.svelte    # Anmälan, köplats och avanmälan
+                    └── +page.server.ts # Skickar anmälan till API:t
 ```
 
 Sidorna ansvarar för routing och sammansättning. Återanvändbara komponenter och domänlogik ligger i `lib/`. All data hämtas via `lib/server/`, som anropar API:t och skickar med besökarens sessionscookie. SvelteKit-processen lagrar ingen data.
@@ -227,10 +226,11 @@ SvelteKit 3 använder `#lib`-importer och konfiguration i `vite.config.ts`. Ange
 ## Testa flödet manuellt
 
 1. Starta servern med `DEV_LOGIN=true` och starta frontend.
-2. Logga in som arrangör och publicera ett event.
-3. Redigera eventet och kontrollera ändringen i gästlistan.
-4. Prova testanmälan, även med tomma och ogiltiga fält, och en okänd eventadress.
-5. Kontrollera sidorna med smalt fönster och tangentbord.
+2. Logga in som arrangör och publicera ett event med en plats.
+3. Anmäl dig, logga ut och logga in som student. Anmälan ska hamna i kön.
+4. Logga in som arrangör, avanmäl dig och kontrollera att studenten får platsen.
+5. Redigera eventet och prova en okänd eventadress.
+6. Kontrollera sidorna med smalt fönster och tangentbord.
 
 Formulärpostning fungerar även utan JavaScript. Sökning och kategorifilter kräver JavaScript.
 
@@ -238,7 +238,7 @@ Formulärpostning fungerar även utan JavaScript. Sökning och kategorifilter kr
 
 Frontend byggs med `adapter-node` och behöver `API_URL` när servern inte finns på `http://localhost:8080`. Prototypen har `noindex` i sidornas metadata; ändra det när en riktig tjänst ska bli sökbar.
 
-Nästa funktionella steg är att koppla anmälan till API:t, spara event och anmälningar i databasen och att införa Gamma-inloggning. [ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
+Nästa funktionella steg är att spara event och anmälningar i databasen och att införa Gamma-inloggning. [ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
 
 ## Felsökning
 

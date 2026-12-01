@@ -26,6 +26,4 @@ Flöde: `/` → `/events/[id]` → `/events/[id]/anmalan`. Inloggning sker på `
 
 Växla mellan **Gäst** och **Arrangör** i sidhuvudet. Under **Mina event** (`/host`) kan en inloggad arrangör välja **Lägg upp event** eller **Redigera**. Formuläret **Lägg upp event** publicerar direkt.
 
-Gästernas anmälningar är än så länge testanmälningar.
-
 Redigeringsregeln följer `EventStatus` i serverns modell. Utkast (`DRAFT`) kan redigeras och publicerade event (`PUBLISHED`) kan redigeras fram till start. Inställda (`CANCELLED`) och avslutade (`FINISHED`) event är låsta.
