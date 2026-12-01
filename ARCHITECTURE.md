@@ -19,7 +19,7 @@ The web app talks to the server over HTTP. The server owns all domain logic and 
 - No application framework. HTTP is the JDK's own `com.sun.net.httpserver.HttpServer`, with a small `Router` on top
 - Gson for JSON
 - Hibernate ORM (without Spring) with PostgreSQL, and Flyway for schema migrations in `src/main/resources/db/migration`. Hibernate only validates the schema, it never changes it
-- Settings come from environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` (default to a local `oop` database), `PORT` (default 8080) and `WEB_ORIGIN` (the web app's origin for CORS, default `http://localhost:5173`)
+- Settings come from environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` (default to a local `oop` database), `PORT` (default 8080), `WEB_ORIGIN` (the web app's origin for CORS, default `http://localhost:5173`) and `DEV_LOGIN` (`true` turns on the fake login, off by default)
 - All routes live under `/api`, and errors are JSON like `{"error": "message"}`
 
 #### Packages
@@ -40,7 +40,7 @@ Dependencies run `controller -> view -> model`. These rules are checked by `Arch
 
 ## Web-server communication
 
-> Decided, not implemented yet.
+> Decided. The routing, the single domain and the web app's side are not implemented yet.
 
 Both apps are served on a single domain. The reverse proxy routes by path:
 
@@ -51,14 +51,15 @@ Consequences:
 
 - The server exposes its JSON REST API under `/api`. The web app is the only client.
 - The browser calls `/api` directly. It is the same origin, so no CORS setup is needed and the session cookie is sent automatically.
+- In local development the two apps are on different ports, so the server allows the `WEB_ORIGIN` origin with credentials, and the web app has to call it with `credentials: 'include'`.
 - `/api` is reserved for the server. SvelteKit must not define routes under it, because the proxy would intercept them.
-- The server is publicly reachable, but only under `/api`. Every endpoint there requires login unless noted (login is not built yet).
+- The server is publicly reachable, but only under `/api`. Every endpoint there requires login unless noted.
 - SvelteKit `load` functions may also call the server, over the private network and forwarding the user's cookie.
 - The limit to `/api` is enforced by the routing in Dokploy: only `/api` is forwarded to the server, so nothing else on it is reachable from outside.
 
 ## Authentication (Gamma)
 
-> Decided: the server implements the login flow itself, without Spring Security (see below). Not implemented yet. Gamma's user fields and group data are still to be verified.
+> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions and the dev login exist, the Gamma flow does not yet. Gamma's user fields and group data are still to be verified.
 
 Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization code flow.
 
@@ -70,7 +71,21 @@ Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization 
 
 - Decided: the server acts as the OAuth client and owns the whole login flow, using the JDK's `java.net.http.HttpClient` and server-side sessions kept in a cookie. The web app forwards the session cookie to the server.
 - Roles (e.g. organizer vs. student) are decided on the server, never trusted from the web app.
-- Local development needs either a Gamma dev client or a fake login, so the app can run without access to Gamma.
+- Local development uses a fake login, so the app can run without access to Gamma (see below).
+
+### Sessions
+
+- A login is a row in `login_sessions`, so it survives a server restart. `LoginSessions` in `model` creates, looks up and ends them. It does not care how the user proved who they are, so Gamma and the dev login start sessions the same way, through `SessionCookies.logIn` in `controller`.
+- The browser holds a random token in the `commit_session` cookie. The database stores only its SHA-256 hash.
+- A session ends after 7 days, or on `POST /api/logout`. Using it does not extend it.
+- The cookie is `HttpOnly`, `SameSite=Lax`, `Path=/` and `Secure`. `Secure` is left out only when the request's host is `localhost`, `127.0.0.1` or `[::1]`, so login works over local http.
+- `Lax` keeps other sites from using the cookie in their requests, but not other subdomains of the same domain. TODO(team): add CSRF protection if the app shares a domain with apps we do not trust.
+
+### Dev login
+
+With `DEV_LOGIN=true` the server creates the users `organizer` and `student` and accepts `POST /api/dev/login` with `{"userId": "student"}`, which logs the caller in as that user without a password. Only those two users can be chosen.
+
+It is off by default: the endpoint does not exist, no dev users are created, and any sessions of the dev users are ended on start. Users already created stay in the database. Never turn it on for a deployment others can reach.
 
 ## Local development and deployment
 
@@ -79,7 +94,7 @@ Requirements: Java 17, Node 24 (see `web/.nvmrc`), pnpm, PostgreSQL.
 | Part | Command | Default address |
 | --- | --- | --- |
 | Database | PostgreSQL with a database named `oop` | `localhost:5432` |
-| Server | `cd server && ./mvnw package && java -jar target/server.jar` | `localhost:8080` |
+| Server | `cd server && ./mvnw package && DEV_LOGIN=true java -jar target/server.jar` | `localhost:8080` |
 | Web | `cd web && pnpm install && pnpm dev` | `localhost:5173` |
 
 - Server DB settings: `DB_URL`, `DB_USER`, `DB_PASSWORD`. The defaults match a local Postgres with user and password `postgres`.
@@ -341,7 +356,7 @@ classDiagram
 
 ## Persistence and schema
 
-> Proposed. So far only users are stored in the database.
+> Proposed. So far only users and login sessions are stored in the database.
 
 There is one thing to keep in sync: the database schema with the entity classes in `model`.
 
@@ -368,6 +383,8 @@ There is one thing to keep in sync: the database schema with the entity classes 
 
 | Method | Path | Purpose | Who |
 | --- | --- | --- | --- |
+| POST | `/dev/login` | Log in as a dev user. Only with `DEV_LOGIN=true` | Anyone, no login |
+| POST | `/logout` | End the session and remove the cookie | Anyone, no login |
 | GET | `/events` | List events (later: filter and sort) | Any user |
 | POST | `/events` | Create an event | Organizer |
 | GET | `/events/{id}` | Event details | Any user |

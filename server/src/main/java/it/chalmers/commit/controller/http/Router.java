@@ -52,14 +52,14 @@ public class Router implements HttpHandler {
   @Override
   public void handle(HttpExchange exchange) throws IOException {
     exchange.getResponseHeaders().add("Access-Control-Allow-Origin", allowedOrigin);
+    // Lets the web app send the session cookie when it runs on another port, as in development.
+    exchange.getResponseHeaders().add("Access-Control-Allow-Credentials", "true");
     exchange.getResponseHeaders().add("Vary", "Origin");
 
     try (exchange) {
       if (exchange.getRequestMethod().equals("OPTIONS")) {
         exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE");
-        exchange
-            .getResponseHeaders()
-            .add("Access-Control-Allow-Headers", "Content-Type, X-User-Id");
+        exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
         exchange.sendResponseHeaders(204, -1);
         return;
       }
@@ -113,6 +113,13 @@ public class Router implements HttpHandler {
   }
 
   private static void send(HttpExchange exchange, Response response) throws IOException {
+    response
+        .headers()
+        .forEach(header -> exchange.getResponseHeaders().add(header.name(), header.value()));
+    if (response.body() == null) {
+      exchange.sendResponseHeaders(response.status(), -1);
+      return;
+    }
     byte[] bytes = Json.toJson(response.body()).getBytes(StandardCharsets.UTF_8);
     exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
     exchange.sendResponseHeaders(response.status(), bytes.length);
