@@ -2,11 +2,11 @@
 
 En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `web/` och den befintliga Spring Boot-servern i `server/`.
 
-**För att testa prototypen behöver du bara starta frontend.** Öppna [gästvyn](http://localhost:5173/) för att bläddra bland event eller [arrangörsvyn](http://localhost:5173/host) för att publicera ett event. Båda adresserna fungerar utan inloggning.
+Öppna [gästvyn](http://localhost:5173/) för att bläddra bland event eller [arrangörsvyn](http://localhost:5173/host) för att publicera ett event. Båda adresserna fungerar utan inloggning. Starta också Java-servern för att söka och filtrera. Webben använder `http://localhost:8080` som standard. Sätt `EVENT_API_ORIGIN` i webbens miljö om Java-servern finns på en annan adress.
 
 ## Vad fungerar nu?
 
-- Responsiv startsida med exempel-event, sökning och kategorifilter.
+- Responsiv startsida med exempel-event, fritextsökning, kategorifilter och datumintervall.
 - Klickbara event med datum, tid, plats, pris och anmälningsstatus.
 - Separat anmälningsformulär med validering i webbläsaren och på SvelteKit-servern.
 - Bekräftelse för en testanmälan, samt lägen för fullbokade/stängda event och okända adresser.
@@ -116,7 +116,7 @@ pnpm build
 
 Inga nya tester är tillagda. `check` är en typ- och Sveltekontroll, inte en testsuite. Serverns befintliga tester ligger kvar i `server/src/test/`.
 
-## Starta Java-servern (valfritt för skissen)
+## Starta Java-servern för sökning och filtrering
 
 Installera JDK 17, exempelvis [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=17), och kontrollera `java -version`. Sätt `JAVA_HOME` till JDK-installationen om Maven inte hittar Java. Maven behöver inte installeras separat: projektet innehåller Maven Wrapper.
 

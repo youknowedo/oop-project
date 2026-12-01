@@ -49,7 +49,7 @@
 	{:else}
 		<div class="registration-grid">
 			<section aria-labelledby="registration-heading">
-				<p class="eyebrow">Anmälan · {event.category}</p>
+				<p class="eyebrow">Anmälan{event.category ? ` · ${event.category}` : ''}</p>
 				<h1 id="registration-heading" class="page-title">Klart du ska med.</h1>
 				<p class="page-intro">Fyll i dina uppgifter för <strong>{event.title}</strong>.</p>
 				<div class="notice demo-notice">

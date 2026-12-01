@@ -2,7 +2,7 @@
 
 SvelteKit 3.1, Svelte 5, TypeScript 6 och Vite 8. Använd Node 24 och pnpm 12.18.0.
 
-Fullständiga instruktioner för **Linux, Windows och macOS**, samt valfri serverstart, finns i [projektets README](../README.md).
+Fullständiga instruktioner för **Linux, Windows och macOS**, inklusive hur du startar Java-servern för sökning och filtrering, finns i [projektets README](../README.md).
 
 Kör i den här mappen:
 

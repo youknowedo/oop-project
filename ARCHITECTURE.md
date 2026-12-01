@@ -386,7 +386,8 @@ There is one thing to keep in sync: the database schema with the entity classes 
 | --- | --- | --- | --- |
 | POST | `/dev/login` | Log in as a dev user. Only with `DEV_LOGIN=true` | Anyone, no login |
 | POST | `/logout` | End the session and remove the cookie | Anyone, no login |
-| GET | `/events` | List events, soonest first (later: filter and sort) | Anyone, no login |
+| GET | `/events` | List events, soonest first, with optional search, category and start date filters | Anyone, no login |
+| POST | `/events/search` | Apply the same filters to event summaries supplied by the prototype | Anyone, no login |
 | POST | `/events` | Create an event | Organizer |
 | GET | `/events/{id}` | Event details | Anyone, no login |
 | PUT | `/events/{id}` | Update an event | Event's organizer |
@@ -401,6 +402,12 @@ There is one thing to keep in sync: the database schema with the entity classes 
 | GET | `/me/signups` | The user's sign-ups and queue positions | Any user |
 
 Drafts are private to their organizer. For everyone else a draft is left out of `/events`, and every `/events/{id}` route answers 404 for it, the same as for an ID that does not exist. The organizer's own drafts are included in `/events`.
+
+`GET /api/events` combines the optional `q`, `category`, `from` and `to` query parameters. Each word in `q` must occur in the event name, description or category label. Matching ignores case. `from` and `to` are inclusive start dates in `YYYY-MM-DD` format.
+
+While the web prototype uses SQLite and demo events, its guest and organizer lists call `POST /api/events/search` with the same query parameters and the events already visible to that viewer. The body is an array of objects with `id`, `startsAt` (an ISO timestamp), optional `category`, and `textFields` (an array of strings). The response contains the matching IDs in input order. Both endpoints use `model/EventSearch.java`. The web server connects using `EVENT_API_ORIGIN`, which defaults to `http://localhost:8080`.
+
+Event requests and responses can include a `category` of `sittning`, `pub-hang`, `studieliv`, `spel-hobby`, `idrott-halsa` or `ovrigt`. A new event has no category if the field is omitted or blank. Omit the field during an update to keep the current category, or send an empty string to clear it. Responses omit the field for uncategorized events.
 
 The routes that work without login treat an unknown or expired session as no login, instead of answering 401, so an old cookie never stops anyone from browsing.
 

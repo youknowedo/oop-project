@@ -22,7 +22,7 @@
 	<div class="detail-grid">
 		<article>
 			<div class="event-labels">
-				<span class="pill">{event.category}</span>
+				{#if event.category}<span class="pill">{event.category}</span>{/if}
 			</div>
 			<h1 class="page-title">{event.title}</h1>
 			<p class="page-intro">{event.summary}</p>

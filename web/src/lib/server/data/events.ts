@@ -79,7 +79,7 @@ export const demoEvents: readonly StudentEvent[] = [
 			'En spelkväll med plats för både nya spelare och vana strateger. Vi har spel på plats, men ta gärna med en egen favorit.',
 			'Detta exempel visar ett fullbokat event. Någon köfunktion finns ännu inte i prototypen.'
 		],
-		category: 'Pub & häng',
+		category: 'Spel & hobby',
 		startsAt: '2026-11-27T18:00:00+01:00',
 		endsAt: '2026-11-27T22:00:00+01:00',
 		location: 'Hubben 2.2',
@@ -134,5 +134,24 @@ export const demoEvents: readonly StudentEvent[] = [
 		registrationDeadline: '2026-12-08T23:59:00+01:00',
 		dressCode: 'Något festligt',
 		includesFood: true
+	},
+	{
+		id: '7',
+		status: 'PUBLISHED',
+		slug: 'badminton-for-alla',
+		title: 'Badminton för alla',
+		summary: 'Spela dubbel i lugnt tempo och byt spelpartner mellan matcherna.',
+		description: ['Vi har racketar och bollar på plats. Ta med inneskor och vattenflaska.'],
+		category: 'Idrott & hälsa',
+		startsAt: '2026-12-06T14:00:00+01:00',
+		endsAt: '2026-12-06T16:00:00+01:00',
+		location: 'Motionshallen',
+		organizer: 'Idrottsgruppen (demo)',
+		price: 0,
+		registrationStatus: 'open',
+		spotsLeft: 12,
+		registrationDeadline: '2026-12-05T18:00:00+01:00',
+		dressCode: 'Träningskläder och inneskor',
+		includesFood: false
 	}
 ];

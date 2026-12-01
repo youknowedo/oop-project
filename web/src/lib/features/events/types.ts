@@ -1,5 +1,13 @@
-export const eventCategories = ['Sittning', 'Pub & häng', 'Studieliv'] as const;
+export const eventCategoryLabels = {
+	sittning: 'Sittning',
+	'pub-hang': 'Pub & häng',
+	studieliv: 'Studieliv',
+	'spel-hobby': 'Spel & hobby',
+	'idrott-halsa': 'Idrott & hälsa',
+	ovrigt: 'Övrigt'
+} as const;
 
+export const eventCategories = Object.values(eventCategoryLabels);
 export type EventCategory = (typeof eventCategories)[number];
 export type RegistrationStatus = 'open' | 'full' | 'closed';
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'FINISHED';
@@ -19,7 +27,7 @@ export interface StudentEvent {
 	title: string;
 	summary: string;
 	description: string[];
-	category: EventCategory;
+	category?: EventCategory;
 	startsAt: string;
 	endsAt: string;
 	location: string;

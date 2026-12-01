@@ -10,6 +10,7 @@ public final class Event {
   private final User poster;
   private String name;
   private String description;
+  private EventCategory category;
   private LocalDateTime date;
   private LocalDateTime endDate;
   private LocalDateTime signupDeadline;
@@ -27,9 +28,22 @@ public final class Event {
       LocalDateTime endDate,
       int capacity,
       LocalDateTime signupDeadline) {
+    this(id, poster, name, description, date, endDate, capacity, signupDeadline, null);
+  }
+
+  public Event(
+      String id,
+      User poster,
+      String name,
+      String description,
+      LocalDateTime date,
+      LocalDateTime endDate,
+      int capacity,
+      LocalDateTime signupDeadline,
+      EventCategory category) {
     this.id = requireText(id, "ID");
     this.poster = Objects.requireNonNull(poster, "Poster is required");
-    this.updateEvent(name, description, date, endDate, capacity, signupDeadline);
+    this.updateEvent(name, description, date, endDate, capacity, signupDeadline, category);
   }
 
   public void cancelEvent() {
@@ -46,6 +60,17 @@ public final class Event {
       LocalDateTime endDate,
       int capacity,
       LocalDateTime signupDeadline) {
+    updateEvent(name, description, date, endDate, capacity, signupDeadline, category);
+  }
+
+  public void updateEvent(
+      String name,
+      String description,
+      LocalDateTime date,
+      LocalDateTime endDate,
+      int capacity,
+      LocalDateTime signupDeadline,
+      EventCategory category) {
     EventStatus currentStatus = getStatus();
     LocalDateTime now = LocalDateTime.now();
 
@@ -74,6 +99,7 @@ public final class Event {
 
     this.name = name;
     this.description = description;
+    this.category = category;
     this.date = date;
     this.endDate = endDate;
     this.capacity = capacity;
@@ -163,6 +189,10 @@ public final class Event {
 
   public String getDescription() {
     return description;
+  }
+
+  public EventCategory getCategory() {
+    return category;
   }
 
   public LocalDateTime getDate() {

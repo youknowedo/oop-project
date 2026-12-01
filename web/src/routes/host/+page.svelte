@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import EventFilters from '#lib/features/events/components/EventFilters.svelte';
 	import EventList from '#lib/features/events/components/EventList.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PageProps } from './$types';
@@ -17,8 +18,13 @@
 		</div>
 		<a class="button" href={resolve('/host/skapa')}><Icon name="plus" size={18} />Lägg upp event</a>
 	</header>
-	{#if data.events.length}
-		<EventList events={data.events} editable />
+	{#if data.totalEvents}
+		{#key data.filters}
+			<EventFilters filters={data.filters} error={data.filterError} action={resolve('/host')} />
+		{/key}
+		{#if !data.filterError}
+			<EventList events={data.events} totalEvents={data.totalEvents} editable />
+		{/if}
 	{:else}
 		<p class="panel">Här visas de event du publicerar från den här webbläsaren.</p>
 	{/if}

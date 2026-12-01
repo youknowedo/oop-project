@@ -43,7 +43,8 @@
 			/></label
 		>
 		<label
-			>Kategori<select name="category" value={values?.category ?? eventCategories[0]}>
+			>Kategori<select name="category" value={values?.category ?? ''}>
+				<option value="">Ingen kategori</option>
 				{#each eventCategories as category}<option value={category}>{category}</option>{/each}
 			</select></label
 		>

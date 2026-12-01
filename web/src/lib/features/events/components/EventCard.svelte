@@ -17,7 +17,7 @@
 		<time class="date-stamp" datetime={event.startsAt}
 			><strong>{formatDay(event.startsAt)}</strong><span>{formatMonth(event.startsAt)}</span></time
 		>
-		<span class="category">{event.category}</span>
+		{#if event.category}<span class="category">{event.category}</span>{/if}
 	</div>
 	<h3>{event.title}</h3>
 	<p class="summary">{event.summary}</p>

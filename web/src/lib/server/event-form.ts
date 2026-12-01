@@ -30,7 +30,7 @@ export function eventFormValues(event: StudentEvent) {
 		title: event.title,
 		summary: event.summary,
 		description: event.description.join('\n'),
-		category: event.category,
+		category: event.category ?? '',
 		organizer: event.organizer,
 		location: event.location,
 		startsAt: localDateTime(event.startsAt),
@@ -65,7 +65,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	};
 	const invalid = (message: string) => fail(400, { message, values });
 	const category = eventCategories.find((item) => item === values.category);
-	if (!category) return invalid('Välj en kategori för eventet.');
+	if (values.category && !category) return invalid('Välj en giltig kategori för eventet.');
 	for (const key of ['title', 'organizer', 'location'] as const) {
 		if (!values[key] || values[key].length > 120) {
 			return invalid('Titel, arrangör och plats måste innehålla mellan 1 och 120 tecken vardera.');
