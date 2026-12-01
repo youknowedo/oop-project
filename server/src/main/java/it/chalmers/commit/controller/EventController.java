@@ -8,7 +8,6 @@ import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
-import it.chalmers.commit.model.UserRole;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
@@ -48,15 +47,19 @@ public class EventController {
     router.get(
         "/api/events",
         request -> {
-          currentUser.of(request);
-          return Response.ok(events.all().stream().map(this::view).toList());
+          User viewer = currentUser.ifLoggedIn(request).orElse(null);
+          return Response.ok(
+              events.all().stream()
+                  .filter(event -> isVisible(event, viewer))
+                  .map(this::view)
+                  .toList());
         });
 
     router.post(
         "/api/events",
         request -> {
           User user = currentUser.of(request);
-          requireOrganizer(user);
+          CurrentUser.requireOrganizer(user);
           EventBody body = request.body(EventBody.class);
           Event event =
               new Event(
@@ -75,15 +78,15 @@ public class EventController {
     router.get(
         "/api/events/{id}",
         request -> {
-          currentUser.of(request);
-          return Response.ok(view(find(request)));
+          User viewer = currentUser.ifLoggedIn(request).orElse(null);
+          return Response.ok(view(find(request, viewer)));
         });
 
     router.put(
         "/api/events/{id}",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request);
+          Event event = find(request, user);
           EventBody body = request.body(EventBody.class);
           synchronized (event) {
             requireOrganizerOf(event, user);
@@ -98,12 +101,12 @@ public class EventController {
           }
         });
 
-    // Not in the API draft, but without it an event can never leave DRAFT and be signed up for.
+    // Creating and publishing are separate steps, so an event starts out as a private draft.
     router.post(
         "/api/events/{id}/publish",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request);
+          Event event = find(request, user);
           synchronized (event) {
             requireOrganizerOf(event, user);
             event.publishEvent();
@@ -115,7 +118,7 @@ public class EventController {
         "/api/events/{id}",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request);
+          Event event = find(request, user);
           synchronized (event) {
             requireOrganizerOf(event, user);
             if (event.getStatus() == EventStatus.DRAFT) {
@@ -131,7 +134,7 @@ public class EventController {
         "/api/events/{id}/signups",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request);
+          Event event = find(request, user);
           synchronized (event) {
             event.signUp(user);
             return Response.created(MyRegistrationView.of(event, user).orElseThrow());
@@ -142,7 +145,7 @@ public class EventController {
         "/api/events/{id}/signups/me",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request);
+          Event event = find(request, user);
           synchronized (event) {
             event.cancelSignup(user);
             return Response.ok(EventView.of(event));
@@ -153,7 +156,7 @@ public class EventController {
         "/api/events/{id}/signups",
         request -> {
           User user = currentUser.of(request);
-          Event event = find(request);
+          Event event = find(request, user);
           synchronized (event) {
             requireOrganizerOf(event, user);
             return Response.ok(RegistrationsView.of(event, users));
@@ -167,21 +170,26 @@ public class EventController {
     }
   }
 
-  private Event find(Request request) {
+  /**
+   * The event in the path, if the viewer may see it. A hidden draft answers 404 just like an ID
+   * that does not exist, so nobody can tell that it is there.
+   */
+  private Event find(Request request, User viewer) {
     return events
         .find(request.pathParam("id"))
+        .filter(event -> isVisible(event, viewer))
         .orElseThrow(() -> HttpException.notFound("Event not found"));
   }
 
-  private static void requireOrganizer(User user) {
-    if (user.getRole() != UserRole.ORGANIZER) {
-      throw HttpException.forbidden("Only organizers can do this");
+  private boolean isVisible(Event event, User viewer) {
+    synchronized (event) {
+      return event.isVisibleTo(viewer);
     }
   }
 
   private static void requireOrganizerOf(Event event, User user) {
-    requireOrganizer(user);
-    if (!event.getPoster().getId().equals(user.getId())) {
+    CurrentUser.requireOrganizer(user);
+    if (!event.isOrganizedBy(user)) {
       throw HttpException.forbidden("Only the event's organizer can do this");
     }
   }

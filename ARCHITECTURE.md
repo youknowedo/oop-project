@@ -53,7 +53,7 @@ Consequences:
 - The browser calls `/api` directly. It is the same origin, so no CORS setup is needed and the session cookie is sent automatically.
 - In local development the two apps are on different ports, so the server allows the `WEB_ORIGIN` origin with credentials, and the web app has to call it with `credentials: 'include'`.
 - `/api` is reserved for the server. SvelteKit must not define routes under it, because the proxy would intercept them.
-- The server is publicly reachable, but only under `/api`. Every endpoint there requires login unless noted.
+- The server is publicly reachable, but only under `/api`. Every endpoint there requires login unless noted in the [API table](#api).
 - SvelteKit `load` functions may also call the server, over the private network and forwarding the user's cookie.
 - The limit to `/api` is enforced by the routing in Dokploy: only `/api` is forwarded to the server, so nothing else on it is reachable from outside.
 
@@ -280,7 +280,8 @@ Editing a published event does not change its status. Only a draft can be delete
 
 - Sign-up is only possible while the event is `PUBLISHED` and the current time is after `signUpOpens`. "Open" is not a status of its own, it is derived from the time.
 - Cancelling an event cancels all its registrations and notifies the users.
-- TODO(team): should a finished or cancelled event stay visible, or be archived?
+- A draft is visible only to its organizer. A published event is visible to anyone, also without login, and stays visible once it is cancelled or finished. `Event.isVisibleTo` holds this rule.
+- TODO(team): should finished and cancelled events be archived at some point?
 
 ### Allocation (Strategy)
 
@@ -385,16 +386,22 @@ There is one thing to keep in sync: the database schema with the entity classes 
 | --- | --- | --- | --- |
 | POST | `/dev/login` | Log in as a dev user. Only with `DEV_LOGIN=true` | Anyone, no login |
 | POST | `/logout` | End the session and remove the cookie | Anyone, no login |
-| GET | `/events` | List events (later: filter and sort) | Any user |
+| GET | `/events` | List events, soonest first (later: filter and sort) | Anyone, no login |
 | POST | `/events` | Create an event | Organizer |
-| GET | `/events/{id}` | Event details | Any user |
+| GET | `/events/{id}` | Event details | Anyone, no login |
 | PUT | `/events/{id}` | Update an event | Event's organizer |
+| POST | `/events/{id}/publish` | Publish a draft | Event's organizer |
 | DELETE | `/events/{id}` | Delete a draft event (others are cancelled) | Event's organizer |
 | POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
 | GET | `/events/{id}/signups` | See attendees and queue | Event's organizer |
 | GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user |
 | PUT | `/me` | Update saved information | Any user |
+| GET | `/me/events` | The organizer's own events, including drafts | Organizer |
 | GET | `/me/signups` | The user's sign-ups and queue positions | Any user |
+
+Drafts are private to their organizer. For everyone else a draft is left out of `/events`, and every `/events/{id}` route answers 404 for it, the same as for an ID that does not exist. The organizer's own drafts are included in `/events`.
+
+The routes that work without login treat an unknown or expired session as no login, instead of answering 401, so an old cookie never stops anyone from browsing.
 
 Notifications and reminders are sent by the server and have no endpoints for now. TODO(team): add endpoints if users get to choose notification settings.
