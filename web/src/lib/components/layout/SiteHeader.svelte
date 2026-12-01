@@ -4,7 +4,7 @@
 </script>
 
 <header class="site-header">
-	<div class="container header-inner">
+	<div class="header-inner container">
 		<a class="brand" href={resolve('/')} aria-label="IT event — till startsidan">
 			<span class="brand-mark">it<span>_</span></span>
 			<span>event<span class="brand-dot">.</span></span>
@@ -21,7 +21,7 @@
 
 <style>
 	.site-header {
-		border-bottom: 1px solid var(--border);
+		border-bottom: 1px solid var(--ui-border);
 		background: var(--surface);
 	}
 	.header-inner {
@@ -75,7 +75,7 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		border-left: 1px solid var(--border);
+		border-left: 1px solid var(--ui-border);
 		padding: 10px 0 10px 24px;
 	}
 	@media (max-width: 640px) {

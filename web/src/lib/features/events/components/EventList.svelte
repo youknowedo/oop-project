@@ -71,7 +71,7 @@
 		padding: 9px 15px;
 		background: transparent;
 		font-size: 13px;
-		color: var(--muted);
+		color: var(--ui-muted);
 		cursor: pointer;
 	}
 	.filters button:hover {
@@ -89,9 +89,9 @@
 		gap: 9px;
 		padding: 0 13px;
 		background: var(--surface);
-		border: 1px solid var(--border);
+		border: 1px solid var(--ui-border);
 		border-radius: 5px;
-		color: var(--muted);
+		color: var(--ui-muted);
 	}
 	.search-field input {
 		width: 175px;
@@ -109,7 +109,7 @@
 		outline: none;
 	}
 	.result-count {
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-size: 12px;
 		margin: 18px 0 16px;
 	}
@@ -123,14 +123,14 @@
 		justify-items: center;
 		text-align: center;
 		padding: 56px 24px;
-		border: 1px dashed var(--border);
-		border-radius: var(--radius);
+		border: 1px dashed var(--ui-border);
+		border-radius: var(--ui-radius);
 	}
 	.empty-state h3 {
 		margin: 12px 0 8px;
 	}
 	.empty-state p {
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin-bottom: 20px;
 	}
 	@media (max-width: 980px) {

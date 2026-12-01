@@ -157,7 +157,7 @@
 	}
 	.hero-description {
 		margin-top: 25px;
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-size: 16px;
 	}
 	.hero .button {
@@ -165,7 +165,7 @@
 	}
 	.hero-note {
 		font-size: 12px;
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin-top: 16px;
 	}
 	.hero-sketch {
@@ -182,7 +182,7 @@
 		border-radius: 7px;
 		transform: rotate(-5deg);
 		box-shadow:
-			7px 7px 0 var(--background),
+			7px 7px 0 var(--ui-background),
 			8px 8px 0 var(--ink);
 	}
 	.ticket-main {
@@ -245,7 +245,7 @@
 	}
 	.events-section {
 		padding-block: 34px 64px;
-		border-top: 1px solid var(--border);
+		border-top: 1px solid var(--ui-border);
 		scroll-margin-top: 8px;
 	}
 	.section-heading {
@@ -256,7 +256,7 @@
 		margin-bottom: 28px;
 	}
 	.section-heading .eyebrow {
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-size: 10px;
 		margin-bottom: 10px;
 	}
@@ -270,24 +270,24 @@
 		color: var(--brand-dark);
 	}
 	.demo-label {
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-size: 11px;
 		padding: 6px 10px;
-		border: 1px dashed var(--border);
+		border: 1px dashed var(--ui-border);
 		border-radius: 4px;
 		white-space: nowrap;
 	}
 	.demo-note {
 		font-size: 12px;
-		color: var(--muted);
+		color: var(--ui-muted);
 		margin-top: 22px;
 	}
 	.how-section {
-		border-top: 1px solid var(--border);
+		border-top: 1px solid var(--ui-border);
 		padding-block: 42px 56px;
 	}
 	.how-intro .eyebrow {
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-size: 10px;
 		margin-bottom: 12px;
 	}
@@ -318,7 +318,7 @@
 		margin-bottom: 6px;
 	}
 	li p {
-		color: var(--muted);
+		color: var(--ui-muted);
 		font-size: 13px;
 	}
 	@media (max-width: 900px) {
