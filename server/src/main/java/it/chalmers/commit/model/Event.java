@@ -10,6 +10,7 @@ public final class Event {
   private final User poster;
   private String name;
   private String description;
+  private EventInfo info;
   private LocalDateTime date;
   private LocalDateTime endDate;
   private LocalDateTime signupDeadline;
@@ -23,13 +24,14 @@ public final class Event {
       User poster,
       String name,
       String description,
+      EventInfo info,
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
       LocalDateTime signupDeadline) {
     this.id = requireText(id, "ID");
     this.poster = Objects.requireNonNull(poster, "Poster is required");
-    this.updateEvent(name, description, date, endDate, capacity, signupDeadline);
+    this.updateEvent(name, description, info, date, endDate, capacity, signupDeadline);
   }
 
   public void cancelEvent() {
@@ -42,6 +44,7 @@ public final class Event {
   public void updateEvent(
       String name,
       String description,
+      EventInfo info,
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
@@ -53,6 +56,7 @@ public final class Event {
 
     requireText(name, "Name");
     Objects.requireNonNull(description, "Description is required");
+    Objects.requireNonNull(info, "Event info is required");
     Objects.requireNonNull(date, "Event date is required");
     Objects.requireNonNull(endDate, "Event end date is required");
 
@@ -74,6 +78,7 @@ public final class Event {
 
     this.name = name;
     this.description = description;
+    this.info = info;
     this.date = date;
     this.endDate = endDate;
     this.capacity = capacity;
@@ -163,6 +168,10 @@ public final class Event {
 
   public String getDescription() {
     return description;
+  }
+
+  public EventInfo getInfo() {
+    return info;
   }
 
   public LocalDateTime getDate() {
