@@ -57,7 +57,18 @@ public class Registrations {
   }
 
   private Optional<Registration> find(User user) {
-    return registrations.stream().filter(r -> isFor(r, user)).findFirst();
+    return findByUserId(user.getId());
+  }
+
+  private Optional<Registration> findByUserId(String userId) {
+    return registrations.stream()
+        .filter(registration -> registration.getUser().getId().equals(userId))
+        .findFirst();
+  }
+
+  Optional<Registration> findAttendeeById(String userId) {
+    return findByUserId(userId)
+        .filter(registration -> registration.getStatus() == RegistrationStatus.ATTENDING);
   }
 
   // Compare IDs, so two User objects for the same person count as one.

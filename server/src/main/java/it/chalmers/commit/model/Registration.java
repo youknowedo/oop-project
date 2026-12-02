@@ -1,5 +1,7 @@
 package it.chalmers.commit.model;
 
+import java.time.LocalDateTime;
+
 /** One user's place in a {@link Registrations} list, either waiting or admitted. */
 public class Registration {
 
@@ -8,6 +10,16 @@ public class Registration {
 
   Registration(User user) {
     this.user = user;
+  }
+
+  private LocalDateTime checkedInAt;
+
+  void recordCheckIn(LocalDateTime now) {
+    checkedInAt = now;
+  }
+
+  public LocalDateTime getCheckedInAt() {
+    return checkedInAt;
   }
 
   public User getUser() {
