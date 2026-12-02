@@ -85,8 +85,10 @@ public final class Event {
     this.status = getStatus().publish(LocalDateTime.now(), date);
   }
 
-  // A draft is private to its organizer. Any other event has been published, so it is public, also
-  // after it is cancelled or finished. The viewer is null when nobody is logged in.
+  // A draft is private to its organizer. Any other event has been published, so
+  // it is public, also
+  // after it is cancelled or finished. The viewer is null when nobody is logged
+  // in.
   public boolean isVisibleTo(User viewer) {
     return getStatus() != EventStatus.DRAFT || isOrganizedBy(viewer);
   }
@@ -116,7 +118,8 @@ public final class Event {
     return registration;
   }
 
-  // Remove the guest's registration and give any freed spot to the next in the queue.
+  // Remove the guest's registration and give any freed spot to the next in the
+  // queue.
   public void cancelSignup(User guest) {
     if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
       throw new IllegalStateException("Signups can only be cancelled before the event starts");
@@ -136,9 +139,40 @@ public final class Event {
     }
   }
 
+  public LocalDateTime checkIn(
+      User actor, String submittedValue, LocalDateTime now, CheckInStrategy strategy) {
+    requireUserId(actor);
+    Objects.requireNonNull(now, "Check-in time is required");
+    Objects.requireNonNull(strategy, "Check-in strategy is required");
+
+    String attendeeId =
+        strategy
+            .verify(actor, id, submittedValue, now)
+            .orElseThrow(() -> new IllegalArgumentException("Check-in verification failed"));
+
+    Registration registration =
+        registrations
+            .findAttendeeById(attendeeId)
+            .orElseThrow(() -> new IllegalStateException("Only confirmed attendees can check in"));
+
+    if (registration.getCheckedInAt() != null) {
+      return registration.getCheckedInAt();
+    }
+
+    if (status.atTime(now, endDate) != EventStatus.PUBLISHED
+        || now.isBefore(date)
+        || !now.isBefore(endDate)) {
+      throw new IllegalStateException("Check-in is closed");
+    }
+
+    registration.recordCheckIn(now);
+    return now;
+  }
+
   private static void requireUserId(User user) {
     Objects.requireNonNull(user, "User is required");
-    // The same user must keep the same ID across instances and signup/cancellation calls.
+    // The same user must keep the same ID across instances and signup/cancellation
+    // calls.
     requireText(user.getId(), "User ID");
   }
 
