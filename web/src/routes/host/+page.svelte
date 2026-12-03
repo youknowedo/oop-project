@@ -20,7 +20,7 @@
 	{#if data.events.length}
 		<EventList events={data.events} editable />
 	{:else}
-		<p class="panel">Här visas de event du publicerar från den här webbläsaren.</p>
+		<p class="panel">Här visas de event du publicerar.</p>
 	{/if}
 </section>
 

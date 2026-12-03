@@ -44,7 +44,7 @@
 					{#if canEditEvent(event)}
 						<a
 							class="button button-secondary"
-							href={resolve('/host/redigera/[slug]', { slug: event.slug })}
+							href={resolve('/host/redigera/[id]', { id: event.id })}
 							>Redigera<span class="sr-only"> {event.title}</span></a
 						>
 					{:else}
@@ -61,6 +61,12 @@
 				<EventCard {event} />
 			{/if}
 		{/each}
+	</div>
+{:else if events.length === 0}
+	<div class="empty-state">
+		<Icon name="calendar" size={28} />
+		<h3>Lite tomt här just nu.</h3>
+		<p>Det finns inga event ännu.</p>
 	</div>
 {:else}
 	<div class="empty-state">
