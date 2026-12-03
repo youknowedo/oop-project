@@ -32,3 +32,9 @@ export interface StudentEvent {
 	dressCode: string;
 	includesFood: boolean;
 }
+
+// The current user's own sign-up. The queue position is only set while queued.
+export interface Registration {
+	status: 'ATTENDING' | 'QUEUED';
+	queuePosition?: number;
+}

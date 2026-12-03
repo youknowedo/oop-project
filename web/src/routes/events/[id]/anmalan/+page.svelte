@@ -4,18 +4,29 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import EventFacts from '#lib/features/events/components/EventFacts.svelte';
 	import { registrationLabels } from '#lib/features/events/format.ts';
-	import { studyYears, type RegistrationErrors } from '#lib/features/registration/validation.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let event = $derived(data.event);
-	let errors: RegistrationErrors = $derived(form?.errors ?? {});
+	let registration = $derived(data.registration);
+	let full = $derived(event.registrationStatus === 'full');
 	let submitting = $state(false);
+
+	function submit() {
+		submitting = true;
+		return async ({ update }: { update: () => Promise<void> }) => {
+			try {
+				await update();
+			} finally {
+				submitting = false;
+			}
+		};
+	}
 </script>
 
 <svelte:head
 	><title>Anmälan till {event.title} — IT event</title><meta
 		name="description"
-		content={`Testa att anmäla dig till ${event.title}. Det här är en prototyp och ingen riktig plats bokas.`}
+		content={`Anmäl dig till ${event.title}.`}
 	/></svelte:head
 >
 
@@ -23,21 +34,29 @@
 	<a class="text-link back-link" href={resolve('/events/[id]', { id: event.id })}
 		><Icon name="arrow-left" size={17} />Tillbaka till eventet</a
 	>
-	{#if form?.success}
+	{#if registration}
 		<section class="panel confirmation" aria-labelledby="confirmation-heading">
 			<span class="confirmation-icon"><Icon name="check" size={32} /></span>
-			<p class="eyebrow">Flödet är testat</p>
-			<h1 id="confirmation-heading" class="page-title" tabindex="-1">Testanmälan klar!</h1>
-			<p>Du har testat anmälan till <strong>{event.title}</strong>.</p>
-			<p class="confirmation-note">
-				Ingen plats har bokats, inga uppgifter har sparats och inget bekräftelsemejl skickas i
-				prototypen.
+			<p class="eyebrow">{event.title}</p>
+			<h1 id="confirmation-heading" class="page-title">
+				{registration.status === 'ATTENDING' ? 'Du är anmäld!' : 'Du står i kö.'}
+			</h1>
+			<p>
+				{registration.status === 'ATTENDING'
+					? 'Din plats är bokad.'
+					: `Din köplats är ${registration.queuePosition}. Du får en plats om någon framför dig avanmäler sig.`}
 			</p>
+			{#if form?.message}<p class="form-errors" role="alert">{form.message}</p>{/if}
 			<a class="button" href={`${resolve('/')}#events`}
 				>Upptäck fler event <Icon name="arrow" size={18} /></a
 			>
+			<form method="POST" action="?/cancel" use:enhance={submit}>
+				<button class="button button-secondary" type="submit" disabled={submitting}
+					>{registration.status === 'ATTENDING' ? 'Avanmäl mig' : 'Lämna kön'}</button
+				>
+			</form>
 		</section>
-	{:else if event.registrationStatus !== 'open'}
+	{:else if event.registrationStatus === 'closed'}
 		<section class="panel unavailable-panel">
 			<p class="eyebrow">{event.title}</p>
 			<h1 class="page-title">{registrationLabels[event.registrationStatus]}</h1>
@@ -51,90 +70,25 @@
 			<section aria-labelledby="registration-heading">
 				<p class="eyebrow">Anmälan · {event.category}</p>
 				<h1 id="registration-heading" class="page-title">Klart du ska med.</h1>
-				<p class="page-intro">Fyll i dina uppgifter för <strong>{event.title}</strong>.</p>
-				<div class="notice demo-notice">
-					Det här är en testanmälan. Använd påhittade uppgifter. Ingenting sparas och ingen plats
-					bokas.
-				</div>
-				<form
-					method="POST"
-					use:enhance={() => {
-						submitting = true;
-						return async ({ update }) => {
-							try {
-								await update();
-							} finally {
-								submitting = false;
-							}
-							if (form?.success) document.getElementById('confirmation-heading')?.focus();
-							else document.getElementById('form-errors')?.focus();
-						};
-					}}
-					aria-busy={submitting}
-				>
-					{#if form?.message}<div id="form-errors" class="form-errors" role="alert" tabindex="-1">
-							{form.message}
-						</div>{/if}
-					<p class="required-note">Fält markerade med * är obligatoriska.</p>
-					<div class="field">
-						<label for="name">Namn *</label><input
-							id="name"
-							name="name"
-							autocomplete="name"
-							placeholder="För- och efternamn"
-							required
-							minlength="2"
-							maxlength="100"
-							value={form?.values?.name ?? ''}
-							aria-invalid={errors.name ? 'true' : undefined}
-							aria-describedby={errors.name ? 'name-error' : undefined}
-						/>{#if errors.name}<p class="field-error" id="name-error">{errors.name}</p>{/if}
-					</div>
-					<div class="field">
-						<label for="email">E-post *</label><input
-							id="email"
-							name="email"
-							type="email"
-							autocomplete="email"
-							placeholder="namn@example.com"
-							required
-							maxlength="254"
-							value={form?.values?.email ?? ''}
-							aria-invalid={errors.email ? 'true' : undefined}
-							aria-describedby={errors.email ? 'email-error' : undefined}
-						/>{#if errors.email}<p class="field-error" id="email-error">{errors.email}</p>{/if}
-					</div>
-					<div class="field">
-						<label for="studyYear">Årskurs <span>(valfritt)</span></label><select
-							id="studyYear"
-							name="studyYear"
-							value={form?.values?.studyYear ?? ''}
-							aria-invalid={errors.studyYear ? 'true' : undefined}
-							aria-describedby={errors.studyYear ? 'studyYear-error' : undefined}
-							><option value="">Välj årskurs</option>{#each studyYears as year}<option value={year}
-									>{year}</option
-								>{/each}</select
-						>{#if errors.studyYear}<p class="field-error" id="studyYear-error">
-								{errors.studyYear}
-							</p>{/if}
-					</div>
+				<p class="page-intro">
+					Du anmäler dig till <strong>{event.title}</strong> som {data.user?.name}.
+					{#if full}Eventet är fullt, så du hamnar i kön.{/if}
+				</p>
+				<form method="POST" action="?/signup" use:enhance={submit} aria-busy={submitting}>
+					{#if form?.message}<div class="form-errors" role="alert">{form.message}</div>{/if}
 					{#if event.includesFood}<div class="field">
-							<label for="dietaryRequirements">Matpref <span>(valfritt)</span></label><textarea
-								id="dietaryRequirements"
-								name="dietaryRequirements"
+							<label for="foodPreferences">Matpref (valfritt)</label><textarea
+								id="foodPreferences"
+								name="foodPreferences"
 								rows="3"
 								maxlength="500"
 								placeholder="Till exempel vegetarisk kost eller glutenfritt"
-								value={form?.values?.dietaryRequirements ?? ''}
-								aria-invalid={errors.dietaryRequirements ? 'true' : undefined}
-								aria-describedby={errors.dietaryRequirements ? 'dietary-error' : undefined}
-							></textarea>{#if errors.dietaryRequirements}<p class="field-error" id="dietary-error">
-									{errors.dietaryRequirements}
-								</p>{/if}
+								value={data.user?.foodPreferences.join('\n') ?? ''}></textarea>
+							<p class="field-help">En per rad. Sparas till nästa gång.</p>
 						</div>{/if}
 					<div class="form-actions">
 						<button class="button" type="submit" disabled={submitting}
-							>{submitting ? 'Kontrollerar…' : 'Testa anmälan'}<Icon
+							>{submitting ? 'Skickar…' : full ? 'Ställ mig i kö' : 'Anmäl mig'}<Icon
 								name="arrow"
 								size={18}
 							/></button
@@ -169,48 +123,34 @@
 	.page-intro strong {
 		font-weight: 550;
 	}
-	.demo-notice {
-		margin-block: 24px 28px;
-	}
-	.required-note {
-		color: var(--ui-muted);
-		font-size: 12px;
-		margin-bottom: 20px;
-	}
 	.field {
 		display: grid;
 		gap: 8px;
 		margin-bottom: 21px;
 	}
+	.field-help {
+		color: var(--ui-muted);
+		font-size: 12px;
+	}
+	.confirmation p:not(.eyebrow) {
+		margin-bottom: 26px;
+	}
+	.confirmation form {
+		margin-top: 20px;
+	}
 	label {
 		font-size: 14px;
 		font-weight: 550;
 	}
-	label span {
-		color: var(--ui-muted);
-		font-weight: 400;
-	}
-	input,
-	select,
 	textarea {
 		width: 100%;
-		min-height: 46px;
 		background: var(--surface);
 		border: 1px solid #bcc9c5;
 		border-radius: 5px;
 		padding: 12px 14px;
 		font-size: 14px;
-	}
-	textarea {
 		resize: vertical;
 		line-height: 1.6;
-	}
-	[aria-invalid='true'] {
-		border-color: var(--danger);
-	}
-	.field-error {
-		font-size: 12px;
-		color: var(--danger);
 	}
 	.form-errors {
 		margin-bottom: 20px;
@@ -268,12 +208,6 @@
 	.confirmation h1 {
 		font-size: 38px;
 		margin-bottom: 22px;
-	}
-	.confirmation-note {
-		color: var(--ui-muted);
-		margin: 16px auto 26px;
-		max-width: 410px;
-		font-size: 14px;
 	}
 	.unavailable-panel {
 		max-width: 620px;
