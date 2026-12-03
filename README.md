@@ -13,7 +13,7 @@ En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `w
 - Arrangören kan publicera och redigera sina event.
 - Svenska texter och IT-sektionens turkosa färg `#09CDDA`, enligt [stadgan §14.2](https://docs.chalmers.it/stadga.pdf).
 
-Användare och inloggningar sparas i PostgreSQL. **Event och anmälningar ligger än så länge i serverns minne och försvinner när servern startas om.**
+Användare, inloggningar, event och anmälningar sparas i PostgreSQL och finns kvar när servern startas om.
 
 ## Verktyg och versioner
 
@@ -238,7 +238,7 @@ Formulärpostning fungerar även utan JavaScript. Sökning och kategorifilter kr
 
 Frontend byggs med `adapter-node` och behöver `API_URL` när servern inte finns på `http://localhost:8080`. Prototypen har `noindex` i sidornas metadata; ändra det när en riktig tjänst ska bli sökbar.
 
-Nästa funktionella steg är att spara event och anmälningar i databasen och att införa Gamma-inloggning. [ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
+Nästa funktionella steg är att införa Gamma-inloggning. [ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
 
 ## Felsökning
 
