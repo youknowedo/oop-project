@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import Countdown from './Countdown.svelte';
 	import { formatDay, formatMonth, formatTime, formatPrice, registrationLabels } from '../format';
 	import type { StudentEvent } from '../types';
 	let { event }: { event: StudentEvent } = $props();
@@ -21,6 +22,11 @@
 	</div>
 	<h3>{event.title}</h3>
 	<p class="summary">{event.summary}</p>
+
+	{#if event.status === 'PUBLISHED'}
+		<Countdown startsAt={event.startsAt} endsAt={event.endsAt} />
+	{/if}
+
 	<div class="event-meta">
 		<span><Icon name="clock" size={15} />{formatTime(event.startsAt)}</span><span
 			><Icon name="pin" size={15} />{event.location}</span
