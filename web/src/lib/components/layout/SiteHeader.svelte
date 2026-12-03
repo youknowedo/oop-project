@@ -19,6 +19,14 @@
 			<a class="section-link" href="https://chalmers.it/"
 				>IT-sektionen <Icon name="arrow-up-right" size={16} /></a
 			>
+			{#if page.data.user}
+				<form class="account" method="POST" action={`${resolve('/login')}?/logout`}>
+					<span class="user-name">{page.data.user.name}</span>
+					<button class="link-button">Logga ut</button>
+				</form>
+			{:else}
+				<a href={resolve('/login')}>Logga in</a>
+			{/if}
 			<div class="view-switch" role="group" aria-label="Välj prototypvy">
 				<a href={resolve('/')} aria-current={!hostView ? 'true' : undefined}>Gäst</a>
 				<a href={resolve('/host')} aria-current={hostView ? 'true' : undefined}>Arrangör</a>
@@ -86,6 +94,24 @@
 		border-left: 1px solid var(--ui-border);
 		padding: 10px 0 10px 24px;
 	}
+	.account {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+	.user-name {
+		color: var(--ui-muted);
+	}
+	.link-button {
+		padding: 0;
+		border: 0;
+		background: none;
+		font-weight: inherit;
+	}
+	.link-button:hover {
+		text-decoration: underline;
+		text-underline-offset: 5px;
+	}
 	.view-switch {
 		display: inline-flex;
 		padding: 3px;
@@ -100,6 +126,11 @@
 	.view-switch a[aria-current] {
 		background: var(--ink);
 		color: var(--surface);
+	}
+	@media (max-width: 880px) {
+		.user-name {
+			display: none;
+		}
 	}
 	@media (max-width: 760px) {
 		.section-link {
