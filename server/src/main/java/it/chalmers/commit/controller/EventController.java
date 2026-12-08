@@ -7,6 +7,7 @@ import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.EventCategory;
 import it.chalmers.commit.model.EventInfo;
+import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
@@ -61,11 +62,9 @@ public class EventController {
         "/api/events",
         request -> {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
+          EventSearch search = eventSearch(request);
           return Response.ok(
-              events.all().stream()
-                  .filter(event -> event.isVisibleTo(viewer))
-                  .map(EventView::of)
-                  .toList());
+              events.searchVisibleTo(viewer, search).stream().map(EventView::of).toList());
         });
 
     router.post(
@@ -178,6 +177,14 @@ public class EventController {
           requireOrganizerOf(event, user);
           return Response.ok(RegistrationsView.of(event));
         });
+  }
+
+  static EventSearch eventSearch(Request request) {
+    return new EventSearch(
+        request.queryParam("q").orElse(null),
+        request.queryParam("category").orElse(null),
+        request.queryParam("from").orElse(null),
+        request.queryParam("to").orElse(null));
   }
 
   /** Changes the event in the path and saves it, if the user may see it. */
