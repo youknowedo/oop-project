@@ -107,9 +107,9 @@ public class GammaLoginController {
     return cookies.logIn(request, user, response);
   }
 
-  /** Back to the web app, which can tell the user the login did not work. */
+  /** Back to the web app's login page, which tells the user the login did not work. */
   private Response failed(Request request) {
-    return Response.redirect(webOrigin + "/?login=failed")
+    return Response.redirect(webOrigin + "/login?gamma=failed")
         .withHeader("Set-Cookie", loginCookie(request, "", Duration.ZERO));
   }
 

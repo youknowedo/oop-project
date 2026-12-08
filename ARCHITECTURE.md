@@ -59,7 +59,7 @@ Consequences:
 
 ## Authentication (Gamma)
 
-> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions, the dev login and the Gamma flow exist. The web app's login page only offers the dev login so far, and Gamma's group data is not used yet.
+> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions, the dev login and the Gamma flow exist. Gamma's group data is not used yet.
 
 Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization code flow.
 
@@ -72,6 +72,7 @@ Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization 
 - Decided: the server acts as the OAuth client and owns the whole login flow, using the JDK's `java.net.http.HttpClient` and server-side sessions kept in a cookie. The web app forwards the session cookie to the server.
 - Roles (e.g. organizer vs. student) are decided on the server, never trusted from the web app.
 - Local development uses a fake login, so the app can run without access to Gamma (see below).
+- The web app's `/login` page links to `/api/login/gamma` when the server has Gamma turned on (it checks with a request to that route), and offers the dev login below it. In development the link goes to the API's own port, which works because browsers share cookies between ports.
 
 ### Sessions
 
@@ -88,7 +89,7 @@ Gamma at `https://auth.chalmers.it` is an OpenID Connect provider. The server us
 - `GET /api/login/gamma` redirects the browser to Gamma. A random `state` and PKCE verifier are kept in the `commit_gamma_login` cookie (`HttpOnly`, `SameSite=Lax`, path `/api/login/gamma`, 10 minutes).
 - Gamma redirects back to `GET /api/login/gamma/callback`. The server checks `state` against the cookie, exchanges the code at `/oauth2/token` (client secret sent with HTTP Basic), and reads `/oauth2/userinfo`.
 - The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`, named from `name` (or `nickname`, or `cid`). Later logins do not change the stored name or role.
-- On success the server starts a session as for any login and redirects to `WEB_ORIGIN/`. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/?login=failed`.
+- On success the server starts a session as for any login and redirects to `WEB_ORIGIN/`. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/login?gamma=failed`.
 
 Settings:
 

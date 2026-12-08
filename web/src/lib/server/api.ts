@@ -51,6 +51,24 @@ export function actionError(error: unknown, returnTo: string): ApiError {
 	return error;
 }
 
+// Whether the server has Gamma login turned on. It answers its login route with a redirect to
+// Gamma only when the Gamma settings are set, and with 404 otherwise.
+export async function gammaLoginEnabled(): Promise<boolean> {
+	try {
+		const response = await fetch(`${apiUrl}/api/login/gamma`, { redirect: 'manual' });
+		return response.status === 302;
+	} catch {
+		return false;
+	}
+}
+
+// The browser goes to the API itself to log in with Gamma, since the API sets the session cookie.
+// Deployed, /api is on the same domain. In development the API runs on its own port, and cookies
+// are shared between ports, so the session still reaches the web app.
+export function gammaLoginUrl(dev: boolean) {
+	return dev ? `${apiUrl}/api/login/gamma` : '/api/login/gamma';
+}
+
 export function loginPath(returnTo: string) {
 	return `${resolve('/login')}?next=${encodeURIComponent(returnTo)}`;
 }
