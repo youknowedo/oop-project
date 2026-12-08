@@ -177,6 +177,7 @@ classDiagram
         -String id
         -String name
         -String description
+        -EventInfo info
         -DateTime date
         -int capacity
         -DateTime signUpOpens
@@ -213,6 +214,7 @@ classDiagram
 
 Enums: `Role` (STUDENT, ORGANIZER), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
 
+- **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price, dress code and whether food is included. None of it affects signing up.
 - **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, now)`.
 - **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
 - **Registration** is one user's sign-up for one event. The attendee list and the queue are both registrations, told apart by `status`.
