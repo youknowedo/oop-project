@@ -2,7 +2,7 @@
 
 En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `web/` och den befintliga Spring Boot-servern i `server/`.
 
-**För att testa prototypen behöver du bara starta frontend.** Öppna [gästvyn](http://localhost:5173/) för att bläddra bland event eller [arrangörsvyn](http://localhost:5173/host) för att publicera ett event. Båda adresserna fungerar utan inloggning.
+**För att bläddra bland event behöver du bara starta frontend; inloggningen kräver även [Java-servern](#starta-java-servern).** Öppna [gästvyn](http://localhost:5173/) för att bläddra bland event eller [arrangörsvyn](http://localhost:5173/host) för att publicera ett event. Båda adresserna fungerar utan inloggning.
 
 ## Vad fungerar nu?
 
@@ -116,7 +116,7 @@ pnpm build
 
 Inga nya tester är tillagda. `check` är en typ- och Sveltekontroll, inte en testsuite. Serverns befintliga tester ligger kvar i `server/src/test/`.
 
-## Starta Java-servern (valfritt för skissen)
+## Starta Java-servern
 
 Installera JDK 17, exempelvis [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=17), och kontrollera `java -version`. Sätt `JAVA_HOME` till JDK-installationen om Maven inte hittar Java. Maven behöver inte installeras separat: projektet innehåller Maven Wrapper.
 
@@ -135,21 +135,24 @@ Kör `docker run` bara första gången. Vid senare tillfällen: `docker start it
 ```bash
 cd server
 chmod +x mvnw
-./mvnw spring-boot:run
+./mvnw package
+DEV_LOGIN=true java -jar target/server.jar
 ```
 
 **Windows PowerShell:**
 
 ```powershell
 cd server
-.\mvnw.cmd spring-boot:run
+.\mvnw.cmd package
+$env:DEV_LOGIN = 'true'
+java -jar target/server.jar
 ```
 
-Servern använder normalt **http://localhost:8080**. Den innehåller ännu inget event-API som frontend anropar. Spring Security är aktiverat, så ett svar som kräver inloggning är förväntat för skyddade adresser. Serverns start och databasanslutning behöver verifieras i din lokala databasinstallation.
+Servern använder normalt **http://localhost:8080**. Frontend anropar den adressen. Sätt miljövariabeln `API_URL` för frontend om servern finns någon annanstans. `DEV_LOGIN=true` låter vem som helst logga in som en testanvändare, så använd det bara lokalt.
 
 ### Databasinställningar
 
-Standardvärdena kommer från `server/src/main/resources/application.properties`:
+Standardvärdena finns i `server/src/main/java/it/chalmers/commit/Settings.java`:
 
 | Miljövariabel | Standardvärde |
 | --- | --- |
@@ -173,7 +176,7 @@ $env:DB_USER = 'din_anvandare'
 $env:DB_PASSWORD = 'ditt_lokala_losenord'
 ```
 
-En `.env`-fil läses inte automatiskt av den befintliga Java-konfigurationen. Frontend behöver inga miljövariabler i prototypen.
+En `.env`-fil läses inte automatiskt av Java-konfigurationen.
 
 ## Kodstruktur
 
