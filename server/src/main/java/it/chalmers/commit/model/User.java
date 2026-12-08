@@ -81,8 +81,13 @@ public class User {
     return this.role;
   }
 
+  /** Sets the display name, without surrounding whitespace. A blank name is rejected. */
   public void updateName(String newName) {
-    this.name = newName;
+    Objects.requireNonNull(newName, "Name is required");
+    if (newName.isBlank()) {
+      throw new IllegalArgumentException("Name must not be blank");
+    }
+    this.name = newName.strip();
   }
 
   @Override

@@ -2,14 +2,14 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import UserMenu from '#lib/components/layout/UserMenu.svelte';
 	let hostView = $derived(page.route.id?.startsWith('/host') ?? false);
 </script>
 
 <header class="site-header">
 	<div class="header-inner container">
-		<a class="brand" href={resolve('/')} aria-label="IT event — till startsidan">
-			<span class="brand-mark">it<span>_</span></span>
-			<span>event<span class="brand-dot">.</span></span>
+		<a class="brand" href={resolve('/')} aria-label="commit — till startsidan">
+			commit<span class="brand-dot">.</span>
 		</a>
 		<nav aria-label="Huvudmeny">
 			<a class="nav-link list-link" href={hostView ? resolve('/host') : `${resolve('/')}#events`}
@@ -20,17 +20,10 @@
 				>IT-sektionen <Icon name="arrow-up-right" size={16} /></a
 			>
 			{#if page.data.user}
-				<form class="account" method="POST" action={`${resolve('/login')}?/logout`}>
-					<span class="user-name">{page.data.user.name}</span>
-					<button class="link-button">Logga ut</button>
-				</form>
+				<UserMenu user={page.data.user} />
 			{:else}
 				<a href={resolve('/login')}>Logga in</a>
 			{/if}
-			<div class="view-switch" role="group" aria-label="Välj prototypvy">
-				<a href={resolve('/')} aria-current={!hostView ? 'true' : undefined}>Gäst</a>
-				<a href={resolve('/host')} aria-current={hostView ? 'true' : undefined}>Arrangör</a>
-			</div>
 		</nav>
 	</div>
 </header>
@@ -48,27 +41,10 @@
 		gap: 24px;
 	}
 	.brand {
-		display: inline-flex;
-		align-items: center;
-		gap: 11px;
 		font-size: 26px;
 		font-weight: 800;
 		letter-spacing: -1px;
 		text-decoration: none;
-	}
-	.brand-mark {
-		width: 42px;
-		height: 42px;
-		display: grid;
-		place-content: center;
-		grid-auto-flow: column;
-		background: var(--brand);
-		border: 1px solid var(--ink);
-		border-radius: 7px;
-		font-size: 25px;
-	}
-	.brand-mark span {
-		font-weight: 400;
 	}
 	.brand-dot {
 		color: var(--brand-dark);
@@ -91,46 +67,8 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		border-left: 1px solid var(--ui-border);
-		padding: 10px 0 10px 24px;
-	}
-	.account {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
-	.user-name {
-		color: var(--ui-muted);
-	}
-	.link-button {
-		padding: 0;
-		border: 0;
-		background: none;
-		font-weight: inherit;
-	}
-	.link-button:hover {
-		text-decoration: underline;
-		text-underline-offset: 5px;
-	}
-	.view-switch {
-		display: inline-flex;
-		padding: 3px;
-		border: 1px solid var(--ui-border);
-		border-radius: 6px;
-		background: var(--ui-background);
-	}
-	.view-switch a {
-		padding: 8px 12px;
-		border-radius: 3px;
-	}
-	.view-switch a[aria-current] {
-		background: var(--ink);
-		color: var(--surface);
-	}
-	@media (max-width: 880px) {
-		.user-name {
-			display: none;
-		}
+		border-right: 1px solid var(--ui-border);
+		padding: 10px 24px 10px 0;
 	}
 	@media (max-width: 760px) {
 		.section-link {
@@ -150,15 +88,9 @@
 			display: none;
 		}
 		.section-link {
-			padding-left: 16px;
+			padding-right: 16px;
 		}
 		.brand {
-			font-size: 22px;
-			gap: 8px;
-		}
-		.brand-mark {
-			width: 35px;
-			height: 35px;
 			font-size: 22px;
 		}
 	}

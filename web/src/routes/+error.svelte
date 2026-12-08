@@ -4,7 +4,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 </script>
 
-<svelte:head><title>{page.status} — IT event</title></svelte:head>
+<svelte:head><title>{page.status} — commit</title></svelte:head>
 
 <div class="page-container container">
 	<section class="panel error-panel">

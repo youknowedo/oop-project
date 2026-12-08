@@ -3,6 +3,7 @@ import {
 	canEditEvent,
 	type EventCategory,
 	type EventStatus,
+	type MySignUp,
 	type Registration,
 	type SignUpList,
 	type StudentEvent
@@ -142,13 +143,21 @@ export async function deleteOrCancelEvent(cookies: Cookies, id: string) {
 	await api(cookies, eventPath(id), { method: 'DELETE' });
 }
 
+// Every event the current user is attending or queued for, in the API's order.
+export async function listMySignUps(cookies: Cookies): Promise<MySignUp[]> {
+	const registrations = await api<(Registration & { event: ApiEvent })[]>(cookies, '/me/signups');
+	return registrations.map(({ event, status, queuePosition }) => ({
+		event: toEvent(event),
+		registration: { status, queuePosition }
+	}));
+}
+
 export async function findRegistration(
 	cookies: Cookies,
 	eventId: string
 ): Promise<Registration | undefined> {
-	const registrations = await api<(Registration & { event: ApiEvent })[]>(cookies, '/me/signups');
-	const found = registrations.find(({ event }) => event.id === eventId);
-	return found && { status: found.status, queuePosition: found.queuePosition };
+	const signUps = await listMySignUps(cookies);
+	return signUps.find(({ event }) => event.id === eventId)?.registration;
 }
 
 // The API only answers the event's organizer.

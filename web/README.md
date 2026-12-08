@@ -1,4 +1,4 @@
-# IT event — frontend
+# commit — frontend
 
 SvelteKit 3.1, Svelte 5, TypeScript 6 och Vite 8. Använd Node 24 och pnpm 12.18.0.
 
