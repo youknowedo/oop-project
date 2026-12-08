@@ -102,12 +102,6 @@
 		width: min(1120px, calc(100% - 64px));
 		margin-inline: auto;
 	}
-	.eyebrow {
-		font-size: 11px;
-		letter-spacing: 0.12em;
-		font-weight: 650;
-		text-transform: uppercase;
-	}
 	.button {
 		display: inline-flex;
 		align-items: center;

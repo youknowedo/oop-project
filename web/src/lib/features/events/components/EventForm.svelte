@@ -21,7 +21,6 @@
 	<a class="text-link back-link" href={resolve('/host')}
 		><Icon name="arrow-left" size={17} />Till eventlistan</a
 	>
-	<p class="eyebrow">Arrangörsvy</p>
 	<h1 class="page-title">{editing ? 'Redigera event' : 'Lägg upp ett event'}</h1>
 	<p class="page-intro">
 		{editing

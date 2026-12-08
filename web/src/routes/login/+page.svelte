@@ -21,7 +21,6 @@
 			<p>Inloggning med Gamma är inte påslagen på servern.</p>
 		{/if}
 		{#if data.devLogin}
-			<p class="eyebrow">Testinloggning</p>
 			{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}
 			<form method="POST" {action}>
 				<button class="button button-secondary" name="userId" value="student"

@@ -16,7 +16,6 @@
 		><Icon name="arrow-left" size={17} />Till eventlistan</a
 	>
 	<section class="panel" aria-labelledby="confirm-heading">
-		<p class="eyebrow">Arrangörsvy</p>
 		<h1 class="page-title" id="confirm-heading">{heading}</h1>
 		<p>
 			<strong>{event.title}</strong>, {formatDate(event.startsAt)} kl. {formatTime(event.startsAt)}.
