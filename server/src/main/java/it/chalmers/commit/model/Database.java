@@ -66,7 +66,7 @@ public class Database implements AutoCloseable {
    * Runs the work in one transaction and commits it, or rolls it back if the work throws. Changes
    * made to loaded entities are saved automatically on commit.
    */
-  public <T> T inTransaction(Function<Session, T> work) {
+  <T> T inTransaction(Function<Session, T> work) {
     try (Session session = sessionFactory.openSession()) {
       Transaction transaction = session.beginTransaction();
       try {

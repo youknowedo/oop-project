@@ -376,7 +376,7 @@ There is one thing to keep in sync: the database schema with the entity classes 
 
 - **The model classes are the entities.** `Event`, `User` and the rest carry the Hibernate annotations directly. Entities need a `protected` no-argument constructor and non-final fields, but still have no public setters.
 - **Aggregate = `Event` with its `Registration`s.** The aggregate is loaded and saved as a whole, so `Event` can enforce its rules over all its registrations.
-- **Database access goes through `Database.inTransaction`.** The event repository lives in `persistence`. Controllers and views receive domain objects and never use Hibernate sessions.
+- **Database access goes through `Database.inTransaction`.** Collection classes such as `Events` live in `model`. Controllers and views receive domain objects and never use Hibernate sessions.
 - **Changes to an event go through `Events.update`** (or `Events.deleteOrCancel`). It locks the event's row until the transaction ends, so changes to the same event run one at a time, also across several server processes, and two people cannot both get the last spot. An event returned by `Events` is a copy: changing it saves nothing.
 - **Order of arrival is the registration's ID**, which the database counts up. The queue order therefore survives a restart.
 - **Cross-event history lives in `model` too.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) queries it.

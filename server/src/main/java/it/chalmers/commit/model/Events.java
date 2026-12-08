@@ -1,17 +1,11 @@
-package it.chalmers.commit.persistence;
+package it.chalmers.commit.model;
 
-import it.chalmers.commit.model.Database;
-import it.chalmers.commit.model.Event;
-import it.chalmers.commit.model.EventCategory;
-import it.chalmers.commit.model.EventSearch;
-import it.chalmers.commit.model.EventStatus;
-import it.chalmers.commit.model.User;
-import jakarta.persistence.LockModeType;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import org.hibernate.LockMode;
 import org.hibernate.Session;
 
 /**
@@ -174,6 +168,6 @@ public class Events {
 
   // Locks the event's row until the transaction ends. Others that want to change it wait here.
   private static Optional<Event> lock(Session session, String id) {
-    return Optional.ofNullable(session.find(Event.class, id, LockModeType.PESSIMISTIC_WRITE));
+    return Optional.ofNullable(session.find(Event.class, id, LockMode.PESSIMISTIC_WRITE));
   }
 }
