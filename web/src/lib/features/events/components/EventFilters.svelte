@@ -29,17 +29,21 @@
 		Till datum
 		<input type="date" name="to" value={filters.to} />
 	</label>
-	<button class="button" type="submit"><Icon name="search" size={17} />Sök</button>
-	{#if filters.q || filters.category || filters.from || filters.to}
-		<a class="text-link clear" href={action}>Rensa sökning och filter</a>
-	{/if}
+	<div class="actions">
+		<button class="button" type="submit"><Icon name="search" size={17} />Sök</button>
+		{#if filters.q || filters.category || filters.from || filters.to}
+			<a class="button button-secondary" href={action}>
+				<Icon name="close" size={17} />Rensa sökning och filter
+			</a>
+		{/if}
+	</div>
 	{#if error}<p class="form-error" role="alert">{error}</p>{/if}
 </form>
 
 <style>
 	form {
 		display: grid;
-		grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)) auto;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
 		align-items: end;
 		gap: 12px;
 	}
@@ -62,10 +66,14 @@
 		color: var(--ink);
 		font-size: 14px;
 	}
-	.clear,
+	.actions,
 	.form-error {
 		grid-column: 1 / -1;
-		justify-self: start;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
 	}
 	.form-error {
 		color: var(--danger);
@@ -77,13 +85,13 @@
 		.search {
 			grid-column: 1 / -1;
 		}
-		button {
-			justify-self: start;
-		}
 	}
 	@media (max-width: 420px) {
 		form {
 			grid-template-columns: minmax(0, 1fr);
+		}
+		.actions {
+			flex-direction: column;
 		}
 	}
 </style>

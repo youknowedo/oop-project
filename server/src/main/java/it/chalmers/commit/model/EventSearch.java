@@ -5,29 +5,28 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
 /** Matches events against search terms, an optional category and an inclusive start date range. */
 public final class EventSearch {
-  private static final Pattern WHITESPACE = Pattern.compile("(?U)\\s+");
+  private static final Pattern WORD_SEPARATOR =
+      Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
   private static final ZoneId STOCKHOLM = ZoneId.of("Europe/Stockholm");
 
-  private final List<String> terms;
-  private final EventCategory category;
-  private final LocalDate from;
-  private final LocalDate to;
+  private final List<String> searchWords;
+  private final EventCategory selectedCategory;
+  private final LocalDate fromDate;
+  private final LocalDate toDate;
 
   public EventSearch(String query, String category, String from, String to) {
-    this.from = parseDate(from, "from");
-    this.to = parseDate(to, "to");
-    this.category = parseCategory(category);
-    this.terms =
-        query == null
-            ? List.of()
-            : WHITESPACE.splitAsStream(normalize(query)).filter(term -> !term.isEmpty()).toList();
-    if (this.from != null && this.to != null && this.from.isAfter(this.to)) {
+    this.fromDate = parseDate(from, "from");
+    this.toDate = parseDate(to, "to");
+    this.selectedCategory = parseCategory(category);
+    this.searchWords = parseSearchWords(query);
+    if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
       throw new IllegalArgumentException("From date must be on or before to date");
     }
   }
@@ -44,21 +43,51 @@ public final class EventSearch {
     return matches(startsAt.atZone(STOCKHOLM).toLocalDate(), parseCategory(category), textFields);
   }
 
-  private boolean matches(LocalDate date, EventCategory eventCategory, List<String> textFields) {
-    if (category != null && eventCategory != category) {
-      return false;
-    }
+  private boolean matches(
+      LocalDate startDate, EventCategory eventCategory, List<String> textFields) {
+    return matchesFilters(startDate, eventCategory) && matchesText(textFields, eventCategory);
+  }
 
-    if ((from != null && date.isBefore(from)) || (to != null && date.isAfter(to))) {
+  private boolean matchesFilters(LocalDate startDate, EventCategory eventCategory) {
+    if (selectedCategory != null && eventCategory != selectedCategory) {
       return false;
     }
-    if (terms.isEmpty()) {
+    if (fromDate != null && startDate.isBefore(fromDate)) {
+      return false;
+    }
+    if (toDate != null && startDate.isAfter(toDate)) {
+      return false;
+    }
+    return true;
+  }
+
+  private boolean matchesText(List<String> textFields, EventCategory eventCategory) {
+    if (searchWords.isEmpty()) {
       return true;
     }
 
     String categoryLabel = eventCategory == null ? "" : eventCategory.label();
-    String text = normalize(String.join(" ", textFields) + " " + categoryLabel);
-    return terms.stream().allMatch(text::contains);
+    String searchableText = normalize(String.join(" ", textFields) + " " + categoryLabel);
+    for (String word : searchWords) {
+      if (!searchableText.contains(word)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static List<String> parseSearchWords(String query) {
+    if (query == null) {
+      return List.of();
+    }
+
+    List<String> words = new ArrayList<>();
+    for (String word : WORD_SEPARATOR.split(normalize(query))) {
+      if (!word.isEmpty()) {
+        words.add(word);
+      }
+    }
+    return List.copyOf(words);
   }
 
   private static EventCategory parseCategory(String value) {
