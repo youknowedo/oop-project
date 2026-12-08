@@ -1,19 +1,25 @@
 package it.chalmers.commit.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.util.Objects;
+import org.hibernate.Length;
 
 /**
  * What an event tells its guests, apart from the name, description, times and spots. None of it
  * affects how signing up works. The price is in whole kronor, 0 for a free event.
  */
+@Embeddable
 public record EventInfo(
-    String summary,
-    EventCategory category,
-    String location,
-    String organizer,
-    int price,
-    String dressCode,
-    boolean includesFood) {
+    @Column(nullable = false, length = Length.LONG32) String summary,
+    @Enumerated(EnumType.STRING) @Column(nullable = false) EventCategory category,
+    @Column(nullable = false, length = Length.LONG32) String location,
+    @Column(nullable = false, length = Length.LONG32) String organizer,
+    @Column(nullable = false) int price,
+    @Column(name = "dress_code", nullable = false, length = Length.LONG32) String dressCode,
+    @Column(name = "includes_food", nullable = false) boolean includesFood) {
 
   public EventInfo {
     requireText(summary, "Summary");

@@ -32,12 +32,11 @@ public class Main {
 
     Users users = new Users(database);
     LoginSessions loginSessions = new LoginSessions(database);
-    // TEMPORARY: events live in memory until they are stored in the database.
-    Events events = new Events();
+    Events events = new Events(database);
     SessionCookies cookies = new SessionCookies(loginSessions);
     CurrentUser currentUser = new CurrentUser(cookies);
     new LogoutController(cookies).register(router);
-    new EventController(currentUser, users, events).register(router);
+    new EventController(currentUser, events).register(router);
     new UserController(currentUser, users, events).register(router);
 
     if (settings.devLogin()) {

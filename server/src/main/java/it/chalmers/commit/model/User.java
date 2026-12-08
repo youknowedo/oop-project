@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.hibernate.Length;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 
@@ -33,9 +34,11 @@ public class User {
   private UserRole role;
 
   // Loaded together with the user, so it can still be read after the transaction has ended. It uses
-  // a query of its own, which Users.update relies on to read the list after locking the user.
+  // a query of its own, which Users.update relies on to read the list after locking the user. When
+  // many users are loaded at once, such as everyone signed up for an event, they share that query.
   @ElementCollection(fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
+  @BatchSize(size = 100)
   @CollectionTable(
       name = "user_food_preferences",
       joinColumns = @JoinColumn(name = "user_id"),
