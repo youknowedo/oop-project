@@ -1,4 +1,3 @@
 package it.chalmers.commit.model;
 
-public class Info {
-}
+public class Info {}

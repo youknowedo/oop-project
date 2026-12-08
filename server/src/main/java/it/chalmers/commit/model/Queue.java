@@ -1,5 +1,3 @@
 package it.chalmers.commit.model;
 
-public class Queue {
-    
-}
+public class Queue {}
