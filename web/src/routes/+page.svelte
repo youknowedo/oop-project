@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import EventFilters from '#lib/features/events/components/EventFilters.svelte';
 	import EventList from '#lib/features/events/components/EventList.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PageProps } from './$types';
@@ -67,7 +69,14 @@
 				<h2 id="events-heading">På gång på IT<span>.</span></h2>
 			</div>
 		</div>
-		<EventList events={data.events} />
+		<EventFilters
+			filters={data.filters}
+			error={data.filterError}
+			action={`${resolve('/')}#events`}
+		/>
+		{#if !data.filterError}
+			<EventList events={data.events} searching={data.searching} />
+		{/if}
 	</section>
 </div>
 

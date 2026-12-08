@@ -1,6 +1,20 @@
-export const eventCategories = ['Sittning', 'Pub & häng', 'Studieliv'] as const;
+export const eventCategoryLabels = {
+	SITTNING: 'Sittning',
+	PUB: 'Pub & häng',
+	STUDY_LIFE: 'Studieliv'
+} as const;
 
+export const eventCategories = Object.values(eventCategoryLabels);
+export type EventCategoryCode = keyof typeof eventCategoryLabels;
 export type EventCategory = (typeof eventCategories)[number];
+
+export interface EventFilters {
+	q: string;
+	category: string;
+	from: string;
+	to: string;
+}
+
 // 'full' means that new sign-ups join the queue.
 export type RegistrationStatus = 'open' | 'full' | 'closed';
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'FINISHED';

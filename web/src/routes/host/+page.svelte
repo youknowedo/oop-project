@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import EventFilters from '#lib/features/events/components/EventFilters.svelte';
 	import EventList from '#lib/features/events/components/EventList.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PageProps } from './$types';
@@ -17,10 +18,13 @@
 		<a class="button" href={resolve('/host/skapa')}><Icon name="plus" size={18} />Lägg upp event</a>
 	</header>
 	{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}
-	{#if data.events.length}
-		<EventList events={data.events} editable />
-	{:else}
-		<p class="panel">Här visas de event du publicerar.</p>
+	<EventFilters filters={data.filters} error={data.filterError} action={resolve('/host')} />
+	{#if !data.filterError}
+		{#if data.events.length || data.searching}
+			<EventList events={data.events} searching={data.searching} editable />
+		{:else}
+			<p class="panel">Här visas de event du publicerar.</p>
+		{/if}
 	{/if}
 </section>
 
@@ -36,5 +40,8 @@
 	.form-error {
 		color: var(--danger);
 		margin-bottom: 16px;
+	}
+	.panel {
+		margin-top: 18px;
 	}
 </style>
