@@ -1,19 +1,59 @@
 <script lang="ts">
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
+	import { onDestroy, untrack } from 'svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { eventCategoryLabels, type EventFilters } from '../types';
 
 	let { filters, error, action }: { filters: EventFilters; error: string; action: string } =
 		$props();
+	let form: HTMLFormElement;
+	let values = $state(untrack(() => ({ ...filters })));
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function cancelPendingSearch() {
+		clearTimeout(searchTimer);
+	}
+
+	function submitFilters() {
+		cancelPendingSearch();
+		form.requestSubmit();
+	}
+
+	function scheduleSearch(event: Event) {
+		cancelPendingSearch();
+		if (event instanceof InputEvent && event.isComposing) return;
+		searchTimer = setTimeout(submitFilters, 300);
+	}
+
+	beforeNavigate(cancelPendingSearch);
+	afterNavigate(({ type }) => {
+		// Form responses can arrive while a newer edit is still waiting to submit.
+		if (type !== 'form') values = { ...filters };
+	});
+	onDestroy(cancelPendingSearch);
 </script>
 
-<form method="GET" {action} aria-label="Sök och filtrera event">
+<form
+	bind:this={form}
+	method="GET"
+	{action}
+	data-sveltekit-reset="false"
+	data-sveltekit-replacestate
+	aria-label="Sök och filtrera event"
+>
 	<label class="search">
 		Sök event
-		<input type="search" name="q" value={filters.q} placeholder="Namn, plats eller beskrivning" />
+		<input
+			type="search"
+			name="q"
+			bind:value={values.q}
+			oninput={scheduleSearch}
+			placeholder="Namn, plats eller beskrivning"
+		/>
 	</label>
 	<label>
 		Kategori
-		<select name="category" value={filters.category}>
+		<select name="category" bind:value={values.category} onchange={submitFilters}>
 			<option value="">Alla kategorier</option>
 			{#each Object.entries(eventCategoryLabels) as [value, label] (value)}
 				<option {value}>{label}</option>
@@ -22,11 +62,11 @@
 	</label>
 	<label>
 		Från datum
-		<input type="date" name="from" value={filters.from} />
+		<input type="date" name="from" bind:value={values.from} onchange={submitFilters} />
 	</label>
 	<label>
 		Till datum
-		<input type="date" name="to" value={filters.to} />
+		<input type="date" name="to" bind:value={values.to} onchange={submitFilters} />
 	</label>
 	<div class="actions">
 		<button class="button" type="submit"><Icon name="search" size={17} />Sök</button>
