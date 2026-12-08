@@ -15,8 +15,7 @@
 	let values = $derived(form?.values ?? initial);
 </script>
 
-<svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — commit</title></svelte:head
->
+<svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — commit</title></svelte:head>
 
 <div class="page-container container">
 	<a class="text-link back-link" href={resolve('/host')}
