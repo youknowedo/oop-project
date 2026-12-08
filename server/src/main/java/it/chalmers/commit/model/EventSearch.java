@@ -5,10 +5,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Matches events against search terms, an optional category and an inclusive start date range. */
+/** Validated search terms, an optional category and an inclusive start date range. */
 public final class EventSearch {
   private static final Pattern WORD_SEPARATOR =
       Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
@@ -29,45 +28,20 @@ public final class EventSearch {
     }
   }
 
-  public boolean matches(Event event) {
-    EventInfo info = event.getInfo();
-    return matchesFilters(event.getDate().toLocalDate(), info.category()) && matchesText(event);
+  public List<String> searchWords() {
+    return searchWords;
   }
 
-  private boolean matchesFilters(LocalDate startDate, EventCategory eventCategory) {
-    if (selectedCategory != null && eventCategory != selectedCategory) {
-      return false;
-    }
-    if (fromDate != null && startDate.isBefore(fromDate)) {
-      return false;
-    }
-    if (toDate != null && startDate.isAfter(toDate)) {
-      return false;
-    }
-    return true;
+  public EventCategory selectedCategory() {
+    return selectedCategory;
   }
 
-  private boolean matchesText(Event event) {
-    if (searchWords.isEmpty()) {
-      return true;
-    }
+  public LocalDate fromDate() {
+    return fromDate;
+  }
 
-    EventInfo info = event.getInfo();
-    String searchableText =
-        normalize(
-            String.join(
-                " ",
-                event.getName(),
-                event.getDescription(),
-                info.summary(),
-                info.location(),
-                info.category().label()));
-    for (String word : searchWords) {
-      if (!searchableText.contains(word)) {
-        return false;
-      }
-    }
-    return true;
+  public LocalDate toDate() {
+    return toDate;
   }
 
   private static List<String> parseSearchWords(String query) {
@@ -76,7 +50,7 @@ public final class EventSearch {
     }
 
     List<String> words = new ArrayList<>();
-    for (String word : WORD_SEPARATOR.split(normalize(query))) {
+    for (String word : WORD_SEPARATOR.split(Normalizer.normalize(query, Normalizer.Form.NFC))) {
       if (!word.isEmpty()) {
         words.add(word);
       }
@@ -97,9 +71,5 @@ public final class EventSearch {
       // Use the same error for invalid dates and dates outside the four-digit year range.
     }
     throw new IllegalArgumentException("Invalid " + name + " date. Use YYYY-MM-DD");
-  }
-
-  private static String normalize(String text) {
-    return Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
   }
 }

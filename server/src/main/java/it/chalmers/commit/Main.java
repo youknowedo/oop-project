@@ -10,9 +10,9 @@ import it.chalmers.commit.controller.UserController;
 import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.controller.http.Server;
 import it.chalmers.commit.model.Database;
-import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.LoginSessions;
 import it.chalmers.commit.model.Users;
+import it.chalmers.commit.persistence.Events;
 import java.io.IOException;
 import java.util.TimeZone;
 

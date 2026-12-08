@@ -376,7 +376,7 @@ There is one thing to keep in sync: the database schema with the entity classes 
 
 - **The model classes are the entities.** `Event`, `User` and the rest carry the Hibernate annotations directly. Entities need a `protected` no-argument constructor and non-final fields, but still have no public setters.
 - **Aggregate = `Event` with its `Registration`s.** The aggregate is loaded and saved as a whole, so `Event` can enforce its rules over all its registrations.
-- **Collection-style classes in `model`** (for example `Events`) load and save through `Database.inTransaction`. Nothing outside `model` sees a Hibernate session.
+- **Database access goes through `Database.inTransaction`.** The event repository lives in `persistence`. Controllers and views receive domain objects and never use Hibernate sessions.
 - **Changes to an event go through `Events.update`** (or `Events.deleteOrCancel`). It locks the event's row until the transaction ends, so changes to the same event run one at a time, also across several server processes, and two people cannot both get the last spot. An event returned by `Events` is a copy: changing it saves nothing.
 - **Order of arrival is the registration's ID**, which the database counts up. The queue order therefore survives a restart.
 - **Cross-event history lives in `model` too.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) queries it.
@@ -390,7 +390,7 @@ There is one thing to keep in sync: the database schema with the entity classes 
 | --- | --- | --- | --- |
 | POST | `/dev/login` | Log in as a dev user. Only with `DEV_LOGIN=true` | Anyone, no login |
 | POST | `/logout` | End the session and remove the cookie | Anyone, no login |
-| GET | `/events` | List events, soonest first (later: filter and sort) | Anyone, no login |
+| GET | `/events` | List and filter visible events, soonest first | Anyone, no login |
 | POST | `/events` | Create an event | Organizer |
 | GET | `/events/{id}` | Event details | Anyone, no login |
 | PUT | `/events/{id}` | Update an event | Event's organizer |
@@ -401,10 +401,12 @@ There is one thing to keep in sync: the database schema with the entity classes 
 | GET | `/events/{id}/signups` | See attendees and queue | Event's organizer |
 | GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user |
 | PUT | `/me` | Update saved information | Any user |
-| GET | `/me/events` | The organizer's own events, including drafts | Organizer |
+| GET | `/me/events` | List and filter the organizer's own events, including drafts | Organizer |
 | GET | `/me/signups` | The user's sign-ups and queue positions | Any user |
 
 Drafts are private to their organizer. For everyone else a draft is left out of `/events`, and every `/events/{id}` route answers 404 for it, the same as for an ID that does not exist. The organizer's own drafts are included in `/events`.
+
+Both event lists accept optional `q`, `category`, `from`, and `to` query parameters. Every word in `q` must occur in the name, description, summary, location, or category label. Matching is case-insensitive. `category` takes an API category code such as `SITTNING`. The start-date bounds use `YYYY-MM-DD` and include both dates in Swedish local time. PostgreSQL applies the filters before loading event registrations.
 
 The routes that work without login treat an unknown or expired session as no login, instead of answering 401, so an old cookie never stops anyone from browsing.
 

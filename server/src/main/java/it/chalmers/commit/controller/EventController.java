@@ -9,8 +9,8 @@ import it.chalmers.commit.model.EventCategory;
 import it.chalmers.commit.model.EventInfo;
 import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.EventStatus;
-import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
+import it.chalmers.commit.persistence.Events;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.RegistrationsView;
@@ -64,11 +64,7 @@ public class EventController {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
           EventSearch search = eventSearch(request);
           return Response.ok(
-              events.all().stream()
-                  .filter(event -> event.isVisibleTo(viewer))
-                  .filter(search::matches)
-                  .map(EventView::of)
-                  .toList());
+              events.searchVisibleTo(viewer, search).stream().map(EventView::of).toList());
         });
 
     router.post(
