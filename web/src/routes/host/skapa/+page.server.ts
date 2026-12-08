@@ -1,25 +1,29 @@
-import { redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { publishEvent } from '#lib/server/events.ts';
 import { validateEventForm } from '#lib/server/event-form.ts';
-import type { Actions } from './$types';
+import { actionError } from '#lib/server/api.ts';
+import { requireOrganizer } from '#lib/server/session.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load = (async ({ cookies, url }) => {
+	await requireOrganizer(cookies, url);
+}) satisfies PageServerLoad;
 
 export const actions = {
 	default: async ({ request, cookies, url }) => {
 		const result = validateEventForm(await request.formData());
-		if (!('details' in result)) return result;
-		let owner = cookies.get('prototype_host');
-		if (!owner) {
-			owner = crypto.randomUUID();
-			cookies.set('prototype_host', owner, {
-				path: '/',
-				httpOnly: true,
-				sameSite: 'lax',
-				secure: url.protocol === 'https:',
-				maxAge: 60 * 60 * 24 * 365
+		if (!('body' in result)) return result;
+		let id: string;
+		try {
+			({ id } = await publishEvent(cookies, result.body));
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, {
+				message: 'Eventet kunde inte publiceras. Kontrollera uppgifterna.',
+				values: result.values
 			});
 		}
-		const event = publishEvent(result.details, owner);
-		redirect(303, `${resolve('/host')}#event-${event.slug}`);
+		redirect(303, `${resolve('/host')}#event-${id}`);
 	}
 } satisfies Actions;
