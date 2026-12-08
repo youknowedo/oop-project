@@ -1,15 +1,21 @@
 package it.chalmers.commit.controller.http;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 
 /**
- * An incoming request: the path parameters (like {@code {id}}), the headers (names in lower case)
- * and the raw body.
+ * An incoming request: the path parameters (like {@code {id}}), the headers (names in lower case),
+ * the raw body and the raw query string.
  */
 public record Request(
-    String method, Map<String, String> pathParams, Map<String, String> headers, String body) {
+    String method,
+    Map<String, String> pathParams,
+    Map<String, String> headers,
+    String body,
+    String rawQuery) {
 
   public String header(String name) {
     return headers.get(name.toLowerCase());
@@ -31,6 +37,20 @@ public record Request(
 
   public String pathParam(String name) {
     return pathParams.get(name);
+  }
+
+  /** The first decoded value of a query parameter, or null if absent. */
+  public String queryParam(String name) {
+    if (rawQuery == null) {
+      return null;
+    }
+    for (String part : rawQuery.split("&")) {
+      String[] pair = part.split("=", 2);
+      if (URLDecoder.decode(pair[0], StandardCharsets.UTF_8).equals(name)) {
+        return pair.length == 2 ? URLDecoder.decode(pair[1], StandardCharsets.UTF_8) : "";
+      }
+    }
+    return null;
   }
 
   /** Parses the body as JSON, answering 400 if it is missing or invalid. */

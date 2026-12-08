@@ -83,7 +83,15 @@ public class Router implements HttpHandler {
       }
       String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
       try {
-        return route.handler().handle(new Request(method, params.get(), headers(exchange), body));
+        return route
+            .handler()
+            .handle(
+                new Request(
+                    method,
+                    params.get(),
+                    headers(exchange),
+                    body,
+                    exchange.getRequestURI().getRawQuery()));
       } catch (HttpException e) {
         return error(e.status(), e.getMessage());
       } catch (IllegalArgumentException | NullPointerException e) {

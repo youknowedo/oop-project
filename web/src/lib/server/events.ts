@@ -1,7 +1,9 @@
 import { error, type Cookies } from '@sveltejs/kit';
 import {
 	canEditEvent,
+	eventCategoryLabels,
 	type EventCategory,
+	type EventCategoryCode,
 	type EventStatus,
 	type Registration,
 	type SignUpList,
@@ -11,18 +13,12 @@ import { stockholmTime } from '#lib/features/events/time.ts';
 import { api, ApiError } from './api.ts';
 import { requireOrganizer } from './session.ts';
 
-const categories = {
-	SITTNING: 'Sittning',
-	PUB: 'Pub & häng',
-	STUDY_LIFE: 'Studieliv'
-} as const satisfies Record<string, EventCategory>;
-
 // The body of POST /api/events and PUT /api/events/{id}. Times are Swedish wall-clock times.
 export interface EventBody {
 	name: string;
 	summary: string;
 	description: string;
-	category: keyof typeof categories;
+	category: EventCategoryCode;
 	location: string;
 	organizer: string;
 	price: number;
@@ -44,8 +40,8 @@ interface ApiEvent extends Omit<EventBody, 'signupDeadline'> {
 }
 
 export function categoryCode(label: EventCategory) {
-	const codes = Object.keys(categories) as (keyof typeof categories)[];
-	return codes.find((code) => categories[code] === label)!;
+	const codes = Object.keys(eventCategoryLabels) as EventCategoryCode[];
+	return codes.find((code) => eventCategoryLabels[code] === label)!;
 }
 
 function instant(local: string) {
@@ -61,7 +57,7 @@ function toEvent(event: ApiEvent): StudentEvent {
 		title: event.name,
 		summary: event.summary,
 		description: event.description.split('\n').filter(Boolean),
-		category: categories[event.category],
+		category: eventCategoryLabels[event.category],
 		startsAt: instant(event.date),
 		endsAt: instant(event.endDate),
 		location: event.location,
@@ -78,9 +74,14 @@ function toEvent(event: ApiEvent): StudentEvent {
 
 const eventPath = (id: string) => `/events/${encodeURIComponent(id)}`;
 
+async function fetchEventList(cookies: Cookies, path: string, filters?: URLSearchParams) {
+	const search = filters?.toString();
+	return (await api<ApiEvent[]>(cookies, search ? `${path}?${search}` : path)).map(toEvent);
+}
+
 // Soonest first. Includes the viewer's own drafts, if they are an organizer.
-export async function listEvents(cookies: Cookies): Promise<StudentEvent[]> {
-	return (await api<ApiEvent[]>(cookies, '/events')).map(toEvent);
+export function listEvents(cookies: Cookies, filters?: URLSearchParams): Promise<StudentEvent[]> {
+	return fetchEventList(cookies, '/events', filters);
 }
 
 export async function findEvent(cookies: Cookies, id: string): Promise<StudentEvent | undefined> {
@@ -92,8 +93,11 @@ export async function findEvent(cookies: Cookies, id: string): Promise<StudentEv
 	}
 }
 
-export async function listHostEvents(cookies: Cookies): Promise<StudentEvent[]> {
-	return (await api<ApiEvent[]>(cookies, '/me/events')).map(toEvent);
+export function listHostEvents(
+	cookies: Cookies,
+	filters?: URLSearchParams
+): Promise<StudentEvent[]> {
+	return fetchEventList(cookies, '/me/events', filters);
 }
 
 // For the host pages about one event. Other organizers' events answer 404.
