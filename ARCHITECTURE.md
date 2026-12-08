@@ -19,7 +19,7 @@ The web app talks to the server over HTTP. The server owns all domain logic and 
 - No application framework. HTTP is the JDK's own `com.sun.net.httpserver.HttpServer`, with a small `Router` on top
 - Gson for JSON
 - Hibernate ORM (without Spring) with PostgreSQL, and Flyway for schema migrations in `src/main/resources/db/migration`. Hibernate only validates the schema, it never changes it
-- Settings come from environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` (default to a local `oop` database), `PORT` (default 8080), `WEB_ORIGIN` (the web app's origin for CORS, default `http://localhost:5173`) and `DEV_LOGIN` (`true` turns on the fake login, off by default)
+- Settings come from environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` (default to a local `oop` database), `PORT` (default 8080), `WEB_ORIGIN` (the web app's origin for CORS, and where the browser lands after logging in, default `http://localhost:5173`), `DEV_LOGIN` (`true` turns on the fake login, off by default) and the Gamma settings (see [Gamma login](#gamma-login))
 - All routes live under `/api`, and errors are JSON like `{"error": "message"}`
 
 #### Packages
@@ -59,7 +59,7 @@ Consequences:
 
 ## Authentication (Gamma)
 
-> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions and the dev login exist, the Gamma flow does not yet. Gamma's user fields and group data are still to be verified.
+> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions, the dev login and the Gamma flow exist. The web app's login page only offers the dev login so far, and Gamma's group data is not used yet.
 
 Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization code flow.
 
@@ -80,6 +80,26 @@ Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization 
 - A session ends after 7 days, or on `POST /api/logout`. Using it does not extend it.
 - The cookie is `HttpOnly`, `SameSite=Lax`, `Path=/` and `Secure`. `Secure` is left out only when the request's host is `localhost`, `127.0.0.1` or `[::1]`, so login works over local http.
 - `Lax` keeps other sites from using the cookie in their requests, but not other subdomains of the same domain. TODO(team): add CSRF protection if the app shares a domain with apps we do not trust.
+
+### Gamma login
+
+Gamma at `https://auth.chalmers.it` is an OpenID Connect provider. The server uses the authorization code flow with PKCE (S256), and asks for the scopes `openid profile`.
+
+- `GET /api/login/gamma` redirects the browser to Gamma. A random `state` and PKCE verifier are kept in the `commit_gamma_login` cookie (`HttpOnly`, `SameSite=Lax`, path `/api/login/gamma`, 10 minutes).
+- Gamma redirects back to `GET /api/login/gamma/callback`. The server checks `state` against the cookie, exchanges the code at `/oauth2/token` (client secret sent with HTTP Basic), and reads `/oauth2/userinfo`.
+- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`, named from `name` (or `nickname`, or `cid`). Later logins do not change the stored name or role.
+- On success the server starts a session as for any login and redirects to `WEB_ORIGIN/`. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/?login=failed`.
+
+Settings:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `GAMMA_CLIENT_ID` | none | The client ID of our client in Gamma |
+| `GAMMA_CLIENT_SECRET` | none | Its secret. Never commit it |
+| `GAMMA_REDIRECT_URI` | `http://localhost:8080/api/login/gamma/callback` | Must exactly match a redirect URI registered for the client. In production `https://<domain>/api/login/gamma/callback` |
+| `GAMMA_URL` | `https://auth.chalmers.it` | Gamma's address |
+
+Without both `GAMMA_CLIENT_ID` and `GAMMA_CLIENT_SECRET` the Gamma routes do not exist. A client is created in Gamma by someone with access to its client administration. Each redirect URI (local, previews, production) must be registered on it.
 
 ### Dev login
 
@@ -390,6 +410,8 @@ There is one thing to keep in sync: the database schema with the entity classes 
 | Method | Path | Purpose | Who |
 | --- | --- | --- | --- |
 | POST | `/dev/login` | Log in as a dev user. Only with `DEV_LOGIN=true` | Anyone, no login |
+| GET | `/login/gamma` | Start a Gamma login: redirects to Gamma. Only with the Gamma settings | Anyone, no login |
+| GET | `/login/gamma/callback` | Where Gamma sends the browser back. Starts the session and redirects to the web app | Anyone, no login |
 | POST | `/logout` | End the session and remove the cookie | Anyone, no login |
 | GET | `/events` | List events, soonest first (later: filter and sort) | Anyone, no login |
 | POST | `/events` | Create an event | Organizer |

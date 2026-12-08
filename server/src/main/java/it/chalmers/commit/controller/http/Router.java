@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpHandler;
 import it.chalmers.commit.view.ErrorView;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -83,7 +84,14 @@ public class Router implements HttpHandler {
       }
       String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
       try {
-        return route.handler().handle(new Request(method, params.get(), headers(exchange), body));
+        Request request =
+            new Request(
+                method,
+                params.get(),
+                query(exchange.getRequestURI().getRawQuery()),
+                headers(exchange),
+                body);
+        return route.handler().handle(request);
       } catch (HttpException e) {
         return error(e.status(), e.getMessage());
       } catch (IllegalArgumentException | NullPointerException e) {
@@ -106,6 +114,25 @@ public class Router implements HttpHandler {
         .getRequestHeaders()
         .forEach((name, values) -> headers.put(name.toLowerCase(), values.get(0)));
     return headers;
+  }
+
+  /** The query parameters, decoded. If a name occurs more than once, the first value is used. */
+  private static Map<String, String> query(String rawQuery) {
+    Map<String, String> params = new HashMap<>();
+    if (rawQuery == null || rawQuery.isEmpty()) {
+      return params;
+    }
+    for (String pair : rawQuery.split("&")) {
+      int equals = pair.indexOf('=');
+      String name = equals < 0 ? pair : pair.substring(0, equals);
+      String value = equals < 0 ? "" : pair.substring(equals + 1);
+      params.putIfAbsent(decode(name), decode(value));
+    }
+    return params;
+  }
+
+  private static String decode(String part) {
+    return URLDecoder.decode(part, StandardCharsets.UTF_8);
   }
 
   private static Response error(int status, String message) {

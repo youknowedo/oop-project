@@ -28,6 +28,11 @@ public record Response(int status, Object body, List<Header> headers) {
     return new Response(204, null);
   }
 
+  /** Sends the browser on to another address, without a body. */
+  public static Response redirect(String location) {
+    return new Response(302, null).withHeader("Location", location);
+  }
+
   /** A copy of this response with one more header. */
   public Response withHeader(String name, String value) {
     List<Header> added = new ArrayList<>(headers);
