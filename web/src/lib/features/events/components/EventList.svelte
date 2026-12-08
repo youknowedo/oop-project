@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import EventCard from './EventCard.svelte';
 	import { canEditEvent, type StudentEvent } from '../types';
+
 	let {
 		events,
 		editable = false,
@@ -42,11 +43,36 @@
 			changes.disconnect();
 		};
 	}
+
+	type EventComparator = (a: StudentEvent, b: StudentEvent) => number;
+	const nameCollator = new Intl.Collator('sv-SE', { sensitivity: 'base' });
+	const compareByOrder = {
+		'start-asc': (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt),
+		'start-desc': (a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt),
+		'name-asc': (a, b) => nameCollator.compare(a.title, b.title),
+		'name-desc': (a, b) => nameCollator.compare(b.title, a.title),
+		'price-asc': (a, b) => a.price - b.price,
+		'price-desc': (a, b) => b.price - a.price
+	} satisfies Record<string, EventComparator>;
+
+	let sortOrder = $state<keyof typeof compareByOrder>('start-asc');
+	let sortedEvents = $derived(events.toSorted(compareByOrder[sortOrder]));
 </script>
 
 {#if events.length}
+	<label class="sort-order">
+		Sortera efter
+		<select bind:value={sortOrder}>
+			<option value="start-asc">Starttid, tidigast först</option>
+			<option value="start-desc">Starttid, senast först</option>
+			<option value="name-asc">Namn, A–Ö</option>
+			<option value="name-desc">Namn, Ö–A</option>
+			<option value="price-asc">Pris, lägst först</option>
+			<option value="price-desc">Pris, högst först</option>
+		</select>
+	</label>
 	<div class="event-grid" {@attach skipBannerHeight}>
-		{#each events as event (event.id)}
+		{#each sortedEvents as event (event.id)}
 			{#if editable}
 				<div class="editable-card">
 					<EventCard {event} />
@@ -118,6 +144,23 @@
 		color: var(--ui-muted);
 		font-size: 12px;
 		margin-top: 20px;
+	}
+	.sort-order {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 16px;
+		color: var(--ui-muted);
+		font-size: 13px;
+	}
+	.sort-order select {
+		min-height: 46px;
+		padding: 10px 12px;
+		border: 1px solid var(--ui-border);
+		border-radius: 5px;
+		background: var(--surface);
+		color: var(--ink);
 	}
 	.event-grid {
 		display: grid;
