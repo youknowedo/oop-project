@@ -3,6 +3,8 @@ package it.chalmers.commit;
 import it.chalmers.commit.controller.CurrentUser;
 import it.chalmers.commit.controller.DevLoginController;
 import it.chalmers.commit.controller.EventController;
+import it.chalmers.commit.controller.GammaClient;
+import it.chalmers.commit.controller.GammaLoginController;
 import it.chalmers.commit.controller.HealthController;
 import it.chalmers.commit.controller.LogoutController;
 import it.chalmers.commit.controller.SessionCookies;
@@ -38,6 +40,17 @@ public class Main {
     new LogoutController(cookies).register(router);
     new EventController(currentUser, events).register(router);
     new UserController(currentUser, users, events).register(router);
+
+    settings
+        .gamma()
+        .ifPresentOrElse(
+            gamma ->
+                new GammaLoginController(
+                        new GammaClient(gamma), users, cookies, settings.webOrigin())
+                    .register(router),
+            () ->
+                System.out.println(
+                    "Gamma login is off: set GAMMA_CLIENT_ID and GAMMA_CLIENT_SECRET to turn it on"));
 
     if (settings.devLogin()) {
       DevLoginController devLogin = new DevLoginController(users, cookies);

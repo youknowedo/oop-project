@@ -1,13 +1,20 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { dev } from '$app/env';
 import { resolve } from '$app/paths';
-import { ApiError } from '#lib/server/api.ts';
+import { ApiError, gammaLoginEnabled, gammaLoginUrl } from '#lib/server/api.ts';
 import { devLogin, logOut } from '#lib/server/session.ts';
-import type { Actions } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 // Only follow paths on this site, so a crafted link cannot send someone elsewhere after login.
 function returnPath(next: string | null) {
 	return next && /^\/(?![/\\])[\w\-./%]*$/.test(next) ? next : resolve('/');
 }
+
+export const load: PageServerLoad = async ({ url }) => ({
+	gammaUrl: (await gammaLoginEnabled()) ? gammaLoginUrl(dev) : null,
+	// The API sends the browser back here with ?gamma=failed if Gamma refused or the user cancelled.
+	gammaFailed: url.searchParams.get('gamma') === 'failed'
+});
 
 export const actions = {
 	login: async ({ cookies, request, url }) => {

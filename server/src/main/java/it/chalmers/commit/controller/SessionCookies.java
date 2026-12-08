@@ -63,8 +63,15 @@ public class SessionCookies {
     // Secure is left out only for local development over plain http, which some browsers would
     // otherwise refuse to store the cookie for. The server cannot see whether the proxy in front of
     // it was reached over https, but a deployed server is never addressed as localhost.
+    return isLocal(request) ? cookie : cookie + "; Secure";
+  }
+
+  /**
+   * Whether the server is reached on the developer's own computer, where cookies cannot be {@code
+   * Secure} because it is served over plain http.
+   */
+  static boolean isLocal(Request request) {
     String host = request.header("Host");
-    boolean local = host != null && LOCAL_HOST.matcher(host).matches();
-    return local ? cookie : cookie + "; Secure";
+    return host != null && LOCAL_HOST.matcher(host).matches();
   }
 }
