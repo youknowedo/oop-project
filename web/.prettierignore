@@ -1,0 +1,14 @@
+# Package manager files
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# Generated
+/.svelte-kit
+/build
+/static
+
+# Local
+/node_modules
+/.local-preview
+/.data

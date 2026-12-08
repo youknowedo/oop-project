@@ -5,7 +5,7 @@
 Monorepo with two separately built apps:
 
 ```
-server/   Spring Boot REST backend (Java 17, Maven)
+server/   REST backend (Java 17, Maven)
 web/      SvelteKit frontend (TypeScript, pnpm)
 ```
 
@@ -15,11 +15,20 @@ The web app talks to the server over HTTP. The server owns all domain logic and 
 
 ### Server (`server/`)
 
-- Spring Boot 4.1 (Java 17), package `it.chalmers.commit`
-- Spring Web MVC for the HTTP layer, Spring Security for auth, Bean Validation for input checks
-- Spring Data JPA with PostgreSQL (H2 for tests)
-- Actuator for health/metrics
-- Database connection is configured via `DB_URL`, `DB_USER`, `DB_PASSWORD` (defaults to a local `oop` database)
+- Java 17, package `it.chalmers.commit`, built with Maven into one runnable jar (`java -jar target/server.jar`)
+- No application framework. HTTP is the JDK's own `com.sun.net.httpserver.HttpServer`, with a small `Router` on top
+- Gson for JSON
+- Hibernate ORM (without Spring) with PostgreSQL, and Flyway for schema migrations in `src/main/resources/db/migration`. Hibernate only validates the schema, it never changes it
+- Settings come from environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` (default to a local `oop` database), `PORT` (default 8080), `WEB_ORIGIN` (the web app's origin for CORS, default `http://localhost:5173`) and `DEV_LOGIN` (`true` turns on the fake login, off by default)
+- All routes live under `/api`, and errors are JSON like `{"error": "message"}`
+
+#### Packages
+
+- `model`: the domain objects and all database access. A `Database` class owns the Hibernate `SessionFactory`, and collection-style classes (for example an `Events` class) use it, so nothing outside the model sees a Hibernate session. The model may use any library but must not depend on `view` or `controller`
+- `view`: the JSON representations of the model, so model objects are never sent directly
+- `controller`: the HTTP handlers. They parse the request, call the model and answer with a view. The generic HTTP machinery (`Server`, `Router`, `Request`, `Response`, `Json`) is in `controller/http`, and each resource gets its own controller next to it
+
+Dependencies run `controller -> view -> model`. These rules are checked by `ArchitectureTests`.
 
 ### Web (`web/`)
 
@@ -29,87 +38,371 @@ The web app talks to the server over HTTP. The server owns all domain logic and 
 - Import aliases: `#lib` -> `src/lib`, components in `#lib/components`, UI primitives in `#lib/components/ui`
 - Geist as the font
 
+## Web-server communication
+
+> Decided. The routing, the single domain and the web app's side are not implemented yet.
+
+Both apps are served on a single domain. The reverse proxy routes by path:
+
+- `/api/**` goes to the server.
+- Everything else goes to the SvelteKit web app.
+
+Consequences:
+
+- The server exposes its JSON REST API under `/api`. The web app is the only client.
+- The browser calls `/api` directly. It is the same origin, so no CORS setup is needed and the session cookie is sent automatically.
+- In local development the two apps are on different ports, so the server allows the `WEB_ORIGIN` origin with credentials, and the web app has to call it with `credentials: 'include'`.
+- `/api` is reserved for the server. SvelteKit must not define routes under it, because the proxy would intercept them.
+- The server is publicly reachable, but only under `/api`. Every endpoint there requires login unless noted in the [API table](#api).
+- SvelteKit `load` functions may also call the server, over the private network and forwarding the user's cookie.
+- The limit to `/api` is enforced by the routing in Dokploy: only `/api` is forwarded to the server, so nothing else on it is reachable from outside.
+
+## Authentication (Gamma)
+
+> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions and the dev login exist, the Gamma flow does not yet. Gamma's user fields and group data are still to be verified.
+
+Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization code flow.
+
+1. The user clicks "Log in" on the web app and is redirected to Gamma.
+2. Gamma redirects back with an authorization code.
+3. The code is exchanged for tokens and the user is identified (stable id, name, and membership info if Gamma provides it).
+4. The user is stored or updated on our side and gets a session.
+5. Later requests from the web app to the server carry that session.
+
+- Decided: the server acts as the OAuth client and owns the whole login flow, using the JDK's `java.net.http.HttpClient` and server-side sessions kept in a cookie. The web app forwards the session cookie to the server.
+- Roles (e.g. organizer vs. student) are decided on the server, never trusted from the web app.
+- Local development uses a fake login, so the app can run without access to Gamma (see below).
+
+### Sessions
+
+- A login is a row in `login_sessions`, so it survives a server restart. `LoginSessions` in `model` creates, looks up and ends them. It does not care how the user proved who they are, so Gamma and the dev login start sessions the same way, through `SessionCookies.logIn` in `controller`.
+- The browser holds a random token in the `commit_session` cookie. The database stores only its SHA-256 hash.
+- A session ends after 7 days, or on `POST /api/logout`. Using it does not extend it.
+- The cookie is `HttpOnly`, `SameSite=Lax`, `Path=/` and `Secure`. `Secure` is left out only when the request's host is `localhost`, `127.0.0.1` or `[::1]`, so login works over local http.
+- `Lax` keeps other sites from using the cookie in their requests, but not other subdomains of the same domain. TODO(team): add CSRF protection if the app shares a domain with apps we do not trust.
+
+### Dev login
+
+With `DEV_LOGIN=true` the server creates the users `organizer` and `student` and accepts `POST /api/dev/login` with `{"userId": "student"}`, which logs the caller in as that user without a password. Only those two users can be chosen.
+
+It is off by default: the endpoint does not exist, no dev users are created, and any sessions of the dev users are ended on start. Users already created stay in the database. Never turn it on for a deployment others can reach.
+
+## Local development and deployment
+
+Requirements: Java 17, Node 24 (see `web/.nvmrc`), pnpm, PostgreSQL.
+
+| Part | Command | Default address |
+| --- | --- | --- |
+| Database | PostgreSQL with a database named `oop` | `localhost:5432` |
+| Server | `cd server && ./mvnw package && DEV_LOGIN=true java -jar target/server.jar` | `localhost:8080` |
+| Web | `cd web && pnpm install && pnpm dev` | `localhost:5173` |
+
+- Server DB settings: `DB_URL`, `DB_USER`, `DB_PASSWORD`. The defaults match a local Postgres with user and password `postgres`.
+- `./mvnw test` runs the tests. They need no database for now.
+- Production web build: `cd web && pnpm build && pnpm start` (runs `node build`).
+- Production server build: `cd server && ./mvnw package`, then run the jar with the DB variables set.
+- Hosted on a Dokploy instance.
+- Pull requests with the `preview` label get a preview deployment, built from `preview/Dockerfile`. It runs its own empty PostgreSQL, the server and the web app in one container, with the same `/api` routing as production and `DEV_LOGIN=true`. Every deploy starts from an empty database and applies all migrations, so a PR's new migrations are tried without touching the shared database. Try it locally: `docker build -f preview/Dockerfile -t commit-preview . && docker run --rm -p 3000:3000 commit-preview`.
+- CI (GitHub Actions) runs on every PR. Server: `./mvnw verify` (compile, tests including the architecture rules, Spotless formatting). Web: Prettier check, `svelte-check` and build.
+
 ## Requirements
 
-- Event posting R
-- Event sign up R
-- Event CRUD R
-- Queueing system R
-- Saved information for end users R
-- Login with Gamma R
-- Notifications and reminders R
+User stories live in the GitHub issues. This is the short list they roll up to.
+
+### Required
+
+- Create, read, update and delete events (event CRUD)
+- Post events (publish them so users can see them)
+- Sign up for an event
+- Queueing system: when an event is full, sign-ups join a queue and are promoted when a spot frees up
+- Saved food preferences for end users (e.g. vegetarian), reused when signing up
+- Login with Gamma
+- Notifications and reminders
 
 ### Nice to have
 
 - Filter and sort events
-- Ticket verification N
-- Contacting organizer N
-- Social credit system N
-- Stop abuse (limit sign ups and posting)
+- Ticket verification
+- Contacting the organizer
+- Social credit system
+- Stop abuse (limit sign-ups and posting)
 
-## Classes
+## MVC and package structure
 
-```java
-class Master = {
-    db: DbClient;
-    events: Events[];
+> Proposed. The MVC mapping needs to be confirmed with the supervisor.
 
-    createEvent();
-    changeEvent();
-    deleteEvent();
+The course requires a model-heavy MVC architecture where the model is entirely independent of the view and the controllers. We follow the same split as the course's Maven template: a `model` package that knows nothing about the rest.
 
-    createRequest();
-    ...,
-}
-
-
-class User = {
-    id: string;
-    name: string;
-    role: Role;
-    allergies: string[];
-};
-
-class Event = {
-    id: string;
-    poster: User;
-    name: string;
-    description: string;
-    date: DateTime;
-    attendees: Request[];
-    queue: Request[];
-};
-
-class Request = {
-    user: User;
-    event: Event;
-    info: Info;
-}
-
-class NotificationSystem = {
-    observers: NotificationObserver[];
-
-    subscribe(observer: NotificationObserver);
-    update(message: string) {
-        for (NotificationObserver observer : observers) {
-            observer.update(message);
-        }
-    }
-}
-
-class NotificationObserver = {
-    update(message: string);
-}
-
-class EmailNotifier extends NotificationObserver = {
-    update(message: string);
-}
-
+| MVC part | Where it lives | Language |
+| --- | --- | --- |
+| Model | `server`, package `model` | Java |
+| Controller | `server`, package `controller` (HTTP handlers) | Java |
+| View | `web` (SvelteKit) renders the UI. `server`, package `view`, holds the JSON shapes the API returns | TypeScript / Svelte, Java |
 
 ```
+server/src/main/java/it/chalmers/commit/
+├── model/          Domain classes and rules, and all database access (Database, Hibernate entities).
+├── view/           JSON shapes of what the API returns.
+└── controller/     HTTP handlers. Translate HTTP to calls on the model.
+    └── http/       The HTTP machinery: Server, Router, Request, Response, Json.
+server/src/test/java/it/chalmers/commit/
+└── ArchitectureTests.java
+```
+
+Rules:
+
+- **The model may use any library, but never `view` or `controller`.** Hibernate annotations such as `@Entity` are fine in `model`.
+- **Dependencies point inwards.** `controller` depends on `view` and `model`, `view` depends on `model`. `model` depends on neither. `ArchitectureTests` enforces this.
+- **The model owns the rules.** Signing up, queueing, promotion, cancelling and status changes are methods on model classes, not logic in controllers or services.
+- **Controllers stay thin.** A controller loads model objects through a collection class in `model` (for example `Events`), calls one model method, and returns a `view`.
+- **All database access lives in `model`.** A `Database` class owns the Hibernate `SessionFactory`. Controllers and views never import Hibernate, JDBC or Flyway, which `ArchitectureTests` also checks.
+- **The model's entities are the database tables.** The model classes carry the Hibernate annotations directly, and there is no separate persistence layer or mapper.
+
+## Domain model
+
+> Draft. Names and fields will change as the code is written.
+
+Everything in this section lives in the `model` package.
+
+```mermaid
+classDiagram
+    direction LR
+    class User {
+        -String id
+        -String name
+        -Role role
+        -List~String~ foodPreferences
+    }
+    class Event {
+        -String id
+        -String name
+        -String description
+        -DateTime date
+        -int capacity
+        -DateTime signUpOpens
+        -EventStatus status
+        +publish()
+        +cancel()
+        +signUp(User, now) Registration
+        +cancelRegistration(Registration, now)
+        +markNoShow(Registration)
+        +attendees() List~Registration~
+        +queue() List~Registration~
+    }
+    class Registrations {
+        -AllocationStrategy strategy
+        +add(User) Registration
+        +remove(User) boolean
+        +admitNext() Registration
+        +positionOf(User) int
+        +attendees() List~Registration~
+        +queue() List~Registration~
+    }
+    class Registration {
+        -String id
+        -RegistrationStatus status
+        -DateTime createdAt
+        -DateTime cancelledAt
+    }
+
+    User "1" -- "*" Event : organizes
+    User "1" -- "*" Registration : makes
+    Event "1" *-- "1" Registrations : owns
+    Registrations "1" *-- "*" Registration : contains
+```
+
+Enums: `Role` (STUDENT, ORGANIZER), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
+
+- **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, now)`.
+- **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
+- **Registration** is one user's sign-up for one event. The attendee list and the queue are both registrations, told apart by `status`.
+- **Signing up:** `signUp` checks that the event is published and sign-up has opened, then creates a registration that is `ATTENDING` if there is a free spot and `QUEUED` otherwise.
+- **Queue promotion:** when an attending registration is cancelled, or the capacity is raised, the event asks `Registrations` to admit from the front of the queue until the spots are filled.
+- **Illegal changes are rejected by the model itself**, for example signing up twice or cancelling a registration that is already cancelled.
+- **Time is passed in.** Methods that depend on the current time take it as a parameter, so the model never reads the system clock and tests can choose the time.
+
+Interfaces the model defines and other packages implement:
+
+```mermaid
+classDiagram
+    class EventRepository {
+        <<interface>>
+        findById(id) Event
+        findAll() List~Event~
+        save(Event)
+        delete(Event)
+    }
+    class UserRepository {
+        <<interface>>
+        findById(id) User
+        save(User)
+    }
+    class NotificationObserver {
+        <<interface>>
+        update(message)
+    }
+```
+
+### State machines
+
+Both `Event.status` and `Registration.status` follow fixed transitions. Any other change is rejected by the model.
+
+**Registration**
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> QUEUED : event full
+    QUEUED --> CANCELLED : leaves queue
+    QUEUED --> ATTENDING : promoted
+    [*] --> ATTENDING : spot free
+    ATTENDING --> CANCELLED : cancels
+    ATTENDING --> NO_SHOW : did not show up
+    CANCELLED --> [*]
+    NO_SHOW --> [*]
+```
+
+When an attending registration is cancelled, the next one in the queue is promoted. `NO_SHOW` is set by the organizer after the event.
+
+**Event**
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> DRAFT
+    DRAFT --> PUBLISHED : post
+    PUBLISHED --> CANCELLED : cancel
+    PUBLISHED --> FINISHED : date passed
+    CANCELLED --> [*]
+    FINISHED --> [*]
+```
+
+Editing a published event does not change its status. Only a draft can be deleted. A published event is cancelled instead, and `DELETE /events/{id}` on a non-draft event is rejected.
+
+- Sign-up is only possible while the event is `PUBLISHED` and the current time is after `signUpOpens`. "Open" is not a status of its own, it is derived from the time.
+- Cancelling an event cancels all its registrations and notifies the users.
+- A draft is visible only to its organizer. A published event is visible to anyone, also without login, and stays visible once it is cancelled or finished. `Event.isVisibleTo` holds this rule.
+- TODO(team): should finished and cancelled events be archived at some point?
+
+### Allocation (Strategy)
+
+How spots are given out is behind an interface, so the rule can change without touching the rest. The organizer picks one per event, and the event's `Registrations` holds it as an `AllocationStrategy` object. First come, first served is the default.
+
+```mermaid
+classDiagram
+    class AllocationStrategy {
+        <<interface>>
+        order(queue) List~Registration~
+    }
+    class FirstComeFirstServed
+    class Weighted
+    class WeightCalculator {
+        weightOf(user) int
+    }
+    class RegistrationHistory {
+        <<interface>>
+        pastRegistrationsOf(user) List~Registration~
+    }
+    AllocationStrategy <|.. FirstComeFirstServed
+    AllocationStrategy <|.. Weighted
+    Weighted --> WeightCalculator
+    WeightCalculator --> RegistrationHistory
+```
+
+- **FirstComeFirstServed:** orders the `QUEUED` registrations by `createdAt`, earliest first.
+- **Weighted (optional):** a weighted queue. People still join in sign-up order, but each user's weight bumps them down the queue, so reliable users move ahead of unreliable ones who signed up earlier. The strategy returns the queue sorted this way, so a user's queue position and who is promoted next always agree.
+
+**Weight.** It works like a grid penalty in motorsport: a user's weight is a number of places they drop from where they would otherwise start, based on past behaviour. The `WeightCalculator` computes it from the user's past registrations across all events, which it gets through the model-defined `RegistrationHistory` interface (implemented in `model`, see [Persistence and schema](#persistence-and-schema)):
+
+```
+weight = min(maxWeight, noShowWeight * noShows + lateCancelWeight * lateCancels)
+```
+
+A registration's position in the queue is then:
+
+```
+score = arrivalIndex + weight(user)
+```
+
+The queue is sorted by `score` (lowest first). Ties go to the earliest `createdAt`.
+
+Example: Alice signed up 1st but has 1 no-show (weight 3), Bob signed up 3rd with a clean record. Alice's score is 1 + 3 = 4 and Bob's is 3 + 0 = 3, so Bob is promoted first.
+
+- A no-show is a registration with status `NO_SHOW`.
+- A late cancellation is a `CANCELLED` registration where `cancelledAt` is less than a cutoff before the event date.
+- Only recent history counts (e.g. the last 12 months), so users can recover.
+- `maxWeight` caps the penalty so nobody is pushed down forever.
+- Weight is never stored. It is calculated from the user's past registrations, so it cannot get out of sync. The score is recalculated whenever the queue changes.
+- TODO(team): choose the numbers (`noShowWeight`, `lateCancelWeight`, `maxWeight`, cutoff for "late", history window). Decide whether they are global settings or set per event.
+
+### Notifications (Observer)
+
+The model publishes a message when something happens (sign-up confirmed, promoted from the queue, event changed). Notifiers listen and deliver them. `NotificationSystem` and the `NotificationObserver` interface live in `model`. `EmailNotifier` lives in the `notification` package, so the model never knows how a message is sent.
+
+```mermaid
+classDiagram
+    class NotificationSystem {
+        subscribe(observer)
+        publish(message)
+    }
+    class NotificationObserver {
+        <<interface>>
+        update(message)
+    }
+    NotificationSystem o--> NotificationObserver
+    NotificationObserver <|.. EmailNotifier
+```
+
+- Reminders (e.g. "30 minutes before sign-up opens") are time-based. A scheduler outside the model checks what is due and calls the notification system, so the model stays testable without real time passing.
+- TODO(team): decide who gets a reminder, everyone or only users who opted in.
+
+## Persistence and schema
+
+> Proposed. So far only users and login sessions are stored in the database.
+
+There is one thing to keep in sync: the database schema with the entity classes in `model`.
+
+### Database schema and JPA entities
+
+- **Flyway migrations are the source of truth for the schema.** SQL files in `server/src/main/resources/db/migration/`, one per schema change.
+- **Naming: `NNN__description.sql`**, for example `001__create_tables.sql` and `002__add_event_location.sql`. Numbers are zero-padded and count up. Never edit a migration that has been merged, add a new one instead.
+- **Drafting a migration:** change the entity, start the local database, then run `cd server && ./new-migration add_event_location`. It applies the existing migrations to the local database, asks Hibernate what SQL is missing to match the entities, and saves that as the next numbered file. Read the file before committing it: Hibernate treats a renamed column as a drop plus an add. Run it against your own local database, not the shared one.
+- **Hibernate only validates.** Set `hibernate.hbm2ddl.auto=validate`. The server then refuses to start if an entity and the schema disagree, instead of drifting silently.
+- **`update` is not safe.** It never drops or renames columns, so each teammate's local database and the Dokploy database slowly diverge from the entities. It is only acceptable during the first days, before the entities settle.
+- **Entity change and migration go in the same PR.** A change to a JPA entity without a migration is incomplete.
+
+### Model classes and entities
+
+- **The model classes are the entities.** `Event`, `User` and the rest carry the Hibernate annotations directly. Entities need a `protected` no-argument constructor and non-final fields, but still have no public setters.
+- **Aggregate = `Event` with its `Registration`s.** The aggregate is loaded and saved as a whole, so `Event` can enforce its rules over all its registrations.
+- **Collection-style classes in `model`** (for example `Events`) load and save through `Database.inTransaction`. Nothing outside `model` sees a Hibernate session.
+- **Cross-event history lives in `model` too.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) queries it.
+- **Rejected: a separate persistence layer with hand-written entities and mappers.** It keeps the model free of annotations, but doubles the classes. We chose less code over a model with no framework imports.
 
 ## API
 
-```
-/event/[id]
-```
+> Draft. Paths, methods and rules are a starting point for the team to agree on. All endpoints are under `/api` and require login unless noted.
+
+| Method | Path | Purpose | Who |
+| --- | --- | --- | --- |
+| POST | `/dev/login` | Log in as a dev user. Only with `DEV_LOGIN=true` | Anyone, no login |
+| POST | `/logout` | End the session and remove the cookie | Anyone, no login |
+| GET | `/events` | List events, soonest first (later: filter and sort) | Anyone, no login |
+| POST | `/events` | Create an event | Organizer |
+| GET | `/events/{id}` | Event details | Anyone, no login |
+| PUT | `/events/{id}` | Update an event | Event's organizer |
+| POST | `/events/{id}/publish` | Publish a draft | Event's organizer |
+| DELETE | `/events/{id}` | Delete a draft event (others are cancelled) | Event's organizer |
+| POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full | Any user |
+| DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
+| GET | `/events/{id}/signups` | See attendees and queue | Event's organizer |
+| GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user |
+| PUT | `/me` | Update saved information | Any user |
+| GET | `/me/events` | The organizer's own events, including drafts | Organizer |
+| GET | `/me/signups` | The user's sign-ups and queue positions | Any user |
+
+Drafts are private to their organizer. For everyone else a draft is left out of `/events`, and every `/events/{id}` route answers 404 for it, the same as for an ID that does not exist. The organizer's own drafts are included in `/events`.
+
+The routes that work without login treat an unknown or expired session as no login, instead of answering 401, so an old cookie never stops anyone from browsing.
+
+Notifications and reminders are sent by the server and have no endpoints for now. TODO(team): add endpoints if users get to choose notification settings.

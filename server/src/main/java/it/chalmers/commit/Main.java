@@ -1,0 +1,60 @@
+package it.chalmers.commit;
+
+import it.chalmers.commit.controller.CurrentUser;
+import it.chalmers.commit.controller.DevLoginController;
+import it.chalmers.commit.controller.EventController;
+import it.chalmers.commit.controller.HealthController;
+import it.chalmers.commit.controller.LogoutController;
+import it.chalmers.commit.controller.SessionCookies;
+import it.chalmers.commit.controller.UserController;
+import it.chalmers.commit.controller.http.Router;
+import it.chalmers.commit.controller.http.Server;
+import it.chalmers.commit.model.Database;
+import it.chalmers.commit.model.Events;
+import it.chalmers.commit.model.LoginSessions;
+import it.chalmers.commit.model.Users;
+import java.io.IOException;
+
+/** Starts the server. Settings come from environment variables, see {@link Settings}. */
+public class Main {
+
+  public static void main(String[] args) throws IOException {
+    Settings settings = Settings.fromEnvironment();
+
+    Database database = new Database(settings.dbUrl(), settings.dbUser(), settings.dbPassword());
+
+    Router router = new Router(settings.webOrigin());
+    new HealthController().register(router);
+
+    Users users = new Users(database);
+    LoginSessions loginSessions = new LoginSessions(database);
+    // TEMPORARY: events live in memory until they are stored in the database.
+    Events events = new Events();
+    SessionCookies cookies = new SessionCookies(loginSessions);
+    CurrentUser currentUser = new CurrentUser(cookies);
+    new LogoutController(cookies).register(router);
+    new EventController(currentUser, users, events).register(router);
+    new UserController(currentUser, users, events).register(router);
+
+    if (settings.devLogin()) {
+      DevLoginController devLogin = new DevLoginController(users, cookies);
+      devLogin.addDevUsers();
+      devLogin.register(router);
+      System.out.println("DEV_LOGIN is on: anyone can log in as a dev user without a password");
+    } else {
+      // Logins from an earlier run with the dev login on must not keep working.
+      loginSessions.endAllFor(DevLoginController.USER_IDS);
+    }
+
+    Server server = new Server(settings.port(), router);
+    Runtime.getRuntime()
+        .addShutdownHook(
+            new Thread(
+                () -> {
+                  server.stop();
+                  database.close();
+                }));
+    server.start();
+    System.out.println("Listening on http://localhost:" + settings.port());
+  }
+}
