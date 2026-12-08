@@ -10,7 +10,7 @@ En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `w
 - Eventsidor med datum, tid, plats, pris och anmälningsstatus.
 - Testinloggning som student eller arrangör (kräver `DEV_LOGIN=true` på servern). Gamma-inloggning finns inte ännu.
 - Anmälan, kö när eventet är fullt, avanmälan och sparade matpreferenser.
-- Arrangören kan publicera och redigera sina event.
+- Arrangören kan publicera och redigera sina event, ta bort utkast och ställa in publicerade event innan de börjar.
 - Svenska texter och IT-sektionens turkosa färg `#09CDDA`, enligt [stadgan §14.2](https://docs.chalmers.it/stadga.pdf).
 
 Användare, inloggningar, event och anmälningar sparas i PostgreSQL och finns kvar när servern startas om.
@@ -229,7 +229,7 @@ SvelteKit 3 använder `#lib`-importer och konfiguration i `vite.config.ts`. Ange
 2. Logga in som arrangör och publicera ett event med en plats.
 3. Anmäl dig, logga ut och logga in som student. Anmälan ska hamna i kön.
 4. Logga in som arrangör, avanmäl dig och kontrollera att studenten får platsen.
-5. Redigera eventet och prova en okänd eventadress.
+5. Redigera eventet och prova en okänd eventadress. Ställ in eventet och kontrollera att det visas som inställt.
 6. Kontrollera sidorna med smalt fönster och tangentbord.
 
 Formulärpostning fungerar även utan JavaScript. Sökning och kategorifilter kräver JavaScript.
