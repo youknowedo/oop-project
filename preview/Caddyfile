@@ -1,0 +1,17 @@
+# Same routing as production: /api goes to the server, everything else to the web app.
+{
+	admin off
+	servers {
+		# Keep the X-Forwarded-* headers Dokploy's proxy sets, so the web app sees https.
+		trusted_proxies static private_ranges
+	}
+}
+
+:3000 {
+	handle /api* {
+		reverse_proxy localhost:8080
+	}
+	handle {
+		reverse_proxy localhost:3001
+	}
+}
