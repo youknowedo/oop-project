@@ -11,16 +11,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import java.time.LocalDateTime;
 
 /** One user's place in a {@link Registrations} list, either waiting or admitted. */
 @Entity
-@Table(
-    name = "registrations",
-    uniqueConstraints =
-        @UniqueConstraint(
-            name = "registrations_event_id_user_id_key",
-            columnNames = {"event_id", "user_id"}))
+@ Table(name = "registrations")
+
 public class Registration {
 
   // Given out by the database, counting up, so it also tells the order of arrival.
@@ -39,11 +35,19 @@ public class Registration {
   @Column(nullable = false)
   private RegistrationStatus status = RegistrationStatus.QUEUED;
 
+  @Column(name = "cancelled_at")
+  private LocalDateTime cancelledAt;
+
+  @Column(name = "created_at", nullable = false)
+  private LocalDateTime createdAt;
+
+
   /** For Hibernate, which fills in the fields itself. */
   protected Registration() {}
 
   Registration(User user) {
     this.user = user;
+    this.createdAt = LocalDateTime.now();
   }
 
   public User getUser() {
@@ -58,4 +62,25 @@ public class Registration {
   void admit() {
     status = RegistrationStatus.ATTENDING;
   }
+
+  void cancel(LocalDateTime now) {
+    this.status = RegistrationStatus.CANCELLED;
+    this.cancelledAt = now;
+  }
+
+  public LocalDateTime getCancelledAt() {
+    return cancelledAt;
+  }
+
+  void markNoShow() {
+    this.status = RegistrationStatus.NO_SHOW;
+  }
+
+  public LocalDateTime getCreatedAt() {
+    return createdAt;
+  }
+
+  boolean isActive() {
+    return status == RegistrationStatus.QUEUED || status == RegistrationStatus.ATTENDING;
+}
 }

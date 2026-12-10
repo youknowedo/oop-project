@@ -72,6 +72,9 @@ public class Event {
   @OrderBy("id")
   private List<Registration> registrations = new ArrayList<>();
 
+  // The chosen queue rule is application configuration, not event data stored in the database.
+  private transient AllocationStrategy allocationStrategy = new FirstComeFirstServed();
+
   /** For Hibernate, which fills in the fields itself. */
   protected Event() {}
 
@@ -177,17 +180,27 @@ public class Event {
     return registration;
   }
 
-  // Remove the guest's registration and give any freed spot to the next in the queue.
+  // Cancel the guest's registration without deleting its history.
   public void cancelSignup(User guest) {
     if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
       throw new IllegalStateException("Signups can only be cancelled before the event starts");
     }
 
     requireUserId(guest);
-    if (!registrations().remove(guest)) {
+    if (!registrations().remove(guest, LocalDateTime.now())) {
       throw new IllegalArgumentException("User is not registered or queued");
     }
     fillAvailableSpots();
+  }
+
+  /** Marks an attendee as a no-show after the event has finished. */
+  public void markNoShow(String userId) {
+    if (getStatus() != EventStatus.FINISHED) {
+      throw new IllegalStateException("No-shows can only be marked after the event has finished");
+    }
+    if (!registrations().markNoShow(userId)) {
+      throw new IllegalArgumentException("User is not an attendee at this event");
+    }
   }
 
   // Admit queued guests until all spots are filled or the queue is empty.
@@ -199,7 +212,11 @@ public class Event {
 
   // Made on each use, so it works on the list Hibernate has filled in.
   private Registrations registrations() {
-    return new Registrations(registrations, new FirstComeFirstServed());
+    return new Registrations(registrations, allocationStrategy);
+  }
+
+  void useAllocationStrategy(AllocationStrategy strategy) {
+    this.allocationStrategy = Objects.requireNonNull(strategy, "Allocation strategy is required");
   }
 
   private static void requireUserId(User user) {
@@ -259,6 +276,11 @@ public class Event {
   // Immutable snapshots keep callers from bypassing signup rules.
   public List<Registration> getAttendees() {
     return registrations().attendees();
+  }
+
+  /** All registrations, including cancelled and no-show records, for history queries. */
+  public List<Registration> getRegistrations() {
+    return List.copyOf(registrations);
   }
 
   // The queue in the order guests will be admitted.

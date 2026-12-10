@@ -170,6 +170,21 @@ public class EventController {
           return Response.ok(EventView.of(event));
         });
 
+    router.post(
+        "/api/events/{id}/signups/{userId}/no-show",
+        request -> {
+          User user = currentUser.of(request);
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireOrganizerOf(stored, user);
+                    stored.markNoShow(request.pathParam("userId"));
+                  });
+          return Response.ok(EventView.of(event));
+        });
+
     router.get(
         "/api/events/{id}/signups",
         request -> {
