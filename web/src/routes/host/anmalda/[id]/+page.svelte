@@ -38,7 +38,9 @@
 		<p class="count">{attendees.length} av {event.capacity} platser</p>
 		{#if attendees.length}
 			<ul>
-				{#each attendees as person (person.userId)}<li>{person.userName}</li>{/each}
+				{#each attendees as person (person.userId)}<li>
+						{person.userName} ({person.userNick})
+					</li>{/each}
 			</ul>
 		{:else}
 			<p class="empty">Inga deltagare.</p>
@@ -52,7 +54,7 @@
 			<!-- Spots only open up before the event starts. -->
 			{#if canEditEvent(event)}<p class="hint">Den som står först får nästa lediga plats.</p>{/if}
 			<ol>
-				{#each queue as person (person.userId)}<li>{person.userName}</li>{/each}
+				{#each queue as person (person.userId)}<li>{person.userName} ({person.userNick})</li>{/each}
 			</ol>
 		{:else}
 			<p class="empty">Ingen står i kö.</p>

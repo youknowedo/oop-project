@@ -37,9 +37,13 @@
 		<div class="field">
 			<p class="label">Namn</p>
 			<p>{data.profile.name}</p>
+		</div>
+		<div class="field">
+			<p class="label">Nick</p>
+			<p>{data.profile.nick}</p>
 			<p class="field-help">
-				Hämtas från Gamma vid varje inloggning. Visas för arrangörer när du anmäler dig till ett
-				event.
+				Namn och nick hämtas från Gamma vid varje inloggning. De visas för arrangörer när du anmäler
+				dig till ett event.
 			</p>
 		</div>
 		<div class="field">

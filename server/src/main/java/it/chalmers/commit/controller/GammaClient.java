@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -29,7 +30,7 @@ public class GammaClient {
   public record Config(String baseUrl, String clientId, String clientSecret, String redirectUri) {}
 
   /** Who logged in. {@code id} is Gamma's stable user ID ({@code sub}), not the Chalmers ID. */
-  public record GammaUser(String id, String name) {}
+  public record GammaUser(String id, String name, String nick) {}
 
   private static final String SCOPES = "openid profile";
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
@@ -83,12 +84,27 @@ public class GammaClient {
             .GET()
             .build();
     JsonObject info = send(userInfoRequest);
-    return new GammaUser(string(info, "sub"), displayName(info));
+    return new GammaUser(string(info, "sub"), fullName(info), nick(info));
   }
 
-  /** Gamma's full name, or the nickname, or the Chalmers ID as a last resort. */
-  private static String displayName(JsonObject info) {
-    for (String claim : new String[] {"name", "nickname", "cid"}) {
+  /**
+   * The first and last name. Gamma's {@code name} claim also holds the nickname ({@code First
+   * 'nick' Last}), so it is only used if both parts are missing.
+   */
+  private static String fullName(JsonObject info) {
+    String given = Objects.requireNonNullElse(optionalString(info, "given_name"), "");
+    String family = Objects.requireNonNullElse(optionalString(info, "family_name"), "");
+    String full = (given + " " + family).strip();
+    return full.isEmpty() ? firstClaim(info, "name", "nickname", "cid") : full;
+  }
+
+  private static String nick(JsonObject info) {
+    return firstClaim(info, "nickname", "cid", "name");
+  }
+
+  /** The first of the claims that has a value. */
+  private static String firstClaim(JsonObject info, String... claims) {
+    for (String claim : claims) {
       String value = optionalString(info, claim);
       if (value != null && !value.isBlank()) {
         return value;

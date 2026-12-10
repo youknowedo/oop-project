@@ -25,7 +25,7 @@ import java.util.List;
  *       login this browser started.
  *   <li>Gamma sends the browser back to {@code GET /api/login/gamma/callback} with a code, which
  *       the server exchanges for the user's identity. The user is stored if new, gets their name
- *       from Gamma, is logged in, and is sent on to the web app.
+ *       and nick from Gamma, is logged in, and is sent on to the web app.
  * </ol>
  *
  * <p>New users are students. Who is an organizer is decided on our side, not taken from Gamma.
@@ -95,11 +95,17 @@ public class GammaLoginController {
       return failed(request);
     }
 
-    // The name always follows Gamma, so every login stores it again.
-    users.addIfMissing(new User(gammaUser.id(), gammaUser.name(), UserRole.STUDENT, List.of()));
+    // The name and nick always follow Gamma, so every login stores them again.
+    users.addIfMissing(
+        new User(gammaUser.id(), gammaUser.name(), gammaUser.nick(), UserRole.STUDENT, List.of()));
     User user =
         users
-            .update(gammaUser.id(), stored -> stored.updateName(gammaUser.name()))
+            .update(
+                gammaUser.id(),
+                stored -> {
+                  stored.updateName(gammaUser.name());
+                  stored.updateNick(gammaUser.nick());
+                })
             .orElseThrow(() -> new IllegalStateException("The Gamma user was not stored"));
     Response response =
         Response.redirect(webOrigin + "/")

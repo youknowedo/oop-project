@@ -4,12 +4,14 @@ import it.chalmers.commit.model.User;
 import java.util.List;
 
 /** The JSON shape of a user. */
-public record UserView(String id, String name, String role, List<String> foodPreferences) {
+public record UserView(
+    String id, String name, String nick, String role, List<String> foodPreferences) {
 
   public static UserView of(User user) {
     return new UserView(
         user.getId(),
         user.getName(),
+        user.getNick(),
         user.getRole().name(),
         List.copyOf(user.getFoodPreferences()));
   }
