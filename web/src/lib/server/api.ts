@@ -62,6 +62,17 @@ export async function gammaLoginEnabled(): Promise<boolean> {
 	}
 }
 
+// The API only has POST /api/dev/login when it runs with DEV_LOGIN=true. A GET answers 405 when the
+// route exists and 404 when it does not, without logging anyone in.
+export async function devLoginEnabled(): Promise<boolean> {
+	try {
+		const response = await fetch(`${apiUrl}/api/dev/login`);
+		return response.status === 405;
+	} catch {
+		return false;
+	}
+}
+
 // The browser goes to the API itself to log in with Gamma, since the API sets the session cookie.
 // Deployed, /api is on the same domain. In development the API runs on its own port, and cookies
 // are shared between ports, so the session still reaches the web app.

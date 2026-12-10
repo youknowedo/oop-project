@@ -39,6 +39,12 @@ export interface Registration {
 	queuePosition?: number;
 }
 
+// An event the current user is attending or queued for.
+export interface MySignUp {
+	event: StudentEvent;
+	registration: Registration;
+}
+
 // One person on an organizer's sign-up list.
 export interface Participant {
 	userId: string;

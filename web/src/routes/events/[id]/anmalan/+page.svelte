@@ -24,7 +24,7 @@
 </script>
 
 <svelte:head
-	><title>Anmälan till {event.title} — IT event</title><meta
+	><title>Anmälan till {event.title} — commit</title><meta
 		name="description"
 		content={`Anmäl dig till ${event.title}.`}
 	/></svelte:head

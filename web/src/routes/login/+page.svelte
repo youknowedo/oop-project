@@ -7,7 +7,7 @@
 	let action = $derived(next ? `?/login&next=${encodeURIComponent(next)}` : '?/login');
 </script>
 
-<svelte:head><title>Logga in — IT event</title></svelte:head>
+<svelte:head><title>Logga in — commit</title></svelte:head>
 
 <div class="page-container container">
 	<section class="panel">
@@ -20,16 +20,18 @@
 		{:else}
 			<p>Inloggning med Gamma är inte påslagen på servern.</p>
 		{/if}
-		<p class="eyebrow">Testinloggning</p>
-		{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}
-		<form method="POST" {action}>
-			<button class="button button-secondary" name="userId" value="student"
-				>Logga in som student</button
-			>
-			<button class="button button-secondary" name="userId" value="organizer"
-				>Logga in som arrangör</button
-			>
-		</form>
+		{#if data.devLogin}
+			<p class="eyebrow">Testinloggning</p>
+			{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}
+			<form method="POST" {action}>
+				<button class="button button-secondary" name="userId" value="student"
+					>Logga in som student</button
+				>
+				<button class="button button-secondary" name="userId" value="organizer"
+					>Logga in som arrangör</button
+				>
+			</form>
+		{/if}
 	</section>
 </div>
 

@@ -7,7 +7,7 @@
 </script>
 
 <svelte:head>
-	<title>IT event — Lite mer studentliv</title>
+	<title>commit — Lite mer studentliv</title>
 	<meta
 		name="description"
 		content="Hitta sittningar, häng och andra event för IT på Chalmers. Upptäck event och anmäl dig."

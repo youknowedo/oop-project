@@ -10,7 +10,7 @@
 </script>
 
 <svelte:head
-	><title>{event.title} — IT event</title><meta
+	><title>{event.title} — commit</title><meta
 		name="description"
 		content={event.summary}
 	/></svelte:head

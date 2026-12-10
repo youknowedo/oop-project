@@ -7,7 +7,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Arrangörsvy — IT event</title></svelte:head>
+<svelte:head><title>Arrangörsvy — commit</title></svelte:head>
 
 <section class="page-container container" aria-labelledby="events-heading">
 	<header>

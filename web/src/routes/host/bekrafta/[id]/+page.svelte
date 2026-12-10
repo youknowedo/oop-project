@@ -9,7 +9,7 @@
 	let heading = $derived(draft ? 'Ta bort utkastet?' : 'Ställa in eventet?');
 </script>
 
-<svelte:head><title>{heading} — IT event</title></svelte:head>
+<svelte:head><title>{heading} — commit</title></svelte:head>
 
 <div class="page-container container">
 	<a class="text-link back-link" href={resolve('/host')}

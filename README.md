@@ -1,4 +1,4 @@
-# IT event
+# commit
 
 En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `web/` (SvelteKit) och Java-servern i `server/`.
 

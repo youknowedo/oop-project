@@ -12,7 +12,7 @@
 	let finished = $derived(event.status === 'FINISHED');
 </script>
 
-<svelte:head><title>Anmälda till {event.title} — IT event</title></svelte:head>
+<svelte:head><title>Anmälda till {event.title} — commit</title></svelte:head>
 
 <div class="page-container container">
 	<a class="text-link back-link" href={`${resolve('/host')}#event-${event.id}`}
