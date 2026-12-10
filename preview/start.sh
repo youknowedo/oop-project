@@ -18,7 +18,7 @@ PORT=8080 WEB_ORIGIN="$origin" DEV_LOGIN="${DEV_LOGIN:-true}" \
   DB_URL=jdbc:postgresql://localhost:5432/oop DB_USER=postgres DB_PASSWORD=postgres \
   java ${JAVA_OPTS:-} -jar /app/server.jar &
 
-PORT=3001 HOST=127.0.0.1 ORIGIN="$origin" API_URL=http://localhost:8080 \
+PORT=3001 HOST=127.0.0.1 ORIGIN="$origin" API_URL=http://localhost:8080 BODY_SIZE_LIMIT=3M \
   node /app/web/build &
 
 caddy run --config /app/Caddyfile --adapter caddyfile &

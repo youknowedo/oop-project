@@ -1,4 +1,5 @@
 import { error, type Cookies } from '@sveltejs/kit';
+import { dev } from '$app/env';
 import {
 	canEditEvent,
 	type EventCategory,
@@ -9,7 +10,7 @@ import {
 	type StudentEvent
 } from '#lib/features/events/types.ts';
 import { stockholmTime } from '#lib/features/events/time.ts';
-import { api, ApiError } from './api.ts';
+import { api, ApiError, bannerUrl } from './api.ts';
 import { requireOrganizer } from './session.ts';
 
 const categories = {
@@ -42,6 +43,7 @@ interface ApiEvent extends Omit<EventBody, 'signupDeadline'> {
 	signupDeadline: string;
 	availableSpots: number;
 	signupOpen: boolean;
+	bannerId?: string;
 }
 
 export function categoryCode(label: EventCategory) {
@@ -73,7 +75,8 @@ function toEvent(event: ApiEvent): StudentEvent {
 		spotsLeft: event.availableSpots,
 		registrationDeadline: instant(event.signupDeadline),
 		dressCode: event.dressCode,
-		includesFood: event.includesFood
+		includesFood: event.includesFood,
+		bannerUrl: event.bannerId ? bannerUrl(dev, event.id, event.bannerId) : undefined
 	};
 }
 
@@ -122,11 +125,25 @@ export async function requireOwnChangeableEvent(
 	return event;
 }
 
-// The API creates a draft, which is published in a second step. A draft that cannot be published
-// is removed again, so a retry does not leave copies behind.
-export async function publishEvent(cookies: Cookies, body: EventBody): Promise<StudentEvent> {
+// A new file replaces the banner, null removes it and undefined leaves it as it is.
+export async function saveBanner(cookies: Cookies, id: string, banner: File | null | undefined) {
+	if (banner === undefined) return;
+	await api(cookies, `${eventPath(id)}/banner`, {
+		method: banner ? 'PUT' : 'DELETE',
+		body: banner ?? undefined
+	});
+}
+
+// The API creates a draft, which gets its banner and is then published. A draft that cannot be
+// finished is removed again, so a retry does not leave copies behind.
+export async function publishEvent(
+	cookies: Cookies,
+	body: EventBody,
+	banner?: File | null
+): Promise<StudentEvent> {
 	const { id } = await api<ApiEvent>(cookies, '/events', { method: 'POST', body });
 	try {
+		await saveBanner(cookies, id, banner);
 		return toEvent(await api<ApiEvent>(cookies, `${eventPath(id)}/publish`, { method: 'POST' }));
 	} catch (error) {
 		await deleteOrCancelEvent(cookies, id).catch(() => {});

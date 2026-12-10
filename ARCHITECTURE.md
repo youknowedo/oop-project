@@ -120,7 +120,7 @@ Requirements: Java 17, Node 24 (see `web/.nvmrc`), pnpm, PostgreSQL.
 
 - Server DB settings: `DB_URL`, `DB_USER`, `DB_PASSWORD`. The defaults match a local Postgres with user and password `postgres`.
 - `./mvnw test` runs the tests. They need no database for now.
-- Production web build: `cd web && pnpm build && pnpm start` (runs `node build`).
+- Production web build: `cd web && pnpm build && pnpm start` (runs `node build`, allowing uploads up to 3 MB).
 - Production server build: `cd server && ./mvnw package`, then run the jar with the DB variables set.
 - Hosted on a Dokploy instance.
 - Pull requests with the `preview` label get a preview deployment, built from `preview/Dockerfile`. It runs its own empty PostgreSQL, the server and the web app in one container, with the same `/api` routing as production and `DEV_LOGIN=true`. Every deploy starts from an empty database and applies all migrations, so a PR's new migrations are tried without touching the shared database. Try it locally: `docker build -f preview/Dockerfile -t commit-preview . && docker run --rm -p 3000:3000 commit-preview`.
@@ -404,6 +404,16 @@ There is one thing to keep in sync: the database schema with the entity classes 
 - **Cross-event history lives in `model` too.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) queries it.
 - **Rejected: a separate persistence layer with hand-written entities and mappers.** It keeps the model free of annotations, but doubles the classes. We chose less code over a model with no framework imports.
 
+### Banners
+
+An event can have one banner image, stored in the database (`EventBanner`, table `event_banners`), so production and previews need no file volume and a database backup includes the images.
+
+- The image has its own table and `Event` only holds its ID, so listing events reads no image data. A new upload gets a new ID, which the web app puts in the image URL to get past browser caches.
+- JPEG, PNG and WebP up to 2 MB are accepted. The type is read from the file's first bytes. SVG is not accepted, since it can contain scripts.
+- Banners can be changed while the event can be edited, and follow its visibility: a draft's banner answers 404 to everyone but its organizer.
+- The browser loads the image from `/api` itself, so production needs the `/api` routing.
+- The web app's request limit (`BODY_SIZE_LIMIT`) must stay above the banner limit. `pnpm start` and the preview set it to 3M.
+
 ## API
 
 > Draft. Paths, methods and rules are a starting point for the team to agree on. All endpoints are under `/api` and require login unless noted.
@@ -420,6 +430,9 @@ There is one thing to keep in sync: the database schema with the entity classes 
 | PUT | `/events/{id}` | Update an event | Event's organizer |
 | POST | `/events/{id}/publish` | Publish a draft | Event's organizer |
 | DELETE | `/events/{id}` | Delete a draft event (others are cancelled) | Event's organizer |
+| GET | `/events/{id}/banner` | The event's banner image | Anyone, no login |
+| PUT | `/events/{id}/banner` | Add or replace the banner. The body is the image file | Event's organizer |
+| DELETE | `/events/{id}/banner` | Remove the banner | Event's organizer |
 | POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
 | GET | `/events/{id}/signups` | See attendees and queue | Event's organizer |

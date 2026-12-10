@@ -59,6 +59,10 @@ public class Event {
   @Column(nullable = false)
   private EventStatus status = EventStatus.DRAFT;
 
+  // Only the ID, so the image itself is read only when someone asks for it. Null without a banner.
+  @Column(name = "banner_id")
+  private String bannerId;
+
   // The list behind Registrations, in order of arrival: IDs count up as people sign up. It is
   // loaded with the event, so it can still be read after the transaction has ended. It uses a query
   // of its own, which Events.update relies on to read the list after locking the event.
@@ -140,6 +144,12 @@ public class Event {
     this.capacity = capacity;
     this.signupDeadline = deadline;
     fillAvailableSpots();
+  }
+
+  // Events stores and removes the image the ID belongs to. Null removes the banner.
+  void changeBanner(String bannerId) {
+    getStatus().requireEditable(LocalDateTime.now(), date);
+    this.bannerId = bannerId;
   }
 
   public void publishEvent() {
@@ -245,6 +255,10 @@ public class Event {
 
   public LocalDateTime getSignupDeadline() {
     return signupDeadline;
+  }
+
+  public String getBannerId() {
+    return bannerId;
   }
 
   public int getCapacity() {

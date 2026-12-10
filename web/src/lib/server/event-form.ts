@@ -1,5 +1,10 @@
 import { fail } from '@sveltejs/kit';
-import { eventCategories, type StudentEvent } from '#lib/features/events/types.ts';
+import {
+	bannerTypes,
+	eventCategories,
+	maxBannerBytes,
+	type StudentEvent
+} from '#lib/features/events/types.ts';
 import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
 import { categoryCode, type EventBody } from './events.ts';
 
@@ -15,7 +20,8 @@ export function eventFormValues(event: StudentEvent) {
 		endsAt: localDateTime(event.endsAt),
 		capacity: String(event.capacity),
 		price: String(event.price),
-		includesFood: event.includesFood
+		includesFood: event.includesFood,
+		bannerUrl: event.bannerUrl
 	};
 }
 
@@ -39,7 +45,8 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		endsAt: field('endsAt'),
 		capacity: field('capacity'),
 		price: field('price'),
-		includesFood: data.get('includesFood') === 'on'
+		includesFood: data.get('includesFood') === 'on',
+		bannerUrl: original?.bannerUrl
 	};
 	const invalid = (message: string) => fail(400, { message, values });
 	const category = eventCategories.find((item) => item === values.category);
@@ -54,6 +61,12 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			'Skriv en kort sammanfattning på högst 240 tecken. Beskrivningen får vara högst 4 000 tecken.'
 		);
 	}
+	// A file input that was left empty still sends an empty file.
+	const upload = data.get('banner');
+	const file = upload instanceof File && upload.size > 0 ? upload : undefined;
+	if (file && (!bannerTypes.includes(file.type) || file.size > maxBannerBytes))
+		return invalid('Bannern måste vara en JPEG-, PNG- eller WebP-bild på högst 2 MB.');
+	const banner = file ?? (data.get('removeBanner') === 'on' ? null : undefined);
 	const startsAt = stockholmTime(values.startsAt);
 	const endsAt = stockholmTime(values.endsAt);
 	if (!startsAt || !endsAt || startsAt >= endsAt) {
@@ -95,6 +108,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			dressCode: original?.dressCode ?? 'Valfri',
 			includesFood: values.includesFood
 		} satisfies EventBody,
+		banner,
 		values
 	};
 }

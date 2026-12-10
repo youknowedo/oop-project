@@ -71,6 +71,34 @@ public class Events {
   }
 
   /**
+   * Replaces the event's banner, or removes it if {@code banner} is null. The check runs first, and
+   * nothing is saved if it or the event's rules throw. Returns the changed event, or empty if there
+   * is no event with the ID.
+   */
+  public Optional<Event> replaceBanner(String id, Consumer<Event> check, EventBanner banner) {
+    return database.inTransaction(
+        session -> {
+          Optional<Event> event = lock(session, id);
+          event.ifPresent(
+              stored -> {
+                check.accept(stored);
+                String previous = stored.getBannerId();
+                stored.changeBanner(banner == null ? null : banner.getId());
+                if (banner != null) {
+                  session.persist(banner);
+                }
+                removeBanner(session, previous);
+              });
+          return event;
+        });
+  }
+
+  public Optional<EventBanner> banner(String bannerId) {
+    return database.inTransaction(
+        session -> Optional.ofNullable(session.find(EventBanner.class, bannerId)));
+  }
+
+  /**
    * Deletes the event if it is a draft and cancels it otherwise. The check runs first, and nothing
    * happens if it throws. Returns the event as it was left, which is still a draft if it was
    * deleted, or empty if there is no event with the ID.
@@ -84,6 +112,7 @@ public class Events {
                 check.accept(stored);
                 if (stored.getStatus() == EventStatus.DRAFT) {
                   session.remove(stored);
+                  removeBanner(session, stored.getBannerId());
                 } else {
                   stored.cancelEvent();
                 }
@@ -95,5 +124,16 @@ public class Events {
   // Locks the event's row until the transaction ends. Others that want to change it wait here.
   private static Optional<Event> lock(Session session, String id) {
     return Optional.ofNullable(session.find(Event.class, id, LockModeType.PESSIMISTIC_WRITE));
+  }
+
+  // Without reading the image first. Hibernate saves the event's new banner ID before the query.
+  private static void removeBanner(Session session, String bannerId) {
+    if (bannerId != null) {
+      session.flush();
+      session
+          .createMutationQuery("delete from EventBanner b where b.id = :id")
+          .setParameter("id", bannerId)
+          .executeUpdate();
+    }
   }
 }

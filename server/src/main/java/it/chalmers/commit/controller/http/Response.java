@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a handler answers with: a status code, an object that is sent as JSON ({@code null} for no
- * body) and any extra headers.
+ * What a handler answers with: a status code, a body and any extra headers. A {@code byte[]} body
+ * is sent as it is, any other object as JSON, and {@code null} means no body.
  */
 public record Response(int status, Object body, List<Header> headers) {
 
@@ -22,6 +22,11 @@ public record Response(int status, Object body, List<Header> headers) {
 
   public static Response created(Object body) {
     return new Response(201, body);
+  }
+
+  /** A file, sent as it is. */
+  public static Response file(String contentType, byte[] content) {
+    return new Response(200, content).withHeader("Content-Type", contentType);
   }
 
   public static Response noContent() {

@@ -20,6 +20,7 @@
 	<a class="text-link back-link" href={`${resolve('/')}#events`}
 		><Icon name="arrow-left" size={17} />Alla event</a
 	>
+	{#if event.bannerUrl}<img class="banner" src={event.bannerUrl} alt="" />{/if}
 	<div class="detail-grid">
 		<article>
 			<div class="event-labels">
@@ -85,6 +86,13 @@
 </div>
 
 <style>
+	.banner {
+		width: 100%;
+		aspect-ratio: 3 / 1;
+		object-fit: cover;
+		border-radius: var(--ui-radius);
+		margin-bottom: 32px;
+	}
 	.detail-grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 360px;

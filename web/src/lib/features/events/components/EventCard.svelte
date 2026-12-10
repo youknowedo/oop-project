@@ -14,6 +14,7 @@
 		? resolve('/host/redigera/[id]', { id: event.id })
 		: resolve('/events/[id]', { id: event.id })}
 >
+	{#if event.bannerUrl}<img class="banner" src={event.bannerUrl} alt="" loading="lazy" />{/if}
 	<div class="card-top">
 		<time class="date-stamp" datetime={event.startsAt}
 			><strong>{formatDay(event.startsAt)}</strong><span>{formatMonth(event.startsAt)}</span></time
@@ -67,6 +68,14 @@
 	.event-card:target {
 		outline: 2px solid var(--brand-dark);
 		outline-offset: 3px;
+	}
+	.banner {
+		width: calc(100% + 48px);
+		max-width: none;
+		margin: -24px -24px 24px;
+		aspect-ratio: 3 / 1;
+		object-fit: cover;
+		border-radius: var(--ui-radius) var(--ui-radius) 0 0;
 	}
 	.card-top {
 		display: flex;
