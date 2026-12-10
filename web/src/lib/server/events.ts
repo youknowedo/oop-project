@@ -8,7 +8,7 @@ import {
 	type SignUpList,
 	type StudentEvent
 } from '#lib/features/events/types.ts';
-import { stockholmTime } from '#lib/features/events/time.ts';
+import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
 import { api, ApiError } from './api.ts';
 import { requireOrganizer } from './session.ts';
 
@@ -135,6 +135,27 @@ export async function publishEvent(cookies: Cookies, body: EventBody): Promise<S
 }
 
 export async function updateEvent(cookies: Cookies, id: string, body: EventBody) {
+	await api(cookies, eventPath(id), { method: 'PUT', body });
+}
+
+// Moves the deadline to now. The API takes the whole event, so the rest is sent back unchanged.
+export async function closeSignUp(cookies: Cookies, id: string) {
+	const event = await api<ApiEvent>(cookies, eventPath(id));
+	const body: EventBody = {
+		name: event.name,
+		summary: event.summary,
+		description: event.description,
+		category: event.category,
+		location: event.location,
+		organizer: event.organizer,
+		price: event.price,
+		dressCode: event.dressCode,
+		includesFood: event.includesFood,
+		date: event.date,
+		endDate: event.endDate,
+		capacity: event.capacity,
+		signupDeadline: localDateTime(new Date().toISOString())
+	};
 	await api(cookies, eventPath(id), { method: 'PUT', body });
 }
 

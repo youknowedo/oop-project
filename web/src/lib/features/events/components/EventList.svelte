@@ -49,6 +49,14 @@
 							>Visa anmälda<span class="sr-only"> till {event.title}</span></a
 						>
 					{/if}
+					{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
+						<form class="card-actions" method="POST" action="?/closeSignUp">
+							<input type="hidden" name="id" value={event.id} />
+							<button class="button button-secondary"
+								>Stäng anmälan<span class="sr-only"> till {event.title}</span></button
+							>
+						</form>
+					{/if}
 					{#if canEditEvent(event)}
 						<div class="card-actions">
 							<a

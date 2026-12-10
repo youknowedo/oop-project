@@ -24,7 +24,11 @@
 	<p class="summary">{event.summary}</p>
 
 	{#if event.status === 'PUBLISHED'}
-		<Countdown startsAt={event.startsAt} endsAt={event.endsAt} />
+		<Countdown
+			startsAt={event.startsAt}
+			endsAt={event.endsAt}
+			signupDeadline={event.registrationDeadline}
+		/>
 	{/if}
 
 	<div class="event-meta">

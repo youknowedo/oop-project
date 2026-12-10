@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import Countdown from '#lib/features/events/components/Countdown.svelte';
 	import EventFacts from '#lib/features/events/components/EventFacts.svelte';
 	import { formatDate, formatTime, registrationLabels } from '#lib/features/events/format.ts';
 	import type { PageProps } from './$types';
@@ -74,6 +75,13 @@
 				{:else}<button class="button signup-button" disabled
 						>{registrationLabels[event.registrationStatus]}</button
 					>{/if}
+				{#if event.status === 'PUBLISHED'}
+					<Countdown
+						startsAt={event.startsAt}
+						endsAt={event.endsAt}
+						signupDeadline={event.registrationDeadline}
+					/>
+				{/if}
 				<p class="deadline">
 					Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
 						event.registrationDeadline

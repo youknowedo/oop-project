@@ -80,6 +80,16 @@
 				value={values?.endsAt ?? ''}
 			/></label
 		>
+		<label class="wide"
+			>Sista anmälan (svensk tid, valfritt)<input
+				type="datetime-local"
+				name="signupDeadline"
+				aria-describedby="deadline-hint"
+				value={values?.signupDeadline ?? ''}
+			/><span class="hint" id="deadline-hint"
+				>Lämna tomt för att hålla anmälan öppen tills eventet börjar.</span
+			></label
+		>
 		<label
 			>Antal platser<input
 				type="number"
@@ -137,6 +147,11 @@
 	}
 	textarea {
 		resize: vertical;
+	}
+	.hint {
+		color: var(--ui-muted);
+		font-size: 12px;
+		font-weight: 400;
 	}
 	.wide {
 		grid-column: 1 / -1;
