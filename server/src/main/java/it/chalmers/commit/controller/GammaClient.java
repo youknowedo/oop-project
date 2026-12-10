@@ -86,8 +86,7 @@ public class GammaClient {
             .GET()
             .build();
     JsonObject info = send(userInfoRequest);
-    return new GammaUser(
-        string(info, "sub"), displayName(info), optionalString(info, "picture"));
+    return new GammaUser(string(info, "sub"), displayName(info), optionalString(info, "picture"));
   }
 
   /** Gamma's full name, or the nickname, or the Chalmers ID as a last resort. */
