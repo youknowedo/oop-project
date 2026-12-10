@@ -4,3 +4,10 @@ export interface User {
 	role: 'STUDENT' | 'ORGANIZER';
 	foodPreferences: string[];
 }
+
+// A group the user is in according to Gamma.
+export interface Group {
+	name: string;
+	superGroup: string;
+	post: string;
+}

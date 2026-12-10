@@ -1,5 +1,6 @@
 package it.chalmers.commit.controller;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -10,26 +11,42 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
  * Talks to Gamma, the IT section's account system, as an OAuth 2.0 client using the authorization
  * code flow with PKCE. The endpoints are the ones Gamma lists at {@code
  * /.well-known/openid-configuration}.
+ *
+ * <p>Gamma does not put groups in its OAuth tokens or user info. They come from Gamma's client API,
+ * which takes the client's API key instead of the user's token.
  */
 public class GammaClient {
 
   /**
    * How to reach Gamma. The client ID and secret come from the client registered in Gamma, and the
-   * redirect URI must be exactly one of the redirect URIs registered for it.
+   * redirect URI must be exactly one of the redirect URIs registered for it. The API key is {@code
+   * <id>:<token>}, and is only needed to look up groups.
    */
-  public record Config(String baseUrl, String clientId, String clientSecret, String redirectUri) {}
+  public record Config(
+      String baseUrl,
+      String clientId,
+      String clientSecret,
+      String redirectUri,
+      Optional<String> apiKey) {}
 
   /** Who logged in. {@code id} is Gamma's stable user ID ({@code sub}), not the Chalmers ID. */
   public record GammaUser(String id, String name) {}
+
+  /** A group the user is in, such as a committee, and their post there. */
+  public record Group(String name, String superGroup, String post) {}
 
   private static final String SCOPES = "openid profile";
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
@@ -86,6 +103,39 @@ public class GammaClient {
     return new GammaUser(string(info, "sub"), displayName(info));
   }
 
+  /**
+   * The groups the user is in. Empty if there is no API key, or if Gamma does not know the user as
+   * one who has approved this client. Throws {@link IOException} if Gamma refuses or cannot be
+   * reached.
+   */
+  public List<Group> fetchGroups(UUID userId) throws IOException, InterruptedException {
+    if (config.apiKey().isEmpty()) {
+      return List.of();
+    }
+    HttpRequest request =
+        HttpRequest.newBuilder(URI.create(config.baseUrl() + "/api/client/v1/groups/for/" + userId))
+            .timeout(TIMEOUT)
+            .header("Authorization", "pre-shared " + config.apiKey().get())
+            .header("Accept", "application/json")
+            .GET()
+            .build();
+    HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+    // Gamma answers 404 both for unknown users and for users who have not approved the client.
+    if (response.statusCode() == 404) {
+      return List.of();
+    }
+    List<Group> groups = new ArrayList<>();
+    for (JsonElement element : JsonParser.parseString(body(request, response)).getAsJsonArray()) {
+      JsonObject group = element.getAsJsonObject();
+      groups.add(
+          new Group(
+              string(group, "prettyName"),
+              string(group.getAsJsonObject("superGroup"), "prettyName"),
+              string(group.getAsJsonObject("post"), "svName")));
+    }
+    return groups;
+  }
+
   /** Gamma's full name, or the nickname, or the Chalmers ID as a last resort. */
   private static String displayName(JsonObject info) {
     for (String claim : new String[] {"name", "nickname", "cid"}) {
@@ -99,6 +149,11 @@ public class GammaClient {
 
   private JsonObject send(HttpRequest request) throws IOException, InterruptedException {
     HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+    return JsonParser.parseString(body(request, response)).getAsJsonObject();
+  }
+
+  private static String body(HttpRequest request, HttpResponse<String> response)
+      throws IOException {
     if (response.statusCode() != 200) {
       // The body may name the reason, such as an expired code. It holds no secrets of ours.
       throw new IOException(
@@ -109,7 +164,7 @@ public class GammaClient {
               + ": "
               + response.body());
     }
-    return JsonParser.parseString(response.body()).getAsJsonObject();
+    return response.body();
   }
 
   private String basicAuth() {
