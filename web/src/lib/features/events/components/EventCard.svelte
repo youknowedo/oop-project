@@ -25,10 +25,6 @@
 	</div>
 	<p class="summary">{event.summary}</p>
 
-	{#if event.status === 'PUBLISHED'}
-		<Countdown startsAt={event.startsAt} endsAt={event.endsAt} />
-	{/if}
-
 	<div class="event-meta">
 		<span><Icon name="clock" size={15} />{formatTime(event.startsAt)}</span><span
 			><Icon name="pin" size={15} />{event.location}</span
@@ -36,15 +32,20 @@
 		<span class="category">{event.category}</span>
 	</div>
 	<div class="card-bottom">
-		{#if event.status === 'CANCELLED'}
-			<div class="availability cancelled"><span class="status-dot"></span>Inställt</div>
-		{:else}
+		{#snippet availability()}
 			<div class="availability" class:unavailable={event.registrationStatus !== 'open'}>
 				<span class="status-dot"></span>
 				{event.registrationStatus === 'open'
 					? `${event.spotsLeft} platser kvar`
 					: registrationLabels[event.registrationStatus]}
 			</div>
+		{/snippet}
+		{#if event.status === 'CANCELLED'}
+			<div class="availability cancelled"><span class="status-dot"></span>Inställt</div>
+		{:else if event.status === 'PUBLISHED' && event.registrationStatus !== 'open'}
+			<Countdown startsAt={event.startsAt} endsAt={event.endsAt} fallback={availability} />
+		{:else}
+			{@render availability()}
 		{/if}
 		<span class="price">{formatPrice(event.price)} <Icon name="arrow-up-right" size={18} /></span>
 	</div>

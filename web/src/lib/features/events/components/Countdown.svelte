@@ -14,12 +14,17 @@
 </script>
 
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+
 	let {
 		startsAt,
-		endsAt
+		endsAt,
+		fallback
 	}: {
 		startsAt: string;
 		endsAt: string;
+		// Shown when there is no countdown: more than 24 hours before the event, or after it.
+		fallback: Snippet;
 	} = $props();
 
 	let now = $derived(currentTime());
@@ -39,13 +44,24 @@
 	<div class="countdown">
 		Startar om {hours > 0 ? `${hours} h ` : ''}{minutes} min
 	</div>
+{:else}
+	{@render fallback()}
 {/if}
 
 <style>
 	.countdown {
-		font-size: 15px;
-		font-weight: 600;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-weight: 650;
 		color: var(--brand-dark);
-		margin-bottom: 12px;
+	}
+	.countdown::before {
+		content: '';
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: currentColor;
+		flex-shrink: 0;
 	}
 </style>
