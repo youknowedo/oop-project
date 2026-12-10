@@ -31,7 +31,7 @@ COPY --from=server /src/target/server.jar server.jar
 COPY --from=web /src/build web/build
 COPY --from=web /src/node_modules web/node_modules
 COPY --from=web /src/package.json web/package.json
-COPY preview/Caddyfile preview/start.sh ./
+COPY preview/Caddyfile preview/start.sh preview/seed.sql ./
 
 # Only reachable inside the container, so a fixed password is fine.
 ENV POSTGRES_PASSWORD=postgres POSTGRES_DB=oop
