@@ -1,6 +1,19 @@
-<script lang="ts">
-	import { onMount } from 'svelte';
+<script module lang="ts">
+	import { createSubscriber } from 'svelte/reactivity';
 
+	// One timer for all countdowns on the page. It only runs while some countdown is shown.
+	const subscribe = createSubscriber((update) => {
+		const interval = setInterval(update, 1000);
+		return () => clearInterval(interval);
+	});
+
+	function currentTime() {
+		subscribe();
+		return Date.now();
+	}
+</script>
+
+<script lang="ts">
 	let {
 		startsAt,
 		endsAt
@@ -9,44 +22,30 @@
 		endsAt: string;
 	} = $props();
 
-	let now = $state(Date.now());
-
-	onMount(() => {
-		const interval = setInterval(() => {
-			now = Date.now();
-		}, 1000);
-
-		return () => clearInterval(interval);
-	});
+	let now = $derived(currentTime());
 
 	let startTime = $derived(Date.parse(startsAt));
 	let endTime = $derived(Date.parse(endsAt));
 
-	let remainingMs = $derived(Math.max(0, startTime - now));
-
-	let days = $derived(Math.floor(remainingMs / 86400000));
-	let hours = $derived(Math.floor((remainingMs / 3600000) % 24));
-	let minutes = $derived(Math.floor((remainingMs / 60000) % 60));
-	let seconds = $derived(Math.floor((remainingMs / 1000) % 60));
+	// Rounded up, so it never says zero minutes before the event has started.
+	let remainingMinutes = $derived(Math.ceil((startTime - now) / 60_000));
+	let hours = $derived(Math.floor(remainingMinutes / 60));
+	let minutes = $derived(remainingMinutes % 60);
 </script>
 
-<div class="countdown">
-	{#if now < startTime}
-		<span>
-			Startar om: {days}d {hours}h {minutes}m {seconds}s
-		</span>
-	{:else if now < endTime}
-		<span> Eventent pågår!</span>
-	{:else}
-		<span> Eventet har avslutats</span>
-	{/if}
-</div>
+{#if now >= startTime && now < endTime}
+	<div class="countdown">Eventet pågår!</div>
+{:else if now < startTime && remainingMinutes <= 24 * 60}
+	<div class="countdown">
+		Startar om {hours > 0 ? `${hours} h ` : ''}{minutes} min
+	</div>
+{/if}
 
 <style>
 	.countdown {
 		font-size: 15px;
 		font-weight: 600;
 		color: var(--brand-dark);
-		margin-top: 12px;
+		margin-bottom: 12px;
 	}
 </style>
