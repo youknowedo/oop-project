@@ -164,8 +164,9 @@
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 20px;
-		/* A card with a countdown banner must not stretch the others in its row. */
-		align-items: start;
+		/* A card with a countdown banner must not stretch the others in its row. They sit at the
+		   bottom of it instead, so their contents line up. */
+		align-items: end;
 	}
 	.editable-card {
 		display: grid;
