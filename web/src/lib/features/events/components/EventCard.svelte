@@ -14,6 +14,9 @@
 		? resolve('/host/redigera/[id]', { id: event.id })
 		: resolve('/events/[id]', { id: event.id })}
 >
+	{#if event.status === 'PUBLISHED'}
+		<Countdown startsAt={event.startsAt} endsAt={event.endsAt} />
+	{/if}
 	<div class="card-top">
 		<time class="date-stamp" datetime={event.startsAt}
 			><strong>{formatDay(event.startsAt)}</strong><span>{formatMonth(event.startsAt)}</span></time
@@ -32,20 +35,15 @@
 		<span class="category">{event.category}</span>
 	</div>
 	<div class="card-bottom">
-		{#snippet availability()}
+		{#if event.status === 'CANCELLED'}
+			<div class="availability cancelled"><span class="status-dot"></span>Inställt</div>
+		{:else}
 			<div class="availability" class:unavailable={event.registrationStatus !== 'open'}>
 				<span class="status-dot"></span>
 				{event.registrationStatus === 'open'
 					? `${event.spotsLeft} platser kvar`
 					: registrationLabels[event.registrationStatus]}
 			</div>
-		{/snippet}
-		{#if event.status === 'CANCELLED'}
-			<div class="availability cancelled"><span class="status-dot"></span>Inställt</div>
-		{:else if event.status === 'PUBLISHED' && event.registrationStatus !== 'open'}
-			<Countdown startsAt={event.startsAt} endsAt={event.endsAt} fallback={availability} />
-		{:else}
-			{@render availability()}
 		{/if}
 		<span class="price">{formatPrice(event.price)} <Icon name="arrow-up-right" size={18} /></span>
 	</div>

@@ -14,17 +14,12 @@
 </script>
 
 <script lang="ts">
-	import type { Snippet } from 'svelte';
-
 	let {
 		startsAt,
-		endsAt,
-		fallback
+		endsAt
 	}: {
 		startsAt: string;
 		endsAt: string;
-		// Shown when there is no countdown: more than 24 hours before the event, or after it.
-		fallback: Snippet;
 	} = $props();
 
 	let now = $derived(currentTime());
@@ -44,24 +39,20 @@
 	<div class="countdown">
 		Startar om {hours > 0 ? `${hours} h ` : ''}{minutes} min
 	</div>
-{:else}
-	{@render fallback()}
 {/if}
 
 <style>
+	/* A strip over the card's full width. The negative margins undo the card's 24px padding. */
 	.countdown {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		font-weight: 650;
+		margin: -24px -24px 24px;
+		padding: 8px 24px;
+		/* One less than the card's radius, so the corners follow the inside of its border. */
+		border-radius: calc(var(--ui-radius) - 1px) calc(var(--ui-radius) - 1px) 0 0;
+		background: var(--brand-soft);
+		border-bottom: 1px solid var(--brand-border);
 		color: var(--brand-dark);
-	}
-	.countdown::before {
-		content: '';
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: currentColor;
-		flex-shrink: 0;
+		font-size: 13px;
+		font-weight: 650;
+		text-align: center;
 	}
 </style>
