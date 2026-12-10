@@ -1,0 +1,88 @@
+-- Demo data for pull request previews, loaded by start.sh after the migrations. It is not a Flyway
+-- migration, so it never reaches a real database. A PR that changes the schema may have to update
+-- it, or its preview fails to start.
+
+-- Times are Swedish wall-clock times, and relative to the deploy so the events stay current.
+set timezone = 'Europe/Stockholm';
+
+-- organizer and student are the dev login's users, which the server may already have added. The
+-- others only fill up the sign-up lists.
+insert into users (id, name, role) values
+    ('organizer', 'Olivia Organizer', 'ORGANIZER'),
+    ('student', 'Sam Student', 'STUDENT'),
+    ('seed-alex', 'Alex Andersson', 'STUDENT'),
+    ('seed-kim', 'Kim Karlsson', 'STUDENT'),
+    ('seed-robin', 'Robin Berg', 'STUDENT'),
+    ('seed-charlie', 'Charlie Lund', 'STUDENT'),
+    ('seed-noor', 'Noor Haddad', 'STUDENT')
+on conflict (id) do nothing;
+
+insert into user_food_preferences (user_id, position, food_preference) values
+    ('student', 0, 'Vegetarian'),
+    ('seed-kim', 0, 'Glutenfri'),
+    ('seed-noor', 0, 'Vegan'),
+    ('seed-noor', 1, 'Nötallergi');
+
+-- day is the number of days from today, negative for the past.
+insert into events (
+    id, poster_id, name, summary, description, category, location, organizer, price, dress_code,
+    includes_food, start_date, end_date, signup_deadline, capacity, status)
+select
+    id, 'organizer', name, summary, description, category, location, organizer, price, dress_code,
+    includes_food,
+    current_date + day + starts,
+    current_date + day + starts + length,
+    current_date + deadline_day + time '23:59',
+    capacity, status
+from (values
+    ('seed-pub', 'Torsdagspub', 'Häng, billig dricka och brädspel i Hubben.',
+        E'Kom förbi efter sista föreläsningen.\nVi har brädspel, musik och alkoholfria alternativ.',
+        'PUB', 'Hubben', 'P.R.I.T.', 0, '', false,
+        3, time '17:00', interval '6 hours', 2, 60, 'PUBLISHED'),
+    ('seed-sittning', 'Vintersittning', 'Trerätters, sånger och spex.',
+        E'En klassisk sittning med trerätters middag.\nMeddela specialkost i din profil.\nEftersläpp till sent.',
+        'SITTNING', 'Gasquen', 'sexIT', 250, 'Kavaj', true,
+        10, time '18:00', interval '7 hours', 7, 4, 'PUBLISHED'),
+    ('seed-study', 'Tentaplugg med fika', 'Plugga tillsammans inför tentan.',
+        'Äldre studenter hjälper till med gamla tentor. Vi bjuder på kaffe och bullar.',
+        'STUDY_LIFE', 'EDIT-rummet', 'studIT', 0, '', true,
+        5, time '10:00', interval '6 hours', 4, 3, 'PUBLISHED'),
+    ('seed-closed', 'Gokartkväll', 'Anmälan har stängt, men eventet har inte börjat.',
+        'Vi kör tre heat och en final. Samling utanför Kårhuset.',
+        'STUDY_LIFE', 'Kårhuset', 'FritIT', 150, 'Oömma kläder', false,
+        2, time '18:30', interval '3 hours', -1, 20, 'PUBLISHED'),
+    ('seed-draft', 'Vårbal (utkast)', 'Ett opublicerat utkast som bara arrangören ser.',
+        'Program och lokal är inte helt klara.',
+        'SITTNING', 'Wijkanders', 'sexIT', 400, 'Frack eller balklänning', true,
+        90, time '17:00', interval '8 hours', 80, 120, 'DRAFT'),
+    ('seed-cancelled', 'Utomhusbio', 'Inställt på grund av vädret.',
+        'Filmkväll under bar himmel.',
+        'PUB', 'Johannebergsplatsen', 'digIT', 40, 'Varma kläder', false,
+        14, time '19:00', interval '3 hours', 12, 50, 'CANCELLED'),
+    ('seed-finished', 'Välkomstsittning', 'Sittningen för de nya studenterna.',
+        'Tack till alla som kom!',
+        'SITTNING', 'Gasquen', 'sexIT', 200, 'Overall', true,
+        -30, time '17:30', interval '6 hours', -37, 100, 'FINISHED')
+) as event (
+    id, name, summary, description, category, location, organizer, price, dress_code,
+    includes_food, day, starts, length, deadline_day, capacity, status);
+
+-- The order of the rows is the order of the queue. Only a full event may have anyone queued.
+insert into registrations (event_id, user_id, status) values
+    ('seed-pub', 'student', 'ATTENDING'),
+    ('seed-pub', 'seed-alex', 'ATTENDING'),
+    ('seed-pub', 'seed-kim', 'ATTENDING'),
+    -- Full, with the dev student second in the queue.
+    ('seed-sittning', 'seed-alex', 'ATTENDING'),
+    ('seed-sittning', 'seed-kim', 'ATTENDING'),
+    ('seed-sittning', 'seed-robin', 'ATTENDING'),
+    ('seed-sittning', 'seed-charlie', 'ATTENDING'),
+    ('seed-sittning', 'seed-noor', 'QUEUED'),
+    ('seed-sittning', 'student', 'QUEUED'),
+    -- One spot left.
+    ('seed-study', 'seed-robin', 'ATTENDING'),
+    ('seed-study', 'seed-noor', 'ATTENDING'),
+    ('seed-closed', 'seed-alex', 'ATTENDING'),
+    ('seed-closed', 'seed-charlie', 'ATTENDING'),
+    ('seed-finished', 'student', 'ATTENDING'),
+    ('seed-finished', 'seed-kim', 'ATTENDING');
