@@ -28,8 +28,11 @@ public class GammaClient {
    */
   public record Config(String baseUrl, String clientId, String clientSecret, String redirectUri) {}
 
-  /** Who logged in. {@code id} is Gamma's stable user ID ({@code sub}), not the Chalmers ID. */
-  public record GammaUser(String id, String name) {}
+  /**
+   * Who logged in. {@code id} is Gamma's stable user ID ({@code sub}), not the Chalmers ID. {@code
+   * pictureUrl} is the address of the user's profile picture at Gamma, or null if Gamma sent none.
+   */
+  public record GammaUser(String id, String name, String pictureUrl) {}
 
   private static final String SCOPES = "openid profile";
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
@@ -83,7 +86,8 @@ public class GammaClient {
             .GET()
             .build();
     JsonObject info = send(userInfoRequest);
-    return new GammaUser(string(info, "sub"), displayName(info));
+    return new GammaUser(
+        string(info, "sub"), displayName(info), optionalString(info, "picture"));
   }
 
   /** Gamma's full name, or the nickname, or the Chalmers ID as a last resort. */

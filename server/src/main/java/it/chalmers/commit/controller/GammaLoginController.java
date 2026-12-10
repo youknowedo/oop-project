@@ -97,9 +97,10 @@ public class GammaLoginController {
 
     // Only the first login stores the name: users can change it themselves afterwards.
     users.addIfMissing(new User(gammaUser.id(), gammaUser.name(), UserRole.STUDENT, List.of()));
+    // The picture is stored on every login, since its address changes when the picture does.
     User user =
         users
-            .find(gammaUser.id())
+            .update(gammaUser.id(), stored -> stored.updatePictureUrl(gammaUser.pictureUrl()))
             .orElseThrow(() -> new IllegalStateException("The Gamma user was not stored"));
     Response response =
         Response.redirect(webOrigin + "/")

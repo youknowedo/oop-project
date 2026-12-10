@@ -47,6 +47,10 @@ public class User {
   @Column(name = "food_preference", nullable = false, length = Length.LONG32)
   private List<String> foodPreferences;
 
+  // Null if there is no picture, as for the dev users.
+  @Column(name = "picture_url", length = Length.LONG32)
+  private String pictureUrl;
+
   /** For Hibernate, which fills in the fields itself. */
   protected User() {}
 
@@ -79,6 +83,15 @@ public class User {
 
   public UserRole getRole() {
     return this.role;
+  }
+
+  /** The address of the user's profile picture, or null if there is none. */
+  public String getPictureUrl() {
+    return this.pictureUrl;
+  }
+
+  public void updatePictureUrl(String newPictureUrl) {
+    this.pictureUrl = newPictureUrl;
   }
 
   /** Sets the display name, without surrounding whitespace. A blank name is rejected. */
