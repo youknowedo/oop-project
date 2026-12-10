@@ -14,9 +14,6 @@
 		? resolve('/host/redigera/[id]', { id: event.id })
 		: resolve('/events/[id]', { id: event.id })}
 >
-	{#if event.status === 'PUBLISHED'}
-		<Countdown startsAt={event.startsAt} endsAt={event.endsAt} />
-	{/if}
 	<div class="card-top">
 		<time class="date-stamp" datetime={event.startsAt}
 			><strong>{formatDay(event.startsAt)}</strong><span>{formatMonth(event.startsAt)}</span></time
@@ -27,6 +24,9 @@
 		</div>
 	</div>
 	<p class="summary">{event.summary}</p>
+	{#if event.status === 'PUBLISHED'}
+		<Countdown startsAt={event.startsAt} endsAt={event.endsAt} />
+	{/if}
 
 	<div class="event-meta">
 		<span><Icon name="clock" size={15} />{formatTime(event.startsAt)}</span><span

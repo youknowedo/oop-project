@@ -17,40 +17,6 @@
 			return matchesCategory && matchesSearch;
 		})
 	);
-
-	// Cards in a row are equally tall, but a card without a countdown banner must not grow into the
-	// banner's height. CSS cannot tell which cards share a row, so that is measured here.
-	function skipBannerHeight(grid: HTMLElement) {
-		function align() {
-			const cards = [...grid.children] as HTMLElement[];
-			for (const card of cards) card.style.marginTop = '';
-
-			const bannerHeights = new Map<number, number>();
-			for (const card of cards) {
-				const banner = card.querySelector<HTMLElement>('.countdown');
-				if (banner) bannerHeights.set(card.offsetTop, banner.offsetHeight);
-			}
-
-			// Read every position before changing any, since a margin moves the rows below.
-			const margins = cards.map((card) =>
-				card.querySelector('.countdown') ? 0 : (bannerHeights.get(card.offsetTop) ?? 0)
-			);
-			cards.forEach((card, i) => {
-				if (margins[i]) card.style.marginTop = `${margins[i]}px`;
-			});
-		}
-
-		// Runs again when the window is resized, and when cards or banners come and go.
-		const resizes = new ResizeObserver(align);
-		resizes.observe(grid);
-		const changes = new MutationObserver(align);
-		changes.observe(grid, { childList: true, subtree: true });
-
-		return () => {
-			resizes.disconnect();
-			changes.disconnect();
-		};
-	}
 </script>
 
 <div class="filter-bar">
@@ -70,7 +36,7 @@
 	Visar {filteredEvents.length} av {events.length} event
 </p>
 {#if filteredEvents.length}
-	<div class="event-grid" {@attach skipBannerHeight}>
+	<div class="event-grid">
 		{#each filteredEvents as event (event.id)}
 			{#if editable}
 				<div class="editable-card">
