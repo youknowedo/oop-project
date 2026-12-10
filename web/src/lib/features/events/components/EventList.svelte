@@ -199,6 +199,9 @@
 		}
 	}
 	@media (max-width: 720px) {
+		.event-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
 		.filter-bar {
 			align-items: stretch;
 			flex-direction: column;
@@ -209,9 +212,6 @@
 		}
 	}
 	@media (max-width: 560px) {
-		.event-grid {
-			grid-template-columns: 1fr;
-		}
 		.filters {
 			gap: 3px;
 		}

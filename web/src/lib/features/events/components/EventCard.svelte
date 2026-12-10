@@ -18,9 +18,11 @@
 		<time class="date-stamp" datetime={event.startsAt}
 			><strong>{formatDay(event.startsAt)}</strong><span>{formatMonth(event.startsAt)}</span></time
 		>
-		<span class="category">{event.category}</span>
+		<div class="card-heading">
+			<h3>{event.title}</h3>
+			<p class="organizer">{event.organizer}</p>
+		</div>
 	</div>
-	<h3>{event.title}</h3>
 	<p class="summary">{event.summary}</p>
 
 	{#if event.status === 'PUBLISHED'}
@@ -31,6 +33,7 @@
 		<span><Icon name="clock" size={15} />{formatTime(event.startsAt)}</span><span
 			><Icon name="pin" size={15} />{event.location}</span
 		>
+		<span class="category">{event.category}</span>
 	</div>
 	<div class="card-bottom">
 		{#if event.status === 'CANCELLED'}
@@ -56,13 +59,10 @@
 		border: 1px solid var(--ui-border);
 		border-radius: var(--ui-radius);
 		text-decoration: none;
-		transition:
-			border-color 150ms,
-			transform 150ms;
+		overflow-wrap: anywhere;
 	}
 	.event-card:hover {
 		border-color: var(--ink);
-		transform: translateY(-3px);
 	}
 	.event-card:target {
 		outline: 2px solid var(--brand-dark);
@@ -70,12 +70,15 @@
 	}
 	.card-top {
 		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
+		align-items: center;
 		gap: 16px;
-		margin-bottom: 26px;
+		margin-bottom: 20px;
+	}
+	.card-heading {
+		min-width: 0;
 	}
 	.date-stamp {
+		flex-shrink: 0;
 		width: 58px;
 		padding: 9px 4px 7px;
 		display: grid;
@@ -96,32 +99,48 @@
 		text-transform: uppercase;
 		letter-spacing: 0.08em;
 	}
-	.category {
-		color: var(--ui-muted);
-		font-size: 12px;
-		border: 1px solid var(--ui-border);
-		border-radius: 4px;
-		padding: 4px 8px;
-	}
 	h3 {
-		font-size: 21px;
-		line-height: 1.3;
+		font-size: 22px;
+		line-height: 1.2;
 		letter-spacing: -0.6px;
-		margin-bottom: 10px;
+		margin-bottom: 4px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.organizer {
+		color: var(--ui-muted);
+		font-size: 15px;
+		line-height: 22px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.summary {
 		color: var(--ui-muted);
 		font-size: 14px;
 		line-height: 1.7;
 		margin-bottom: 20px;
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
 	}
 	.event-meta {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 16px;
 		margin-top: auto;
 		color: var(--ui-muted);
 		font-size: 12px;
+	}
+	.category {
+		border: 1px solid var(--ui-border);
+		border-radius: 4px;
+		padding: 4px 8px;
+		margin-left: auto;
 	}
 	.event-meta span,
 	.price {
