@@ -60,6 +60,7 @@
 		border-radius: var(--ui-radius);
 		text-decoration: none;
 		overflow-wrap: anywhere;
+		transition: border-color 150ms;
 	}
 	.event-card:hover {
 		border-color: var(--ink);
