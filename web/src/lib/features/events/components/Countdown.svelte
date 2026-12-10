@@ -40,9 +40,8 @@
 
 <div class="countdown">
 	{#if showDeadline}
-		<div>Anmälan stänger om: {timeLeft(deadline)}</div>
-	{/if}
-	{#if now < startTime}
+		<span>Anmälan stänger om: {timeLeft(deadline)}</span>
+	{:else if now < startTime}
 		<span>
 			Startar om: {timeLeft(startTime)}
 		</span>
