@@ -44,10 +44,12 @@
 <style>
 	/* A strip over the card's full width. The negative margins undo the card's 24px padding. */
 	.countdown {
-		margin: 0 -24px 20px;
+		margin: -24px -24px 24px;
 		padding: 8px 24px;
+		/* One less than the card's radius, so the corners follow the inside of its border. */
+		border-radius: calc(var(--ui-radius) - 1px) calc(var(--ui-radius) - 1px) 0 0;
 		background: var(--brand-soft);
-		border-block: 1px solid var(--brand-border);
+		border-bottom: 1px solid var(--brand-border);
 		color: var(--brand-dark);
 		font-size: 13px;
 		font-weight: 650;
