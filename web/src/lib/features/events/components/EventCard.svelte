@@ -27,20 +27,11 @@
 			><strong>{formatDay(event.startsAt)}</strong><span>{formatMonth(event.startsAt)}</span></time
 		>
 		<div class="card-heading">
-			<h3>{event.title}</h3>
-			<p class="subheading">
-				<span class="organizer">{event.organizer}</span>
-				<span aria-hidden="true">·</span>
-				{#if event.status === 'CANCELLED'}
-					<span class="availability cancelled">Inställt</span>
-				{:else}
-					<span class="availability" class:unavailable={event.registrationStatus !== 'open'}>
-						{event.registrationStatus === 'open'
-							? `${event.spotsLeft} platser kvar`
-							: registrationLabels[event.registrationStatus]}
-					</span>
-				{/if}
-			</p>
+			<div class="title-row">
+				<h3>{event.title}</h3>
+				<span class="category">{event.category}</span>
+			</div>
+			<p class="organizer">{event.organizer}</p>
 		</div>
 	</div>
 	<p class="summary">{event.summary}</p>
@@ -50,7 +41,15 @@
 			><Icon name="pin" size={15} />{event.location}</span
 		>
 		<span class="price">{formatPrice(event.price)}</span>
-		<span class="category">{event.category}</span>
+		{#if event.status === 'CANCELLED'}
+			<span class="availability cancelled">Inställt</span>
+		{:else}
+			<span class="availability" class:unavailable={event.registrationStatus !== 'open'}>
+				{event.registrationStatus === 'open'
+					? `${event.spotsLeft}/${event.capacity} platser`
+					: registrationLabels[event.registrationStatus]}
+			</span>
+		{/if}
 	</div>
 </a>
 
@@ -92,7 +91,14 @@
 		margin-bottom: 20px;
 	}
 	.card-heading {
+		flex: 1;
 		min-width: 0;
+	}
+	.title-row {
+		display: flex;
+		align-items: start;
+		justify-content: space-between;
+		gap: 8px;
 	}
 	.date-stamp {
 		flex-shrink: 0;
@@ -117,6 +123,7 @@
 		letter-spacing: 0.08em;
 	}
 	h3 {
+		min-width: 0;
 		font-size: 22px;
 		line-height: 1.2;
 		letter-spacing: -0.6px;
@@ -125,16 +132,11 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
-	.subheading {
-		display: flex;
-		gap: 6px;
+	.organizer {
 		color: var(--ui-muted);
 		font-size: 15px;
 		line-height: 22px;
 		white-space: nowrap;
-	}
-	/* A long organizer is cut short, so that the availability is always shown in full. */
-	.organizer {
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
@@ -162,7 +164,9 @@
 		border: 1px solid var(--ui-border);
 		border-radius: 4px;
 		padding: 4px 8px;
-		margin-left: auto;
+		flex-shrink: 0;
+		color: var(--ui-muted);
+		font-size: 12px;
 	}
 	.event-meta span {
 		display: inline-flex;
@@ -170,7 +174,8 @@
 		gap: 6px;
 	}
 	.availability {
-		flex-shrink: 0;
+		margin-left: auto;
+		white-space: nowrap;
 		color: var(--brand-dark);
 	}
 	.unavailable {
