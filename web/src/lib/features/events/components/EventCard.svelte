@@ -28,7 +28,19 @@
 		>
 		<div class="card-heading">
 			<h3>{event.title}</h3>
-			<p class="organizer">{event.organizer}</p>
+			<p class="subheading">
+				<span class="organizer">{event.organizer}</span>
+				<span aria-hidden="true">·</span>
+				{#if event.status === 'CANCELLED'}
+					<span class="availability cancelled">Inställt</span>
+				{:else}
+					<span class="availability" class:unavailable={event.registrationStatus !== 'open'}>
+						{event.registrationStatus === 'open'
+							? `${event.spotsLeft} platser kvar`
+							: registrationLabels[event.registrationStatus]}
+					</span>
+				{/if}
+			</p>
 		</div>
 	</div>
 	<p class="summary">{event.summary}</p>
@@ -37,20 +49,8 @@
 		<span><Icon name="clock" size={15} />{formatTime(event.startsAt)}</span><span
 			><Icon name="pin" size={15} />{event.location}</span
 		>
+		<span class="price">{formatPrice(event.price)}</span>
 		<span class="category">{event.category}</span>
-	</div>
-	<div class="card-bottom">
-		{#if event.status === 'CANCELLED'}
-			<div class="availability cancelled"><span class="status-dot"></span>Inställt</div>
-		{:else}
-			<div class="availability" class:unavailable={event.registrationStatus !== 'open'}>
-				<span class="status-dot"></span>
-				{event.registrationStatus === 'open'
-					? `${event.spotsLeft} platser kvar`
-					: registrationLabels[event.registrationStatus]}
-			</div>
-		{/if}
-		<span class="price">{formatPrice(event.price)} <Icon name="arrow-up-right" size={18} /></span>
 	</div>
 </a>
 
@@ -125,11 +125,16 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
-	.organizer {
+	.subheading {
+		display: flex;
+		gap: 6px;
 		color: var(--ui-muted);
 		font-size: 15px;
 		line-height: 22px;
 		white-space: nowrap;
+	}
+	/* A long organizer is cut short, so that the availability is always shown in full. */
+	.organizer {
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}
@@ -159,34 +164,14 @@
 		padding: 4px 8px;
 		margin-left: auto;
 	}
-	.event-meta span,
-	.price {
+	.event-meta span {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
 	}
-	.card-bottom {
-		display: flex;
-		justify-content: space-between;
-		gap: 8px;
-		align-items: center;
-		padding-top: 16px;
-		margin-top: 20px;
-		border-top: 1px solid var(--ui-border);
-		font-size: 12px;
-	}
 	.availability {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		color: var(--brand-dark);
-	}
-	.status-dot {
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: currentColor;
 		flex-shrink: 0;
+		color: var(--brand-dark);
 	}
 	.unavailable {
 		color: var(--ui-muted);
@@ -196,8 +181,8 @@
 		font-weight: 650;
 	}
 	.price {
+		color: var(--ink);
 		font-weight: 650;
 		white-space: nowrap;
-		gap: 12px;
 	}
 </style>
