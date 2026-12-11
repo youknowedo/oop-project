@@ -30,7 +30,7 @@ public class Registrations {
     return registration;
   }
 
-  /** Cancels the user's registration without deleting it. Returns whether they had one.  */
+  /** Cancels the user's registration without deleting it. Returns whether they had one. */
   public boolean remove(User user, LocalDateTime now) {
     Optional<Registration> registration = find(user);
 
@@ -77,7 +77,10 @@ public class Registrations {
   }
 
   private Optional<Registration> find(User user) {
-    return registrations.stream().filter(Registration::isActive).filter(r -> isFor(r, user)).findFirst();
+    return registrations.stream()
+        .filter(Registration::isActive)
+        .filter(r -> isFor(r, user))
+        .findFirst();
   }
 
   // Compare IDs, so two User objects for the same person count as one.

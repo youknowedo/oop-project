@@ -31,8 +31,7 @@ public class Events {
 
   /** Sets the allocation rule used whenever an event is loaded or changed. */
   public void useAllocationStrategy(AllocationStrategy strategy) {
-    this.allocationStrategy =
-        Objects.requireNonNull(strategy, "Allocation strategy is required");
+    this.allocationStrategy = Objects.requireNonNull(strategy, "Allocation strategy is required");
   }
 
   /** Saves a new event. Its poster must already be stored. */

@@ -27,8 +27,7 @@ public class Weighted implements AllocationStrategy {
       Registration registration = queue.get(arrivalIndex);
       String userId = registration.getUser().getId();
       int weight =
-          weights.computeIfAbsent(
-              userId, ignored -> calculator.weightOf(registration.getUser()));
+          weights.computeIfAbsent(userId, ignored -> calculator.weightOf(registration.getUser()));
       scored.add(new ScoredRegistration(registration, arrivalIndex, (long) arrivalIndex + weight));
     }
 

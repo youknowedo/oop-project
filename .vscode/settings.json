@@ -15,6 +15,5 @@
 				"cmd": "sh -c 'cd \"$(git rev-parse --show-toplevel)/server\" && ./mvnw -q --batch-mode spotless:apply -DspotlessFiles=\"${file}\"'"
 			}
 		]
-	},
-	"java.project.explorer.showNonJavaResources": false
+	}
 }

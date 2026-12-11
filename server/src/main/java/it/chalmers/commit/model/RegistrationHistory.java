@@ -9,6 +9,5 @@ public interface RegistrationHistory {
   /** Outcomes for this user, including the event date needed to identify late cancellations. */
   List<Outcome> pastRegistrationsOf(User user);
 
-  record Outcome(
-      RegistrationStatus status, LocalDateTime eventDate, LocalDateTime cancelledAt) {}
+  record Outcome(RegistrationStatus status, LocalDateTime eventDate, LocalDateTime cancelledAt) {}
 }

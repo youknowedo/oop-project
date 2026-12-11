@@ -40,8 +40,9 @@ public class WeightCalculator {
       } else if (registration.status() == RegistrationStatus.CANCELLED
           && registration.cancelledAt() != null
           && !registration.cancelledAt().isBefore(since)
-          && registration.cancelledAt().isAfter(
-              registration.eventDate().minusHours(LATE_CANCEL_HOURS))
+          && registration
+              .cancelledAt()
+              .isAfter(registration.eventDate().minusHours(LATE_CANCEL_HOURS))
           && registration.cancelledAt().isBefore(registration.eventDate())) {
         lateCancels++;
       }
