@@ -3,4 +3,6 @@ export interface User {
 	name: string;
 	role: 'STUDENT' | 'ORGANIZER';
 	foodPreferences: string[];
+	/** Missing for users without a picture, such as the dev users. */
+	pictureUrl?: string | null;
 }
