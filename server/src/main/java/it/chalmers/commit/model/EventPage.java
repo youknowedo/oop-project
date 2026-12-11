@@ -2,7 +2,7 @@ package it.chalmers.commit.model;
 
 /**
  * Which part of a list of events to return, and in what order. A null limit returns everything from
- * the offset. With listedOnly, drafts and finished events are left out.
+ * the offset. With listedOnly, drafts, cancelled and finished events are left out.
  */
 public record EventPage(Sort sort, int offset, Integer limit, boolean listedOnly) {
 

@@ -128,9 +128,10 @@ public class Events {
     // The same rule as EventStatus.atTime, which turns a published event into a finished one.
     if (page.listedOnly()) {
       hql.append(
-          " and e.status not in (:unpublished, :finished)"
+          " and e.status not in (:unpublished, :cancelled, :finished)"
               + " and not (e.status = :published and e.endDate <= :now)");
       parameters.put("unpublished", EventStatus.DRAFT);
+      parameters.put("cancelled", EventStatus.CANCELLED);
       parameters.put("finished", EventStatus.FINISHED);
       parameters.put("published", EventStatus.PUBLISHED);
       parameters.put("now", LocalDateTime.now());
