@@ -56,8 +56,7 @@
 	</button>
 	{#if open}
 		<div class="panel" id="user-menu-panel">
-			<p class="name">{user.name}</p>
-			<a class="item" href={resolve('/profil')}>Profil</a>
+			<a class="item name" href={resolve('/profil')} title={user.name}>{user.name}</a>
 			<a class="item" href={resolve('/anmalningar')}>Mina anmälningar</a>
 			{#if user.role === 'ORGANIZER'}
 				<a class="item" href={resolve('/host')}>Mina event</a>
@@ -102,20 +101,12 @@
 		top: calc(100% + 8px);
 		right: 0;
 		z-index: 10;
-		min-width: 200px;
+		width: 200px;
 		padding: 6px;
 		border: 1px solid var(--ui-border);
 		border-radius: var(--ui-radius);
 		background: var(--surface);
 		box-shadow: 0 8px 24px rgb(28 48 50 / 0.12);
-	}
-	.name {
-		margin: 0;
-		padding: 8px 10px 10px;
-		border-bottom: 1px solid var(--ui-border);
-		margin-bottom: 6px;
-		color: var(--ui-muted);
-		font-weight: 550;
 	}
 	form {
 		margin: 0;
@@ -132,6 +123,15 @@
 		text-align: left;
 		text-decoration: none;
 		cursor: pointer;
+	}
+	.name {
+		margin-bottom: 6px;
+		border-bottom: 1px solid var(--ui-border);
+		border-radius: 4px 4px 0 0;
+		font-weight: 550;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.item:hover {
 		background: var(--ui-background);
