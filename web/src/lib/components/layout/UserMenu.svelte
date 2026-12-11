@@ -80,10 +80,10 @@
 		display: grid;
 		place-content: center;
 		padding: 0;
-		border: 1px solid var(--ink);
+		border: 1px solid var(--ui-border);
 		border-radius: 50%;
-		background: var(--brand);
-		color: var(--ink);
+		background: var(--muted);
+		color: var(--ui-muted);
 		font-size: 14px;
 		font-weight: 700;
 		cursor: pointer;
@@ -96,10 +96,6 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-	}
-	.avatar:hover,
-	.avatar[aria-expanded='true'] {
-		background: var(--brand-soft);
 	}
 	.panel {
 		position: absolute;
