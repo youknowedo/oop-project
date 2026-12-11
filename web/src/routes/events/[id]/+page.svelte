@@ -23,7 +23,11 @@
 	>
 	{#if event.status === 'PUBLISHED'}
 		<div class="countdown-slot">
-			<Countdown startsAt={event.startsAt} endsAt={event.endsAt} />
+			<Countdown
+				startsAt={event.startsAt}
+				endsAt={event.endsAt}
+				signupDeadline={event.registrationDeadline}
+			/>
 		</div>
 	{/if}
 	<div class="detail-grid">
