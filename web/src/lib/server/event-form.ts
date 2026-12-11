@@ -13,6 +13,11 @@ export function eventFormValues(event: StudentEvent) {
 		location: event.location,
 		startsAt: localDateTime(event.startsAt),
 		endsAt: localDateTime(event.endsAt),
+		// Empty when sign-up closes at the start, so the deadline follows a new start time.
+		signupDeadline:
+			event.registrationDeadline === event.startsAt
+				? ''
+				: localDateTime(event.registrationDeadline),
 		capacity: String(event.capacity),
 		price: String(event.price),
 		includesFood: event.includesFood
@@ -37,6 +42,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		location: field('location'),
 		startsAt: field('startsAt'),
 		endsAt: field('endsAt'),
+		signupDeadline: field('signupDeadline'),
 		capacity: field('capacity'),
 		price: field('price'),
 		includesFood: data.get('includesFood') === 'on'
@@ -61,13 +67,11 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	}
 	if (original?.status !== 'DRAFT' && Date.parse(startsAt) <= Date.now())
 		return invalid('Välj en starttid i framtiden.');
-	// A deadline of its own is kept. Otherwise sign-up stays open until the event starts.
-	const deadline =
-		original && original.registrationDeadline !== original.startsAt
-			? original.registrationDeadline
-			: undefined;
+	// Empty keeps sign-up open until the event starts. A past time closes it right away.
+	const deadline = values.signupDeadline ? stockholmTime(values.signupDeadline) : undefined;
+	if (values.signupDeadline && !deadline) return invalid('Ange en giltig tid för sista anmälan.');
 	if (deadline && Date.parse(deadline) > Date.parse(startsAt))
-		return invalid('Eventet kan inte börja före sista anmälan.');
+		return invalid('Sista anmälan kan inte vara efter att eventet börjar.');
 	const capacity = Number(values.capacity);
 	const price = Number(values.price);
 	// The API stores both as 32-bit integers.
@@ -91,7 +95,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			location: values.location,
 			price,
 			capacity,
-			signupDeadline: deadline ? localDateTime(deadline) : null,
+			signupDeadline: values.signupDeadline || null,
 			dressCode: original?.dressCode ?? 'Valfri',
 			includesFood: values.includesFood
 		} satisfies EventBody,

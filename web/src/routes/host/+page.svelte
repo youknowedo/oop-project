@@ -4,7 +4,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 </script>
 
 <svelte:head><title>Arrangörsvy — commit</title></svelte:head>
@@ -17,6 +17,7 @@
 		</div>
 		<a class="button" href={resolve('/host/skapa')}><Icon name="plus" size={18} />Lägg upp event</a>
 	</header>
+	{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}
 	{#if data.events.length}
 		<EventList events={data.events} editable />
 	{:else}
@@ -32,6 +33,10 @@
 		align-items: end;
 		gap: 20px;
 		margin-bottom: 32px;
+	}
+	.form-error {
+		color: var(--danger);
+		margin-bottom: 16px;
 	}
 	.eyebrow {
 		color: var(--ui-muted);

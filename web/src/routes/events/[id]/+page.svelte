@@ -80,6 +80,13 @@
 				{:else}<button class="button signup-button" disabled
 						>{registrationLabels[event.registrationStatus]}</button
 					>{/if}
+				{#if event.status === 'PUBLISHED'}
+					<Countdown
+						startsAt={event.startsAt}
+						endsAt={event.endsAt}
+						signupDeadline={event.registrationDeadline}
+					/>
+				{/if}
 				<p class="deadline">
 					Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
 						event.registrationDeadline

@@ -16,10 +16,12 @@
 <script lang="ts">
 	let {
 		startsAt,
-		endsAt
+		endsAt,
+		signupDeadline
 	}: {
 		startsAt: string;
 		endsAt: string;
+		signupDeadline: string;
 	} = $props();
 
 	let now = $derived(currentTime());
@@ -27,18 +29,26 @@
 	let startTime = $derived(Date.parse(startsAt));
 	let endTime = $derived(Date.parse(endsAt));
 
-	// Rounded up, so it never says zero minutes before the event has started.
-	let remainingMinutes = $derived(Math.ceil((startTime - now) / 60_000));
-	let hours = $derived(Math.floor(remainingMinutes / 60));
-	let minutes = $derived(remainingMinutes % 60);
+	let deadline = $derived(Date.parse(signupDeadline));
+	// A deadline at the start would only repeat the start countdown.
+	let showDeadline = $derived(deadline < startTime && now < deadline);
+
+	// Rounded up, so it never says zero minutes before the time is reached.
+	function timeLeft(until: number) {
+		const total = Math.ceil((until - now) / 60_000);
+		const days = Math.floor(total / (24 * 60));
+		const hours = Math.floor(total / 60) % 24;
+		const minutes = total % 60;
+		return `${days > 0 ? `${days} d ` : ''}${hours > 0 ? `${hours} h ` : ''}${minutes} min`;
+	}
 </script>
 
-{#if now >= startTime && now < endTime}
+{#if showDeadline}
+	<div class="countdown">Anmälan stänger om {timeLeft(deadline)}</div>
+{:else if now >= startTime && now < endTime}
 	<div class="countdown">Eventet pågår!</div>
-{:else if now < startTime && remainingMinutes <= 24 * 60}
-	<div class="countdown">
-		Startar om {hours > 0 ? `${hours} h ` : ''}{minutes} min
-	</div>
+{:else if now < startTime && startTime - now <= 24 * 60 * 60_000}
+	<div class="countdown">Startar om {timeLeft(startTime)}</div>
 {/if}
 
 <style>
