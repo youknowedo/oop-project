@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import Countdown from '#lib/features/events/components/Countdown.svelte';
 	import EventFacts from '#lib/features/events/components/EventFacts.svelte';
 	import { formatDate, formatTime, registrationLabels } from '#lib/features/events/format.ts';
 	import type { PageProps } from './$types';
@@ -20,6 +21,11 @@
 	<a class="text-link back-link" href={`${resolve('/')}#events`}
 		><Icon name="arrow-left" size={17} />Alla event</a
 	>
+	{#if event.status === 'PUBLISHED'}
+		<div class="countdown-slot">
+			<Countdown startsAt={event.startsAt} endsAt={event.endsAt} />
+		</div>
+	{/if}
 	<div class="detail-grid">
 		<article>
 			<div class="event-labels">
@@ -85,6 +91,10 @@
 </div>
 
 <style>
+	.countdown-slot {
+		--countdown-margin: 0 0 24px;
+		--countdown-radius: var(--ui-radius);
+	}
 	.detail-grid {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 360px;
