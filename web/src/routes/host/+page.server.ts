@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
+import { searchEvents } from '#lib/server/event-search.ts';
 import { closeSignUp, listHostEvents } from '#lib/server/events.ts';
 import { actionError } from '#lib/server/api.ts';
 import { requireOrganizer } from '#lib/server/session.ts';
@@ -7,7 +8,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ cookies, url }) => {
 	await requireOrganizer(cookies, url);
-	return { events: await listHostEvents(cookies) };
+	return searchEvents(url.searchParams, (filters) => listHostEvents(cookies, filters));
 }) satisfies PageServerLoad;
 
 export const actions = {

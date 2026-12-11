@@ -1,9 +1,12 @@
 package it.chalmers.commit.model;
 
-import jakarta.persistence.LockModeType;
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import org.hibernate.LockMode;
 import org.hibernate.Session;
 
 /**
@@ -20,6 +23,28 @@ public class Events {
   private static final String SELECT_WITH_REGISTRATIONS =
       "select e from Event e join fetch e.poster"
           + " left join fetch e.registrations r left join fetch r.user";
+  private static final String EVENT_ORDER = " order by e.date, e.id";
+  private static final String EVENT_ORDER_TIEBREAK = ", e.date, e.id";
+  private static final String SEARCH_TEXT =
+      """
+      concat(e.name, ' ', e.description, ' ', e.info.summary, ' ', e.info.location, ' ',
+        case e.info.category
+          when SITTNING then :sittningLabel
+          when PUB then :pubLabel
+          when STUDY_LIFE then :studyLifeLabel
+        end)
+      """;
+  // Use Unicode case conversion even if the database's default locale is C. strpos treats
+  // percent and underscore as literal characters, like the search form does.
+  private static final String TEXT_MATCH =
+      """
+       and cast(sql('not exists (
+         select 1 from string_to_table(cast(? as text), ?) as terms(word)
+         where strpos(lower(normalize(?, NFC) collate pg_catalog."unicode"),
+                      lower(terms.word collate pg_catalog."unicode")) = 0
+       )', :searchWords, ' ', %s) as Boolean) = true
+      """
+          .formatted(SEARCH_TEXT);
 
   private final Database database;
 
@@ -50,9 +75,89 @@ public class Events {
     return database.inTransaction(
         session ->
             session
-                .createSelectionQuery(
-                    SELECT_WITH_REGISTRATIONS + " order by e.date, e.id", Event.class)
+                .createSelectionQuery(SELECT_WITH_REGISTRATIONS + EVENT_ORDER, Event.class)
                 .getResultList());
+  }
+
+  /** Public events and, for a signed-in viewer, their own drafts. */
+  public List<Event> searchVisibleTo(User viewer, EventSearch search, EventPage page) {
+    return viewer == null
+        ? search(search, page, "e.status <> :draft", Map.of("draft", EventStatus.DRAFT))
+        : search(
+            search,
+            page,
+            "(e.status <> :draft or e.poster.id = :viewerId)",
+            Map.of("draft", EventStatus.DRAFT, "viewerId", viewer.getId()));
+  }
+
+  /** Events belonging to one organizer, including their drafts. */
+  public List<Event> searchOwnedBy(User organizer, EventSearch search, EventPage page) {
+    return search(
+        search, page, "e.poster.id = :organizerId", Map.of("organizerId", organizer.getId()));
+  }
+
+  private List<Event> search(
+      EventSearch search, EventPage page, String access, Map<String, Object> accessParams) {
+    // PostgreSQL text cannot contain a NUL character, so such a term can never match.
+    if (search.searchWords().stream().anyMatch(word -> word.indexOf(0) >= 0)) {
+      return List.of();
+    }
+
+    StringBuilder hql = new StringBuilder("select e.id from Event e where " + access);
+    Map<String, Object> parameters = new HashMap<>(accessParams);
+    if (search.selectedCategory() != null) {
+      hql.append(" and e.info.category = :category");
+      parameters.put("category", search.selectedCategory());
+    }
+    if (search.fromDate() != null) {
+      hql.append(" and e.date >= :fromDate");
+      parameters.put("fromDate", search.fromDate().atStartOfDay());
+    }
+    if (search.toDate() != null) {
+      hql.append(" and e.date < :endExclusive");
+      parameters.put("endExclusive", search.toDate().plusDays(1).atStartOfDay());
+    }
+    if (!search.searchWords().isEmpty()) {
+      hql.append(TEXT_MATCH);
+      parameters.put("searchWords", String.join(" ", search.searchWords()));
+      parameters.put("sittningLabel", EventCategory.SITTNING.label());
+      parameters.put("pubLabel", EventCategory.PUB.label());
+      parameters.put("studyLifeLabel", EventCategory.STUDY_LIFE.label());
+    }
+
+    // The same rule as EventStatus.atTime, which turns a published event into a finished one.
+    if (page.listedOnly()) {
+      hql.append(
+          " and e.status not in (:unpublished, :finished)"
+              + " and not (e.status = :published and e.endDate <= :now)");
+      parameters.put("unpublished", EventStatus.DRAFT);
+      parameters.put("finished", EventStatus.FINISHED);
+      parameters.put("published", EventStatus.PUBLISHED);
+      parameters.put("now", LocalDateTime.now());
+    }
+
+    String order = " order by " + page.sort().order() + EVENT_ORDER_TIEBREAK;
+    String statement = hql.append(order).toString();
+    return database.inTransaction(
+        session -> {
+          // The page is picked by ID first. A limit on the query that also reads the registrations
+          // would count one row per registration, not one per event.
+          var idQuery = session.createSelectionQuery(statement, String.class);
+          parameters.forEach(idQuery::setParameter);
+          idQuery.setFirstResult(page.offset());
+          if (page.limit() != null) {
+            idQuery.setMaxResults(page.limit());
+          }
+          List<String> ids = idQuery.getResultList();
+          if (ids.isEmpty()) {
+            return List.of();
+          }
+          return session
+              .createSelectionQuery(
+                  SELECT_WITH_REGISTRATIONS + " where e.id in (:ids)" + order, Event.class)
+              .setParameter("ids", ids)
+              .getResultList();
+        });
   }
 
   /**
@@ -123,7 +228,7 @@ public class Events {
 
   // Locks the event's row until the transaction ends. Others that want to change it wait here.
   private static Optional<Event> lock(Session session, String id) {
-    return Optional.ofNullable(session.find(Event.class, id, LockModeType.PESSIMISTIC_WRITE));
+    return Optional.ofNullable(session.find(Event.class, id, LockMode.PESSIMISTIC_WRITE));
   }
 
   // Without reading the image first. Hibernate saves the event's new banner ID before the query.

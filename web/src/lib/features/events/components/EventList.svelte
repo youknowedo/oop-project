@@ -2,21 +2,51 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import EventCard from './EventCard.svelte';
-	import { canEditEvent, eventCategories, type EventCategory, type StudentEvent } from '../types';
-	let { events, editable = false }: { events: StudentEvent[]; editable?: boolean } = $props();
-	let category = $state<EventCategory | 'Alla'>('Alla');
-	let search = $state('');
-	const categories = ['Alla', ...eventCategories] as const;
-	let filteredEvents = $derived(
-		events.filter((event) => {
-			const matchesCategory = category === 'Alla' || event.category === category;
-			const query = search.trim().toLocaleLowerCase('sv-SE');
-			const matchesSearch = `${event.title} ${event.summary} ${event.location} ${event.category}`
-				.toLocaleLowerCase('sv-SE')
-				.includes(query);
-			return matchesCategory && matchesSearch;
-		})
-	);
+	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { canEditEvent, type StudentEvent } from '../types';
+
+	let {
+		events,
+		hasMore,
+		editable = false,
+		searching = false
+	}: {
+		events: StudentEvent[];
+		hasMore: boolean;
+		editable?: boolean;
+		searching?: boolean;
+	} = $props();
+
+	// The first page comes with the page itself. Both start over when a new search arrives.
+	let shown = $derived(events);
+	let more = $derived(hasMore);
+	let loading = $state(false);
+	let failed = $state(false);
+
+	async function loadMore() {
+		const search = events;
+		const params = new URLSearchParams(page.url.search);
+		params.set('offset', String(shown.length));
+		if (editable) params.set('host', 'true');
+		loading = true;
+		failed = false;
+		try {
+			const response = await fetch(`${resolve('/event-pages')}?${params}`);
+			if (!response.ok) throw new Error(`Loading events failed: ${response.status}`);
+			const next: { events: StudentEvent[]; hasMore: boolean } = await response.json();
+			// The answer belongs to an old search if a new one has arrived meanwhile.
+			if (search !== events) return;
+			// Events that were added since can push one that is already shown onto the next page.
+			const ids = new Set(shown.map((event) => event.id));
+			shown = [...shown, ...next.events.filter((event) => !ids.has(event.id))];
+			more = next.hasMore;
+		} catch {
+			failed = true;
+		} finally {
+			loading = false;
+		}
+	}
 
 	// Cards in a row are equally tall, but a card without a countdown banner must not grow into the
 	// banner's height. CSS cannot tell which cards share a row, so that is measured here.
@@ -53,22 +83,9 @@
 	}
 </script>
 
-<div class="filter-bar">
-	<div class="filters" role="group" aria-label="Filtrera efter typ av event">
-		{#each categories as item}<button
-				class:active={category === item}
-				aria-pressed={category === item}
-				onclick={() => (category = item)}>{item}</button
-			>{/each}
-	</div>
-	<div class="search-field">
-		<Icon name="search" size={18} /><label class="sr-only" for="event-search">Sök event</label
-		><input id="event-search" type="search" placeholder="Sök event…" bind:value={search} />
-	</div>
-</div>
-{#if filteredEvents.length}
+{#if shown.length}
 	<div class="event-grid" {@attach skipBannerHeight}>
-		{#each filteredEvents as event (event.id)}
+		{#each shown as event (event.id)}
 			{#if editable}
 				<div class="editable-card">
 					<EventCard {event} />
@@ -118,85 +135,37 @@
 			{/if}
 		{/each}
 	</div>
-{:else if events.length === 0}
+{:else if searching}
+	<div class="empty-state">
+		<Icon name="search" size={28} />
+		<h3>Inga event matchar din sökning.</h3>
+		<p>Prova en annan sökning eller rensa filtren.</p>
+	</div>
+{:else}
 	<div class="empty-state">
 		<Icon name="calendar" size={28} />
 		<h3>Lite tomt här just nu.</h3>
 		<p>Det finns inga event ännu.</p>
 	</div>
-{:else}
-	<div class="empty-state">
-		<Icon name="search" size={28} />
-		<h3>Lite tomt här just nu.</h3>
-		<p>Prova en annan sökning eller visa alla event.</p>
-		<button
-			class="button button-secondary"
-			onclick={() => {
-				category = 'Alla';
-				search = '';
-			}}>Rensa filter</button
-		>
+{/if}
+{#if more}
+	<div class="load-more">
+		<Button variant="outline" size="lg" class="h-11 px-5" disabled={loading} onclick={loadMore}>
+			{loading ? 'Laddar…' : 'Ladda fler'}
+		</Button>
+		{#if failed}<p role="alert">Kunde inte ladda fler event. Försök igen.</p>{/if}
 	</div>
 {/if}
 <p class="result-count" aria-live="polite">
-	Visar {filteredEvents.length} av {events.length} event
+	Visar {shown.length} event
 </p>
 
 <style>
-	.filter-bar {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		gap: 20px;
-		margin-bottom: 24px;
-	}
-	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-	}
-	.filters button {
-		border: 1px solid transparent;
-		border-radius: 5px;
-		padding: 9px 15px;
-		background: transparent;
-		font-size: 13px;
-		color: var(--ui-muted);
-		cursor: pointer;
-	}
-	.filters button:hover {
-		color: var(--ink);
-		background: var(--surface);
-	}
-	.filters button.active {
-		color: var(--ink);
-		background: var(--surface);
-		border-color: var(--ink);
-	}
-	.search-field {
-		display: flex;
-		align-items: center;
-		gap: 9px;
-		padding: 0 13px;
-		background: var(--surface);
-		border: 1px solid var(--ui-border);
-		border-radius: 5px;
-		color: var(--ui-muted);
-	}
-	.search-field input {
-		width: 175px;
-		padding: 10px 0;
-		background: transparent;
-		border: 0;
-		border-radius: 0;
-		font-size: 13px;
-	}
-	.search-field:focus-within {
-		outline: 2px solid var(--brand-dark);
-		outline-offset: 2px;
-	}
-	.search-field input:focus-visible {
-		outline: none;
+	.load-more {
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		margin-top: 24px;
 	}
 	.result-count {
 		color: var(--ui-muted);
@@ -244,22 +213,6 @@
 	@media (max-width: 720px) {
 		.event-grid {
 			grid-template-columns: minmax(0, 1fr);
-		}
-		.filter-bar {
-			align-items: stretch;
-			flex-direction: column;
-			gap: 14px;
-		}
-		.search-field input {
-			width: 100%;
-		}
-	}
-	@media (max-width: 560px) {
-		.filters {
-			gap: 3px;
-		}
-		.filters button {
-			padding-inline: 12px;
 		}
 	}
 </style>
