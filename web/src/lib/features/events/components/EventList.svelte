@@ -4,7 +4,9 @@
 	import { resolve } from '$app/paths';
 	import EventCard from './EventCard.svelte';
 	import { page } from '$app/state';
-	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+	import { cn } from '#lib/utils.ts';
 	import { canEditEvent, type StudentEvent } from '../types';
 	import { fromQuery, type ManageList } from '../manage';
 
@@ -93,52 +95,64 @@
 	>
 		{#each shown as event (event.id)}
 			{#if manage}
-				<!-- The card fills the height that its buttons leave over. -->
-				<div class="grid min-w-0 auto-rows-auto grid-rows-[1fr] gap-2">
+				<!-- The menu sits over the card's top right corner. It cannot be inside the card's link. -->
+				<div class="relative grid min-w-0 grid-rows-[1fr]">
 					<EventCard {event} list={manage} />
-					<!-- Nobody can sign up for a draft. -->
-					{#if event.status !== 'DRAFT'}
-						<Button
-							variant="outline"
-							class="h-11"
-							href={resolve('/host/anmalda/[id]', { id: event.id }) + fromQuery(manage)}
-							>Visa anmälda<span class="sr-only"> till {event.title}</span></Button
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger
+							class={cn(
+								buttonVariants({ variant: 'outline', size: 'icon' }),
+								'absolute top-2 right-2 z-10 bg-card'
+							)}
+							aria-label={`Åtgärder för ${event.title}`}
 						>
-					{/if}
-					{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
-						<form class="grid" method="POST" action="?/closeSignUp">
-							<input type="hidden" name="id" value={event.id} />
-							<Button type="submit" variant="outline" class="h-11"
-								>Stäng anmälan<span class="sr-only"> till {event.title}</span></Button
-							>
-						</form>
-					{/if}
-					{#if canEditEvent(event)}
-						<div class="grid auto-cols-fr grid-flow-col gap-2">
-							<Button
-								variant="outline"
-								class="h-11"
-								href={resolve('/host/redigera/[id]', { id: event.id }) + fromQuery(manage)}
-								>Redigera<span class="sr-only"> {event.title}</span></Button
-							>
-							<Button
-								variant="outline"
-								class="h-11"
-								href={resolve('/host/bekrafta/[id]', { id: event.id }) + fromQuery(manage)}
-								>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}<span class="sr-only">
-									{event.title}</span
-								></Button
-							>
-						</div>
-					{:else}
-						<Button variant="outline" class="h-11" disabled>
-							{event.status === 'CANCELLED'
-								? 'Inställt'
-								: event.status === 'FINISHED'
-									? 'Avslutat'
-									: 'Påbörjat'} · Redigering låst
-						</Button>
-					{/if}
+							<Icon name="ellipsis-vertical" size={18} />
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end" class="min-w-56">
+							<!-- Nobody can sign up for a draft. -->
+							{#if event.status !== 'DRAFT'}
+								<DropdownMenu.Item>
+									{#snippet child({ props })}
+										<a
+											{...props}
+											href={resolve('/host/anmalda/[id]', { id: event.id }) + fromQuery(manage)}
+											>Visa anmälda</a
+										>
+									{/snippet}
+								</DropdownMenu.Item>
+							{/if}
+							{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
+								<form method="POST" action="?/closeSignUp">
+									<input type="hidden" name="id" value={event.id} />
+									<DropdownMenu.Item class="w-full">
+										{#snippet child({ props })}
+											<button {...props} type="submit">Stäng anmälan</button>
+										{/snippet}
+									</DropdownMenu.Item>
+								</form>
+							{/if}
+							{#if canEditEvent(event)}
+								<DropdownMenu.Item>
+									{#snippet child({ props })}
+										<a
+											{...props}
+											href={resolve('/host/redigera/[id]', { id: event.id }) + fromQuery(manage)}
+											>Redigera</a
+										>
+									{/snippet}
+								</DropdownMenu.Item>
+								<DropdownMenu.Item>
+									{#snippet child({ props })}
+										<a
+											{...props}
+											href={resolve('/host/bekrafta/[id]', { id: event.id }) + fromQuery(manage)}
+											>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
+										>
+									{/snippet}
+								</DropdownMenu.Item>
+							{/if}
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
 				</div>
 			{:else}
 				<EventCard {event} />

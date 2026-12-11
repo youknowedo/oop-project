@@ -13,6 +13,7 @@
 		| 'user'
 		| 'shirt'
 		| 'utensils'
+		| 'ellipsis-vertical'
 		| 'close';
 	let { name, size = 20 }: { name: IconName; size?: number } = $props();
 	const paths: Record<IconName, string> = {
@@ -30,6 +31,8 @@
 		user: 'M8 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0ZM6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2',
 		shirt: 'm15 4 6 2v5h-3v8a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-8H3V6l6-2a3 3 0 0 0 6 0Z',
 		utensils: 'M19 3v12h-5c0-3.7.2-7.4 5-12Zm0 12v6M8 3v18M5 3v3a3 3 0 1 0 6 0V3',
+		'ellipsis-vertical':
+			'M11 5a1 1 0 1 0 2 0 1 1 0 1 0-2 0Zm0 7a1 1 0 1 0 2 0 1 1 0 1 0-2 0Zm0 7a1 1 0 1 0 2 0 1 1 0 1 0-2 0Z',
 		close: 'm6 6 12 12M6 18 18 6'
 	};
 </script>
