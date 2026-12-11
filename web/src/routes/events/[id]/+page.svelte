@@ -58,7 +58,6 @@
 			</dl>
 		</article>
 		<aside class="panel signup-panel" aria-label="Eventinformation och anmälan">
-			<p class="eyebrow">Bra att veta</p>
 			<EventFacts {event} />
 			{#if cancelled}
 				<p class="cancelled-note"><strong>Inställt.</strong> Eventet blir inte av.</p>
@@ -155,9 +154,6 @@
 	}
 	.signup-panel {
 		border-top: 3px solid var(--brand);
-	}
-	.signup-panel > .eyebrow {
-		margin-bottom: 14px;
 	}
 	.registration-status {
 		display: flex;

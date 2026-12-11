@@ -19,7 +19,6 @@
 		><Icon name="arrow-left" size={17} />Till eventlistan</a
 	>
 	<header>
-		<p class="eyebrow">Arrangörsvy</p>
 		<h1 class="page-title">Anmälda</h1>
 		<p>
 			<strong>{event.title}</strong>, {formatDate(event.startsAt)} kl. {formatTime(event.startsAt)}.

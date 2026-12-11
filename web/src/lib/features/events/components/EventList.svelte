@@ -66,9 +66,6 @@
 		><input id="event-search" type="search" placeholder="Sök event…" bind:value={search} />
 	</div>
 </div>
-<p class="result-count" aria-live="polite">
-	Visar {filteredEvents.length} av {events.length} event
-</p>
 {#if filteredEvents.length}
 	<div class="event-grid" {@attach skipBannerHeight}>
 		{#each filteredEvents as event (event.id)}
@@ -141,6 +138,9 @@
 		>
 	</div>
 {/if}
+<p class="result-count" aria-live="polite">
+	Visar {filteredEvents.length} av {events.length} event
+</p>
 
 <style>
 	.filter-bar {
@@ -148,6 +148,7 @@
 		justify-content: space-between;
 		align-items: center;
 		gap: 20px;
+		margin-bottom: 24px;
 	}
 	.filters {
 		display: flex;
@@ -200,7 +201,7 @@
 	.result-count {
 		color: var(--ui-muted);
 		font-size: 12px;
-		margin: 18px 0 16px;
+		margin-top: 20px;
 	}
 	.event-grid {
 		display: grid;

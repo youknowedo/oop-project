@@ -26,7 +26,6 @@
 <svelte:head><title>Profil — commit</title></svelte:head>
 
 <section class="page-container container" aria-labelledby="profile-heading">
-	<p class="eyebrow">Ditt konto</p>
 	<h1 class="page-title" id="profile-heading">Profil</h1>
 
 	<form class="panel" method="POST" use:enhance={submit} aria-busy={submitting}>
@@ -61,10 +60,6 @@
 </section>
 
 <style>
-	.eyebrow {
-		color: var(--ui-muted);
-		margin-bottom: 8px;
-	}
 	.page-title {
 		margin-bottom: 32px;
 	}
