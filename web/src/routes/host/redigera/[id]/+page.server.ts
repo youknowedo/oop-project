@@ -1,6 +1,6 @@
 import { fail, redirect, type Cookies } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { requireOwnChangeableEvent, updateEvent } from '#lib/server/events.ts';
+import { requireOwnChangeableEvent, saveBanner, updateEvent } from '#lib/server/events.ts';
 import { eventFormValues, validateEventForm } from '#lib/server/event-form.ts';
 import { actionError } from '#lib/server/api.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -24,6 +24,15 @@ export const actions = {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, {
 				message: 'Ändringarna kunde inte sparas. Öppna Mina event och försök igen.',
+				values: result.values
+			});
+		}
+		try {
+			await saveBanner(cookies, event.id, result.banner);
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, {
+				message: 'Eventet sparades, men inte bannern. Välj en annan bild och försök igen.',
 				values: result.values
 			});
 		}

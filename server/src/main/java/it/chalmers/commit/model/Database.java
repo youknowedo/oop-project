@@ -17,7 +17,7 @@ public class Database implements AutoCloseable {
 
   /** Every entity class. Add new entities here so Hibernate knows about them. */
   private static final List<Class<?>> ENTITIES =
-      List.of(User.class, LoginSession.class, Event.class, Registration.class);
+      List.of(User.class, LoginSession.class, Event.class, Registration.class, EventBanner.class);
 
   private final SessionFactory sessionFactory;
 

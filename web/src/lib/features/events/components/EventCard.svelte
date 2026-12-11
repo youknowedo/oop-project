@@ -14,6 +14,7 @@
 		? resolve('/host/redigera/[id]', { id: event.id })
 		: resolve('/events/[id]', { id: event.id })}
 >
+	{#if event.bannerUrl}<img class="banner" src={event.bannerUrl} alt="" loading="lazy" />{/if}
 	{#if event.status === 'PUBLISHED'}
 		<Countdown
 			startsAt={event.startsAt}
@@ -71,6 +72,18 @@
 	.event-card:target {
 		outline: 2px solid var(--brand-dark);
 		outline-offset: 3px;
+	}
+	.banner {
+		width: calc(100% + 48px);
+		max-width: none;
+		margin: -24px -24px 24px;
+		aspect-ratio: 3 / 1;
+		object-fit: cover;
+		border-radius: var(--ui-radius) var(--ui-radius) 0 0;
+	}
+	/* A countdown under the image has no card corners to follow. */
+	.banner + :global(.countdown) {
+		border-radius: 0;
 	}
 	.card-top {
 		display: flex;

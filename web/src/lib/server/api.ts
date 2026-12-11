@@ -28,12 +28,14 @@ export async function api<T>(
 	const token = cookies.get(sessionCookie);
 	const headers = new Headers();
 	if (token) headers.set('cookie', `${sessionCookie}=${token}`);
-	if (body !== undefined) headers.set('content-type', 'application/json');
+	// A file is sent as it is, anything else as JSON.
+	const file = body instanceof Blob ? body : undefined;
+	if (body !== undefined) headers.set('content-type', file ? file.type : 'application/json');
 
 	const response = await fetch(`${apiUrl}/api${path}`, {
 		method,
 		headers,
-		body: body === undefined ? undefined : JSON.stringify(body)
+		body: file ?? (body === undefined ? undefined : JSON.stringify(body))
 	});
 	if (!response.ok) {
 		const { error } = await response.json().catch(() => ({ error: response.statusText }));
@@ -78,6 +80,13 @@ export async function devLoginEnabled(): Promise<boolean> {
 // are shared between ports, so the session still reaches the web app.
 export function gammaLoginUrl(dev: boolean) {
 	return dev ? `${apiUrl}/api/login/gamma` : '/api/login/gamma';
+}
+
+// Where the browser loads an event's banner from, found the same way as the Gamma login. The
+// banner's ID is in the URL, so a new banner is not hidden by a cached old one.
+export function bannerUrl(dev: boolean, eventId: string, bannerId: string) {
+	const path = `/api/events/${encodeURIComponent(eventId)}/banner?v=${encodeURIComponent(bannerId)}`;
+	return dev ? `${apiUrl}${path}` : path;
 }
 
 export function loginPath(returnTo: string) {
