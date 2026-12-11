@@ -6,6 +6,8 @@
 	let { user }: { user: User } = $props();
 	let open = $state(false);
 	let root: HTMLDivElement;
+	// The address of a picture that could not be loaded, so the initials are shown instead.
+	let failedPicture = $state<string>();
 
 	let initials = $derived(
 		user.name
@@ -39,8 +41,19 @@
 		aria-expanded={open}
 		aria-controls="user-menu-panel"
 		aria-label={`Konto: ${user.name}`}
-		onclick={() => (open = !open)}>{initials}</button
+		onclick={() => (open = !open)}
 	>
+		{#if user.pictureUrl && user.pictureUrl !== failedPicture}
+			<img
+				src={user.pictureUrl}
+				alt=""
+				referrerpolicy="no-referrer"
+				onerror={() => (failedPicture = user.pictureUrl ?? undefined)}
+			/>
+		{:else}
+			{initials}
+		{/if}
+	</button>
 	{#if open}
 		<div class="panel" id="user-menu-panel">
 			<p class="name">{user.name}</p>
@@ -73,6 +86,12 @@
 		font-size: 14px;
 		font-weight: 700;
 		cursor: pointer;
+		overflow: hidden;
+	}
+	.avatar img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 	.avatar:hover,
 	.avatar[aria-expanded='true'] {

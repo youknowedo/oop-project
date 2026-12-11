@@ -84,11 +84,12 @@ Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization 
 
 ### Gamma login
 
-Gamma at `https://auth.chalmers.it` is an OpenID Connect provider. The server uses the authorization code flow with PKCE (S256), and asks for the scopes `openid profile`.
+Gamma at `https://auth.chalmers.it` is an OpenID Connect provider. The server uses the authorization code flow with PKCE (S256), and asks for the scopes `openid profile email`.
 
 - `GET /api/login/gamma` redirects the browser to Gamma. A random `state` and PKCE verifier are kept in the `commit_gamma_login` cookie (`HttpOnly`, `SameSite=Lax`, path `/api/login/gamma`, 10 minutes).
 - Gamma redirects back to `GET /api/login/gamma/callback`. The server checks `state` against the cookie, exchanges the code at `/oauth2/token` (client secret sent with HTTP Basic), and reads `/oauth2/userinfo`.
-- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`, named from `name` (or `nickname`, or `cid`). Later logins do not change the stored name or role.
+- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`, named from `name` (or `nickname`, or `cid`). Later logins do not change the stored name or role. The `email` claim is stored on every login, so it follows what Gamma says. It is not returned by the API.
+- The address of the profile picture (`picture`) is stored at every login, because it changes when the user changes their picture. The picture itself stays at Gamma, and the browser loads it from there.
 - On success the server starts a session as for any login and redirects to `WEB_ORIGIN/`. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/login?gamma=failed`.
 
 Settings:
@@ -193,6 +194,7 @@ classDiagram
         -String name
         -Role role
         -List~String~ foodPreferences
+        -String pictureUrl
     }
     class Event {
         -String id

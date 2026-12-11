@@ -15,6 +15,7 @@ import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.hibernate.Length;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Fetch;
@@ -28,6 +29,11 @@ public class User {
 
   @Column(nullable = false, length = Length.LONG32)
   private String name;
+
+  // Null for users without one: the dev users, and Gamma users who have not logged in since the
+  // column was added.
+  @Column(length = Length.LONG32)
+  private String email;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
@@ -46,6 +52,10 @@ public class User {
   @OrderColumn(name = "position")
   @Column(name = "food_preference", nullable = false, length = Length.LONG32)
   private List<String> foodPreferences;
+
+  // Null if there is no picture, as for the dev users.
+  @Column(name = "picture_url", length = Length.LONG32)
+  private String pictureUrl;
 
   /** For Hibernate, which fills in the fields itself. */
   protected User() {}
@@ -77,8 +87,26 @@ public class User {
     return this.id;
   }
 
+  public Optional<String> getEmail() {
+    return Optional.ofNullable(email);
+  }
+
+  /** Sets the email address. {@code null} or a blank one means the user has none. */
+  public void updateEmail(String newEmail) {
+    this.email = newEmail == null || newEmail.isBlank() ? null : newEmail.strip();
+  }
+
   public UserRole getRole() {
     return this.role;
+  }
+
+  /** The address of the user's profile picture, or null if there is none. */
+  public String getPictureUrl() {
+    return this.pictureUrl;
+  }
+
+  public void updatePictureUrl(String newPictureUrl) {
+    this.pictureUrl = newPictureUrl;
   }
 
   /** Sets the display name, without surrounding whitespace. A blank name is rejected. */
