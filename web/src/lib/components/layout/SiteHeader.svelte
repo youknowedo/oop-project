@@ -37,7 +37,7 @@
 			{#if page.data.user}
 				<UserMenu user={page.data.user} />
 			{:else}
-				<Button variant="outline" href={resolve('/login')}>Logga in</Button>
+				<Button class="h-11 px-5" href={resolve('/login')}>Logga in</Button>
 			{/if}
 		</nav>
 	</div>
