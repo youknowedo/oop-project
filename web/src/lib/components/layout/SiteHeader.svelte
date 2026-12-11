@@ -5,14 +5,6 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { Separator } from '#lib/components/ui/separator/index.ts';
 	import UserMenu from '#lib/components/layout/UserMenu.svelte';
-	// Only a signed-in user has sign-ups to show.
-	let link = $derived(
-		page.route.id?.startsWith('/host')
-			? { href: resolve('/host'), label: 'Mina event' }
-			: page.data.user
-				? { href: resolve('/anmalningar'), label: 'Mina anmälningar' }
-				: { href: `${resolve('/')}#events`, label: 'Alla event' }
-	);
 </script>
 
 <header class="border-b bg-(--surface)">
@@ -27,7 +19,11 @@
 			commit<span class="text-(--brand-dark)">.</span>
 		</a>
 		<nav class="flex items-center gap-7 max-[640px]:gap-4" aria-label="Huvudmeny">
-			<Button variant="link" class="px-0 text-(--ink)" href={link.href}>{link.label}</Button>
+			{#if page.data.user}
+				<Button variant="link" class="px-0 text-(--ink)" href={resolve('/anmalningar')}
+					>Mina anmälningar</Button
+				>
+			{/if}
 			<Button
 				variant="link"
 				class="px-0 text-(--ink) max-[760px]:hidden"
