@@ -2,6 +2,7 @@ package it.chalmers.commit.model;
 
 import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import org.hibernate.Session;
@@ -22,13 +23,20 @@ public class Events {
           + " left join fetch e.registrations r left join fetch r.user";
 
   private final Database database;
+  private AllocationStrategy allocationStrategy = new FirstComeFirstServed();
 
   public Events(Database database) {
     this.database = database;
   }
 
+  /** Sets the allocation rule used whenever an event is loaded or changed. */
+  public void useAllocationStrategy(AllocationStrategy strategy) {
+    this.allocationStrategy = Objects.requireNonNull(strategy, "Allocation strategy is required");
+  }
+
   /** Saves a new event. Its poster must already be stored. */
   public void add(Event event) {
+    event.useAllocationStrategy(allocationStrategy);
     database.inTransaction(
         session -> {
           session.persist(event);
@@ -37,22 +45,29 @@ public class Events {
   }
 
   public Optional<Event> find(String id) {
-    return database.inTransaction(
-        session ->
-            session
-                .createSelectionQuery(SELECT_WITH_REGISTRATIONS + " where e.id = :id", Event.class)
-                .setParameter("id", id)
-                .uniqueResultOptional());
+    return database
+        .inTransaction(
+            session ->
+                session
+                    .createSelectionQuery(
+                        SELECT_WITH_REGISTRATIONS + " where e.id = :id", Event.class)
+                    .setParameter("id", id)
+                    .uniqueResultOptional())
+        .map(this::configure);
   }
 
   /** Every event, soonest first. */
   public List<Event> all() {
-    return database.inTransaction(
-        session ->
-            session
-                .createSelectionQuery(
-                    SELECT_WITH_REGISTRATIONS + " order by e.date, e.id", Event.class)
-                .getResultList());
+    return database
+        .inTransaction(
+            session ->
+                session
+                    .createSelectionQuery(
+                        SELECT_WITH_REGISTRATIONS + " order by e.date, e.id", Event.class)
+                    .getResultList())
+        .stream()
+        .map(this::configure)
+        .toList();
   }
 
   /**
@@ -65,6 +80,7 @@ public class Events {
     return database.inTransaction(
         session -> {
           Optional<Event> event = lock(session, id);
+          event.ifPresent(this::configure);
           event.ifPresent(change);
           return event;
         });
@@ -79,6 +95,7 @@ public class Events {
     return database.inTransaction(
         session -> {
           Optional<Event> event = lock(session, id);
+          event.ifPresent(this::configure);
           event.ifPresent(
               stored -> {
                 check.accept(stored);
@@ -95,5 +112,10 @@ public class Events {
   // Locks the event's row until the transaction ends. Others that want to change it wait here.
   private static Optional<Event> lock(Session session, String id) {
     return Optional.ofNullable(session.find(Event.class, id, LockModeType.PESSIMISTIC_WRITE));
+  }
+
+  private Event configure(Event event) {
+    event.useAllocationStrategy(allocationStrategy);
+    return event;
   }
 }
