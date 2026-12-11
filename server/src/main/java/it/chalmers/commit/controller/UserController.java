@@ -16,7 +16,7 @@ import java.util.List;
 public class UserController {
 
   /** The body of {@code PUT /api/me}. A field that is left out is not changed. */
-  record UpdateMe(String name, List<String> foodPreferences) {}
+  record UpdateMe(List<String> foodPreferences) {}
 
   private final CurrentUser currentUser;
   private final Users users;
@@ -67,9 +67,6 @@ public class UserController {
   }
 
   private static void apply(UpdateMe update, User user) {
-    if (update.name() != null) {
-      user.updateName(update.name());
-    }
     if (update.foodPreferences() != null) {
       for (String preference : new ArrayList<>(user.getFoodPreferences())) {
         user.removeFoodPreference(preference);
