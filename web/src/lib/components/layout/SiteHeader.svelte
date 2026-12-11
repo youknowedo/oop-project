@@ -15,7 +15,6 @@
 			<a class="nav-link list-link" href={hostView ? resolve('/host') : `${resolve('/')}#events`}
 				>{hostView ? 'Mina event' : 'Alla event'}</a
 			>
-			<a class="nav-link how-link" href={`${resolve('/')}#sa-funkar-det`}>Så funkar det</a>
 			<a class="section-link" href="https://chalmers.it/"
 				>IT-sektionen <Icon name="arrow-up-right" size={16} /></a
 			>
@@ -83,9 +82,6 @@
 		nav {
 			gap: 16px;
 			font-size: 13px;
-		}
-		.how-link {
-			display: none;
 		}
 		.section-link {
 			padding-right: 16px;

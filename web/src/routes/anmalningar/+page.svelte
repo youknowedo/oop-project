@@ -18,7 +18,6 @@
 
 <section class="page-container container" aria-labelledby="signups-heading">
 	<header>
-		<p class="eyebrow">Ditt konto</p>
 		<h1 class="page-title" id="signups-heading">Mina anmälningar</h1>
 	</header>
 
@@ -65,10 +64,6 @@
 <style>
 	header {
 		margin-bottom: 32px;
-	}
-	.eyebrow {
-		color: var(--ui-muted);
-		margin-bottom: 8px;
 	}
 	.section-heading {
 		margin: 0 0 16px;

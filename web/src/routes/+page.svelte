@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import EventList from '#lib/features/events/components/EventList.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PageProps } from './$types';
@@ -17,14 +16,12 @@
 <div class="container">
 	<section class="hero" aria-labelledby="hero-heading">
 		<div class="hero-copy">
-			<p class="eyebrow"><span class="tiny-square"></span>IT-sektionen · Chalmers</p>
 			<h1 id="hero-heading">Mindre FOMO.<br />Mer <span class="underlined">studentliv.</span></h1>
 			<p class="hero-description">
 				Sittningar, spontant häng och allt däremellan.<br class="desktop-break" /> Hitta ditt nästa event
 				— vi ses där.
 			</p>
 			<a class="button" href="#events">Hitta ditt nästa event <Icon name="arrow" size={18} /></a>
-			<p class="hero-note">För oss som vill få lite mer ut av tiden på IT.</p>
 		</div>
 		<div class="hero-sketch" aria-hidden="true">
 			<svg
@@ -41,7 +38,7 @@
 			>
 			<div class="ticket">
 				<div class="ticket-main">
-					<span class="eyebrow">Din biljett till</span><strong
+					<span class="ticket-label">Din biljett till</span><strong
 						>livet efter<br />föreläsningen.</strong
 					><span class="ticket-bottom"
 						>GÖTEBORG, SVERIGE <Icon name="arrow-up-right" size={24} /></span
@@ -67,44 +64,10 @@
 	<section class="events-section" id="events" aria-labelledby="events-heading">
 		<div class="section-heading">
 			<div>
-				<p class="eyebrow">Skriv in något kul i kalendern</p>
 				<h2 id="events-heading">På gång på IT<span>.</span></h2>
 			</div>
 		</div>
 		<EventList events={data.events} />
-	</section>
-
-	<section class="how-section" id="sa-funkar-det" aria-labelledby="how-heading">
-		<div class="how-intro">
-			<p class="eyebrow">Från ”kanske” till ”vi ses”</p>
-			<h2 id="how-heading">Enkelt att hänga på.</h2>
-		</div>
-		<ol>
-			<li>
-				<span class="step-number">01</span>
-				<div>
-					<h3>Hitta något kul</h3>
-					<p>Bläddra bland event och välj det som passar dig.</p>
-				</div>
-			</li>
-			<li>
-				<span class="step-number">02</span>
-				<div>
-					<h3>Kolla läget</h3>
-					<p>Läs om tid, plats, pris och vad som gäller.</p>
-				</div>
-			</li>
-			<li>
-				<span class="step-number">03</span>
-				<div>
-					<h3>Anmäl dig</h3>
-					<p>Logga in och boka din plats, eller ställ dig i kön.</p>
-				</div>
-			</li>
-		</ol>
-		<a class="text-link" href={`${resolve('/')}#events`}
-			>Till eventen <Icon name="arrow" size={17} /></a
-		>
 	</section>
 </div>
 
@@ -115,18 +78,6 @@
 		gap: 48px;
 		align-items: center;
 		padding-block: 78px 74px;
-	}
-	.hero-copy > .eyebrow {
-		display: flex;
-		align-items: center;
-		gap: 9px;
-		margin-bottom: 24px;
-	}
-	.tiny-square {
-		width: 7px;
-		height: 7px;
-		background: var(--brand);
-		border: 1px solid var(--brand-dark);
 	}
 	h1 {
 		font-size: clamp(42px, 5.5vw, 68px);
@@ -159,11 +110,6 @@
 	.hero .button {
 		margin-top: 28px;
 	}
-	.hero-note {
-		font-size: 12px;
-		color: var(--ui-muted);
-		margin-top: 16px;
-	}
 	.hero-sketch {
 		position: relative;
 		max-width: 390px;
@@ -185,8 +131,11 @@
 		padding: 28px;
 		flex: 1;
 	}
-	.ticket-main .eyebrow {
+	.ticket-label {
 		font-size: 9px;
+		letter-spacing: 0.12em;
+		font-weight: 650;
+		text-transform: uppercase;
 	}
 	.ticket-main strong {
 		display: block;
@@ -251,11 +200,6 @@
 		gap: 20px;
 		margin-bottom: 28px;
 	}
-	.section-heading .eyebrow {
-		color: var(--ui-muted);
-		font-size: 10px;
-		margin-bottom: 10px;
-	}
 	h2 {
 		font-size: 32px;
 		font-weight: 650;
@@ -264,45 +208,6 @@
 	}
 	.section-heading h2 span {
 		color: var(--brand-dark);
-	}
-	.how-section {
-		border-top: 1px solid var(--ui-border);
-		padding-block: 42px 56px;
-	}
-	.how-intro .eyebrow {
-		color: var(--ui-muted);
-		font-size: 10px;
-		margin-bottom: 12px;
-	}
-	.how-intro h2 {
-		font-size: 26px;
-	}
-	ol {
-		list-style: none;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 32px;
-		margin: 30px 0 26px;
-	}
-	li {
-		display: flex;
-		gap: 16px;
-	}
-	.step-number {
-		font-size: 13px;
-		color: var(--brand-dark);
-		font-variant-numeric: tabular-nums;
-		padding-top: 2px;
-	}
-	li h3 {
-		font-size: 15px;
-		font-weight: 600;
-		margin-bottom: 6px;
-	}
-	li p {
-		color: var(--ui-muted);
-		font-size: 13px;
 	}
 	@media (max-width: 900px) {
 		.hero {
@@ -344,10 +249,6 @@
 		}
 		h1 {
 			font-size: 52px;
-		}
-		ol {
-			grid-template-columns: 1fr;
-			gap: 22px;
 		}
 		.hero-description {
 			max-width: 380px;

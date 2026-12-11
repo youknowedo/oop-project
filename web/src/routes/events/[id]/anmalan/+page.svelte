@@ -36,7 +36,6 @@
 	>
 	{#if event.status === 'CANCELLED'}
 		<section class="panel unavailable-panel">
-			<p class="eyebrow">{event.title}</p>
 			<h1 class="page-title">Inställt</h1>
 			<p>
 				Eventet blir inte av.
@@ -49,7 +48,6 @@
 	{:else if registration}
 		<section class="panel confirmation" aria-labelledby="confirmation-heading">
 			<span class="confirmation-icon"><Icon name="check" size={32} /></span>
-			<p class="eyebrow">{event.title}</p>
 			<h1 id="confirmation-heading" class="page-title">
 				{registration.status === 'ATTENDING' ? 'Du är anmäld!' : 'Du står i kö.'}
 			</h1>
@@ -70,7 +68,6 @@
 		</section>
 	{:else if event.registrationStatus === 'closed'}
 		<section class="panel unavailable-panel">
-			<p class="eyebrow">{event.title}</p>
 			<h1 class="page-title">{registrationLabels[event.registrationStatus]}</h1>
 			<p>Det går inte att anmäla sig till det här eventet. Kika gärna på vad mer som händer.</p>
 			<a class="button" href={`${resolve('/')}#events`}
@@ -80,7 +77,6 @@
 	{:else}
 		<div class="registration-grid">
 			<section aria-labelledby="registration-heading">
-				<p class="eyebrow">Anmälan · {event.category}</p>
 				<h1 id="registration-heading" class="page-title">Klart du ska med.</h1>
 				<p class="page-intro">
 					Du anmäler dig till <strong>{event.title}</strong> som {data.user?.name}.
@@ -109,7 +105,6 @@
 				</form>
 			</section>
 			<aside class="panel event-summary" aria-label="Ditt valda event">
-				<p class="eyebrow">Du anmäler dig till</p>
 				<h2>{event.title}</h2>
 				<EventFacts {event} />
 				<p class="summary-note">{event.spotsLeft} platser kvar.</p>
@@ -124,10 +119,6 @@
 		grid-template-columns: minmax(0, 1fr) 350px;
 		gap: 80px;
 		align-items: start;
-	}
-	.registration-grid section > .eyebrow {
-		margin-bottom: 18px;
-		color: var(--brand-dark);
 	}
 	.page-intro {
 		font-size: 15px;
@@ -144,7 +135,7 @@
 		color: var(--ui-muted);
 		font-size: 12px;
 	}
-	.confirmation p:not(.eyebrow) {
+	.confirmation p {
 		margin-bottom: 26px;
 	}
 	.confirmation form {
@@ -212,10 +203,6 @@
 		place-items: center;
 		border-radius: 50%;
 		color: var(--brand-dark);
-	}
-	.confirmation .eyebrow {
-		color: var(--brand-dark);
-		margin-bottom: 14px;
 	}
 	.confirmation h1 {
 		font-size: 38px;

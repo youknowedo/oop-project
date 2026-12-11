@@ -8,7 +8,6 @@
 
 <div class="page-container container">
 	<section class="panel error-panel">
-		<p class="eyebrow">{page.status}</p>
 		<h1 class="page-title">
 			{page.status === 409
 				? 'Eventet kan inte ändras.'
@@ -40,14 +39,10 @@
 		text-align: center;
 		padding-block: 48px;
 	}
-	.eyebrow {
-		color: var(--brand-dark);
-		margin-bottom: 18px;
-	}
 	h1 {
 		margin-bottom: 20px;
 	}
-	p:not(.eyebrow) {
+	p {
 		color: var(--ui-muted);
 		margin-bottom: 28px;
 	}
