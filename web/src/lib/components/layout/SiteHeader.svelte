@@ -1,98 +1,42 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { Separator } from '#lib/components/ui/separator/index.ts';
 	import UserMenu from '#lib/components/layout/UserMenu.svelte';
 	let hostView = $derived(page.route.id?.startsWith('/host') ?? false);
 </script>
 
-<header class="site-header">
-	<div class="header-inner container">
-		<a class="brand" href={resolve('/')} aria-label="commit — till startsidan">
-			commit<span class="brand-dot">.</span>
+<header class="border-b bg-(--surface)">
+	<div
+		class="container flex min-h-[84px] items-center justify-between gap-6 max-[640px]:min-h-[72px] max-[640px]:gap-4"
+	>
+		<a
+			class="text-[26px] font-extrabold tracking-[-1px] no-underline max-[640px]:text-[22px]"
+			href={resolve('/')}
+			aria-label="commit — till startsidan"
+		>
+			commit<span class="text-(--brand-dark)">.</span>
 		</a>
-		<nav aria-label="Huvudmeny">
-			<a class="nav-link list-link" href={hostView ? resolve('/host') : `${resolve('/')}#events`}
-				>{hostView ? 'Mina event' : 'Alla event'}</a
+		<nav class="flex items-center gap-7 max-[640px]:gap-4" aria-label="Huvudmeny">
+			<Button
+				variant="link"
+				class="px-0 text-(--ink) max-[440px]:hidden"
+				href={hostView ? resolve('/host') : `${resolve('/')}#events`}
+				>{hostView ? 'Mina event' : 'Alla event'}</Button
 			>
-			<a class="section-link" href="https://chalmers.it/"
-				>IT-sektionen <Icon name="arrow-up-right" size={16} /></a
+			<Button
+				variant="link"
+				class="px-0 text-(--ink) max-[760px]:hidden"
+				href="https://chalmers.it/">IT-sektionen <Icon name="arrow-up-right" size={16} /></Button
 			>
+			<Separator orientation="vertical" class="h-8 self-center max-[760px]:hidden" />
 			{#if page.data.user}
 				<UserMenu user={page.data.user} />
 			{:else}
-				<a href={resolve('/login')}>Logga in</a>
+				<Button variant="outline" href={resolve('/login')}>Logga in</Button>
 			{/if}
 		</nav>
 	</div>
 </header>
-
-<style>
-	.site-header {
-		border-bottom: 1px solid var(--ui-border);
-		background: var(--surface);
-	}
-	.header-inner {
-		min-height: 84px;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 24px;
-	}
-	.brand {
-		font-size: 26px;
-		font-weight: 800;
-		letter-spacing: -1px;
-		text-decoration: none;
-	}
-	.brand-dot {
-		color: var(--brand-dark);
-	}
-	nav {
-		display: flex;
-		align-items: center;
-		gap: 28px;
-		font-size: 14px;
-		font-weight: 550;
-	}
-	nav a {
-		text-decoration: none;
-	}
-	nav a:hover {
-		text-decoration: underline;
-		text-underline-offset: 5px;
-	}
-	.section-link {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		border-right: 1px solid var(--ui-border);
-		padding: 10px 24px 10px 0;
-	}
-	@media (max-width: 760px) {
-		.section-link {
-			display: none;
-		}
-	}
-	@media (max-width: 640px) {
-		.header-inner {
-			min-height: 72px;
-			gap: 16px;
-		}
-		nav {
-			gap: 16px;
-			font-size: 13px;
-		}
-		.section-link {
-			padding-right: 16px;
-		}
-		.brand {
-			font-size: 22px;
-		}
-	}
-	@media (max-width: 440px) {
-		.list-link {
-			display: none;
-		}
-	}
-</style>

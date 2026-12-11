@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import * as Avatar from '#lib/components/ui/avatar/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import type { User } from '#lib/features/users/types.ts';
 
 	let { user }: { user: User } = $props();
-	let open = $state(false);
-	let root: HTMLDivElement;
-	// The address of a picture that could not be loaded, so the initials are shown instead.
-	let failedPicture = $state<string>();
+	// Outside the menu, which is gone before a button in it could submit the form.
+	let logout: HTMLFormElement;
 
 	let initials = $derived(
 		user.name
@@ -18,123 +18,53 @@
 			.join('')
 	);
 
-	afterNavigate(() => (open = false));
-
-	function closeOnOutsideClick(event: MouseEvent) {
-		if (open && !root.contains(event.target as Node)) open = false;
-	}
-
-	function closeOnEscape(event: KeyboardEvent) {
-		if (open && event.key === 'Escape') {
-			open = false;
-			root.querySelector('button')?.focus();
-		}
-	}
+	const item = 'cursor-pointer px-2.5 py-2';
 </script>
 
-<svelte:window onclick={closeOnOutsideClick} onkeydown={closeOnEscape} />
-
-<div class="user-menu" bind:this={root}>
-	<button
-		class="avatar"
-		aria-haspopup="true"
-		aria-expanded={open}
-		aria-controls="user-menu-panel"
-		aria-label={`Konto: ${user.name}`}
-		onclick={() => (open = !open)}
-	>
-		{#if user.pictureUrl && user.pictureUrl !== failedPicture}
-			<img
-				src={user.pictureUrl}
-				alt=""
-				referrerpolicy="no-referrer"
-				onerror={() => (failedPicture = user.pictureUrl ?? undefined)}
-			/>
-		{:else}
-			{initials}
+<DropdownMenu.Root>
+	<DropdownMenu.Trigger>
+		{#snippet child({ props })}
+			<Button
+				{...props}
+				variant="ghost"
+				size="icon"
+				class="size-[38px] rounded-full p-0"
+				aria-label={`Konto: ${user.name}`}
+			>
+				<Avatar.Root class="size-full">
+					{#if user.pictureUrl}
+						<Avatar.Image src={user.pictureUrl} alt="" referrerpolicy="no-referrer" />
+					{/if}
+					<Avatar.Fallback class="font-bold">{initials}</Avatar.Fallback>
+				</Avatar.Root>
+			</Button>
+		{/snippet}
+	</DropdownMenu.Trigger>
+	<DropdownMenu.Content align="end" sideOffset={8} class="w-52 p-1.5">
+		<DropdownMenu.Item class={[item, 'font-medium']}>
+			{#snippet child({ props })}
+				<a {...props} href={resolve('/profil')} title={user.name}>
+					<span class="truncate">{user.name}</span>
+				</a>
+			{/snippet}
+		</DropdownMenu.Item>
+		<DropdownMenu.Separator />
+		<DropdownMenu.Item class={item}>
+			{#snippet child({ props })}
+				<a {...props} href={resolve('/anmalningar')}>Mina anmälningar</a>
+			{/snippet}
+		</DropdownMenu.Item>
+		{#if user.role === 'ORGANIZER'}
+			<DropdownMenu.Item class={item}>
+				{#snippet child({ props })}
+					<a {...props} href={resolve('/host')}>Mina event</a>
+				{/snippet}
+			</DropdownMenu.Item>
 		{/if}
-	</button>
-	{#if open}
-		<div class="panel" id="user-menu-panel">
-			<a class="item name" href={resolve('/profil')} title={user.name}>{user.name}</a>
-			<a class="item" href={resolve('/anmalningar')}>Mina anmälningar</a>
-			{#if user.role === 'ORGANIZER'}
-				<a class="item" href={resolve('/host')}>Mina event</a>
-			{/if}
-			<form method="POST" action={`${resolve('/login')}?/logout`}>
-				<button class="item">Logga ut</button>
-			</form>
-		</div>
-	{/if}
-</div>
+		<DropdownMenu.Item class={item} onSelect={() => logout.requestSubmit()}>
+			Logga ut
+		</DropdownMenu.Item>
+	</DropdownMenu.Content>
+</DropdownMenu.Root>
 
-<style>
-	.user-menu {
-		position: relative;
-	}
-	.avatar {
-		position: relative;
-		width: 38px;
-		height: 38px;
-		display: grid;
-		place-content: center;
-		padding: 0;
-		border: 1px solid var(--ui-border);
-		border-radius: 50%;
-		background: var(--muted);
-		color: var(--ui-muted);
-		font-size: 14px;
-		font-weight: 700;
-		cursor: pointer;
-		overflow: hidden;
-	}
-	/* Out of the grid, whose track follows the picture's own shape and would not fill the circle. */
-	.avatar img {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.panel {
-		position: absolute;
-		top: calc(100% + 8px);
-		right: 0;
-		z-index: 10;
-		width: 200px;
-		padding: 6px;
-		border: 1px solid var(--ui-border);
-		border-radius: var(--ui-radius);
-		background: var(--surface);
-		box-shadow: 0 8px 24px rgb(28 48 50 / 0.12);
-	}
-	form {
-		margin: 0;
-	}
-	.item {
-		display: block;
-		width: 100%;
-		padding: 9px 10px;
-		border: 0;
-		border-radius: 4px;
-		background: none;
-		color: var(--ink);
-		font: inherit;
-		text-align: left;
-		text-decoration: none;
-		cursor: pointer;
-	}
-	.name {
-		margin-bottom: 6px;
-		border-bottom: 1px solid var(--ui-border);
-		border-radius: 4px 4px 0 0;
-		font-weight: 550;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-	.item:hover {
-		background: var(--ui-background);
-		text-decoration: none;
-	}
-</style>
+<form bind:this={logout} method="POST" action={`${resolve('/login')}?/logout`} hidden></form>
