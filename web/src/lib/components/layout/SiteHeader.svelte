@@ -33,7 +33,10 @@
 				class="px-0 text-(--ink) max-[760px]:hidden"
 				href="https://chalmers.it/">IT-sektionen <Icon name="arrow-up-right" size={16} /></Button
 			>
-			<Separator orientation="vertical" class="h-8 self-center max-[760px]:hidden" />
+			<Separator
+				orientation="vertical"
+				class="h-8 data-[orientation=vertical]:self-center max-[760px]:hidden"
+			/>
 			{#if page.data.user}
 				<UserMenu user={page.data.user} />
 			{:else}
