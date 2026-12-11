@@ -7,14 +7,14 @@ set timezone = 'Europe/Stockholm';
 
 -- organizer and student are the dev login's users, which the server may already have added. The
 -- others only fill up the sign-up lists.
-insert into users (id, name, role) values
-    ('organizer', 'Olivia Organizer', 'ORGANIZER'),
-    ('student', 'Sam Student', 'STUDENT'),
-    ('seed-alex', 'Alex Andersson', 'STUDENT'),
-    ('seed-kim', 'Kim Karlsson', 'STUDENT'),
-    ('seed-robin', 'Robin Berg', 'STUDENT'),
-    ('seed-charlie', 'Charlie Lund', 'STUDENT'),
-    ('seed-noor', 'Noor Haddad', 'STUDENT')
+insert into users (id, name, nick, role) values
+    ('organizer', 'Olivia Organizer', 'Olivia', 'ORGANIZER'),
+    ('student', 'Sam Student', 'Sam', 'STUDENT'),
+    ('seed-alex', 'Alex Andersson', 'Alex', 'STUDENT'),
+    ('seed-kim', 'Kim Karlsson', 'Kim', 'STUDENT'),
+    ('seed-robin', 'Robin Berg', 'Robin', 'STUDENT'),
+    ('seed-charlie', 'Charlie Lund', 'Charlie', 'STUDENT'),
+    ('seed-noor', 'Noor Haddad', 'Noor', 'STUDENT')
 on conflict (id) do nothing;
 
 insert into user_food_preferences (user_id, position, food_preference) values
