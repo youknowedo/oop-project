@@ -1,4 +1,10 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import { Label } from '#lib/components/ui/label/index.ts';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { resolve } from '$app/paths';
 	import { bannerTypes, eventCategories, maxBannerBytes } from '#lib/features/events/types.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -32,8 +38,8 @@
 <svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — commit</title></svelte:head>
 
 <div class="page-container container">
-	<a class="text-link back-link" href={resolve('/host')}
-		><Icon name="arrow-left" size={17} />Till eventlistan</a
+	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={resolve('/host')}
+		><Icon name="arrow-left" size={17} />Till eventlistan</Button
 	>
 	<h1 class="page-title">{editing ? 'Redigera event' : 'Lägg upp ett event'}</h1>
 	<p class="page-intro">
@@ -41,179 +47,179 @@
 			? 'Dina ändringar visas i gästlistan när du sparar.'
 			: 'När du publicerar visas eventet direkt i gästernas eventlista.'}
 	</p>
-	<form class="panel" method="POST" enctype="multipart/form-data">
-		{#if form?.message}<p class="form-error wide" role="alert">{form.message}</p>{/if}
-		<label class="wide"
-			>Titel<input name="title" required maxlength="120" value={values?.title ?? ''} /></label
-		>
-		<label
-			>Arrangör<input
-				name="organizer"
-				required
-				maxlength="120"
-				value={values?.organizer ?? ''}
-			/></label
-		>
-		<label
-			>Kategori<select name="category" value={values?.category ?? eventCategories[0]}>
-				{#each eventCategories as category}<option value={category}>{category}</option>{/each}
-			</select></label
-		>
-		<div class="wide banner-field">
-			<label
-				>Banner (valfri, JPEG, PNG eller WebP, högst 2 MB)<input
-					type="file"
-					name="banner"
-					accept={bannerTypes.join(',')}
-					onchange={(event) => choose(event.currentTarget)}
-				/></label
+	<Card.Root class="mt-7 max-w-[720px]">
+		<Card.Content class="p-4">
+			<form
+				class="grid grid-cols-1 gap-5 sm:grid-cols-2"
+				method="POST"
+				enctype="multipart/form-data"
 			>
-			{#if preview}<img
-					class="banner-preview"
-					src={preview}
-					alt="Förhandsvisning av bannern"
-				/>{/if}
-			{#if values?.bannerUrl}<label class="checkbox"
-					><input type="checkbox" name="removeBanner" bind:checked={removeBanner} />Ta bort bannern</label
-				>{/if}
-		</div>
-		<label class="wide"
-			>Kort sammanfattning<textarea
-				name="summary"
-				required
-				maxlength="240"
-				rows="2"
-				value={values?.summary ?? ''}></textarea></label
-		>
-		<label class="wide"
-			>Mer om eventet (valfritt)<textarea
-				name="description"
-				maxlength="4000"
-				rows="3"
-				value={values?.description ?? ''}></textarea></label
-		>
-		<label class="wide"
-			>Plats<input name="location" required maxlength="120" value={values?.location ?? ''} /></label
-		>
-		<label
-			>Start (svensk tid)<input
-				type="datetime-local"
-				name="startsAt"
-				required
-				value={values?.startsAt ?? ''}
-			/></label
-		>
-		<label
-			>Slut (svensk tid)<input
-				type="datetime-local"
-				name="endsAt"
-				required
-				value={values?.endsAt ?? ''}
-			/></label
-		>
-		<label class="wide"
-			>Sista anmälan (svensk tid, valfritt)<input
-				type="datetime-local"
-				name="signupDeadline"
-				aria-describedby="deadline-hint"
-				value={values?.signupDeadline ?? ''}
-			/><span class="hint" id="deadline-hint"
-				>Lämna tomt för att hålla anmälan öppen tills eventet börjar.</span
-			></label
-		>
-		<label
-			>Antal platser<input
-				type="number"
-				min="1"
-				name="capacity"
-				required
-				value={values?.capacity ?? ''}
-			/></label
-		>
-		<label
-			>Pris i kronor<input
-				type="number"
-				min="0"
-				name="price"
-				required
-				value={values?.price ?? '0'}
-			/></label
-		>
-		<label class="checkbox wide"
-			><input type="checkbox" name="includesFood" checked={values?.includesFood} />Mat ingår</label
-		>
-		<button class="button wide" type="submit"
-			>{editing ? 'Spara ändringar' : 'Publicera event'} <Icon name="arrow" size={18} /></button
-		>
-	</form>
+				{#if form?.message}<p class="text-destructive sm:col-span-2" role="alert">
+						{form.message}
+					</p>{/if}
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="title">Titel</Label>
+					<Input
+						id="title"
+						name="title"
+						class="h-11"
+						required
+						maxlength={120}
+						value={values?.title ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="organizer">Arrangör</Label>
+					<Input
+						id="organizer"
+						name="organizer"
+						class="h-11"
+						required
+						maxlength={120}
+						value={values?.organizer ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="category">Kategori</Label>
+					<NativeSelect.Root
+						id="category"
+						name="category"
+						class="w-full [&>select]:h-11"
+						value={values?.category ?? eventCategories[0]}
+					>
+						{#each eventCategories as category}<NativeSelect.Option value={category}
+								>{category}</NativeSelect.Option
+							>{/each}
+					</NativeSelect.Root>
+				</div>
+				<div class="grid gap-2.5 sm:col-span-2">
+					<Label for="banner">Banner (valfri, JPEG, PNG eller WebP, högst 2 MB)</Label>
+					<Input
+						id="banner"
+						type="file"
+						name="banner"
+						class="h-11"
+						accept={bannerTypes.join(',')}
+						onchange={(event) => choose(event.currentTarget as HTMLInputElement)}
+					/>
+					{#if preview}<img
+							class="aspect-3/1 w-full rounded-md object-cover"
+							src={preview}
+							alt="Förhandsvisning av bannern"
+						/>{/if}
+					{#if values?.bannerUrl}<Label
+							><input
+								type="checkbox"
+								name="removeBanner"
+								class="size-4 accent-primary"
+								bind:checked={removeBanner}
+							/>Ta bort bannern</Label
+						>{/if}
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="summary">Kort sammanfattning</Label>
+					<Textarea
+						id="summary"
+						name="summary"
+						required
+						maxlength={240}
+						rows={2}
+						value={values?.summary ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="description">Mer om eventet (valfritt)</Label>
+					<Textarea
+						id="description"
+						name="description"
+						maxlength={4000}
+						rows={3}
+						value={values?.description ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="location">Plats</Label>
+					<Input
+						id="location"
+						name="location"
+						class="h-11"
+						required
+						maxlength={120}
+						value={values?.location ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="startsAt">Start (svensk tid)</Label>
+					<Input
+						id="startsAt"
+						name="startsAt"
+						class="h-11"
+						type="datetime-local"
+						required
+						value={values?.startsAt ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="endsAt">Slut (svensk tid)</Label>
+					<Input
+						id="endsAt"
+						name="endsAt"
+						class="h-11"
+						type="datetime-local"
+						required
+						value={values?.endsAt ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="signupDeadline">Sista anmälan (svensk tid, valfritt)</Label>
+					<Input
+						id="signupDeadline"
+						name="signupDeadline"
+						class="h-11"
+						type="datetime-local"
+						aria-describedby="deadline-hint"
+						value={values?.signupDeadline ?? ''}
+					/>
+					<span class="text-xs text-(--ui-muted)" id="deadline-hint"
+						>Lämna tomt för att hålla anmälan öppen tills eventet börjar.</span
+					>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="capacity">Antal platser</Label>
+					<Input
+						id="capacity"
+						name="capacity"
+						class="h-11"
+						type="number"
+						min={1}
+						required
+						value={values?.capacity ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="price">Pris i kronor</Label>
+					<Input
+						id="price"
+						name="price"
+						class="h-11"
+						type="number"
+						min={0}
+						required
+						value={values?.price ?? '0'}
+					/>
+				</div>
+				<Label class="sm:col-span-2"
+					><input
+						type="checkbox"
+						name="includesFood"
+						class="size-4 accent-primary"
+						checked={values?.includesFood}
+					/>Mat ingår</Label
+				>
+				<Button type="submit" class="h-11 justify-self-start px-5 sm:col-span-2"
+					>{editing ? 'Spara ändringar' : 'Publicera event'} <Icon name="arrow" size={18} /></Button
+				>
+			</form>
+		</Card.Content>
+	</Card.Root>
 </div>
-
-<style>
-	.page-title {
-		margin-top: 8px;
-	}
-	form {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 20px;
-		max-width: 720px;
-		margin-top: 28px;
-	}
-	label {
-		display: grid;
-		gap: 7px;
-		font-size: 14px;
-		font-weight: 550;
-	}
-	input,
-	textarea,
-	select {
-		width: 100%;
-		min-width: 0;
-		padding: 10px 12px;
-		border: 1px solid var(--ui-border);
-		border-radius: 5px;
-		background: var(--surface);
-		font-weight: 400;
-	}
-	textarea {
-		resize: vertical;
-	}
-	.hint {
-		color: var(--ui-muted);
-		font-size: 12px;
-		font-weight: 400;
-	}
-	.wide {
-		grid-column: 1 / -1;
-	}
-	.checkbox {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.checkbox input {
-		width: auto;
-	}
-	.banner-field {
-		display: grid;
-		gap: 10px;
-	}
-	.banner-preview {
-		width: 100%;
-		aspect-ratio: 3 / 1;
-		object-fit: cover;
-		border-radius: 5px;
-	}
-	.button {
-		justify-self: start;
-	}
-	.form-error {
-		color: var(--danger);
-	}
-	@media (max-width: 600px) {
-		form {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-</style>

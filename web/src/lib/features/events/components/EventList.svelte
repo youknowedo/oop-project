@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import EventCard from './EventCard.svelte';
@@ -84,50 +85,57 @@
 </script>
 
 {#if shown.length}
-	<div class="event-grid" {@attach skipBannerHeight}>
+	<div
+		class="grid grid-cols-1 gap-5 min-[721px]:grid-cols-2 min-[981px]:grid-cols-3"
+		{@attach skipBannerHeight}
+	>
 		{#each shown as event (event.id)}
 			{#if editable}
-				<div class="editable-card">
+				<!-- The card fills the height that its buttons leave over. -->
+				<div class="grid min-w-0 auto-rows-auto grid-rows-[1fr] gap-2">
 					<EventCard {event} />
 					<!-- Nobody can sign up for a draft. -->
 					{#if event.status !== 'DRAFT'}
-						<a
-							class="button button-secondary"
+						<Button
+							variant="outline"
+							class="h-11"
 							href={resolve('/host/anmalda/[id]', { id: event.id })}
-							>Visa anmälda<span class="sr-only"> till {event.title}</span></a
+							>Visa anmälda<span class="sr-only"> till {event.title}</span></Button
 						>
 					{/if}
 					{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
-						<form class="card-actions" method="POST" action="?/closeSignUp">
+						<form class="grid" method="POST" action="?/closeSignUp">
 							<input type="hidden" name="id" value={event.id} />
-							<button class="button button-secondary"
-								>Stäng anmälan<span class="sr-only"> till {event.title}</span></button
+							<Button type="submit" variant="outline" class="h-11"
+								>Stäng anmälan<span class="sr-only"> till {event.title}</span></Button
 							>
 						</form>
 					{/if}
 					{#if canEditEvent(event)}
-						<div class="card-actions">
-							<a
-								class="button button-secondary"
+						<div class="grid auto-cols-fr grid-flow-col gap-2">
+							<Button
+								variant="outline"
+								class="h-11"
 								href={resolve('/host/redigera/[id]', { id: event.id })}
-								>Redigera<span class="sr-only"> {event.title}</span></a
+								>Redigera<span class="sr-only"> {event.title}</span></Button
 							>
-							<a
-								class="button button-secondary"
+							<Button
+								variant="outline"
+								class="h-11"
 								href={resolve('/host/bekrafta/[id]', { id: event.id })}
 								>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}<span class="sr-only">
 									{event.title}</span
-								></a
+								></Button
 							>
 						</div>
 					{:else}
-						<button class="button button-secondary" disabled>
+						<Button variant="outline" class="h-11" disabled>
 							{event.status === 'CANCELLED'
 								? 'Inställt'
 								: event.status === 'FINISHED'
 									? 'Avslutat'
 									: 'Påbörjat'} · Redigering låst
-						</button>
+						</Button>
 					{/if}
 				</div>
 			{:else}
@@ -135,84 +143,27 @@
 			{/if}
 		{/each}
 	</div>
-{:else if searching}
-	<div class="empty-state">
-		<Icon name="search" size={28} />
-		<h3>Inga event matchar din sökning.</h3>
-		<p>Prova en annan sökning eller rensa filtren.</p>
-	</div>
 {:else}
-	<div class="empty-state">
-		<Icon name="calendar" size={28} />
-		<h3>Lite tomt här just nu.</h3>
-		<p>Det finns inga event ännu.</p>
-	</div>
+	<Card.Root class="border border-dashed bg-transparent ring-0">
+		<Card.Content class="grid justify-items-center gap-2 px-6 py-10 text-center">
+			<Icon name={searching ? 'search' : 'calendar'} size={28} />
+			<h3 class="text-base">
+				{searching ? 'Inga event matchar din sökning.' : 'Lite tomt här just nu.'}
+			</h3>
+			<p class="text-(--ui-muted)">
+				{searching ? 'Prova en annan sökning eller rensa filtren.' : 'Det finns inga event ännu.'}
+			</p>
+		</Card.Content>
+	</Card.Root>
 {/if}
 {#if more}
-	<div class="load-more">
+	<div class="mt-6 grid justify-items-center gap-2">
 		<Button variant="outline" size="lg" class="h-11 px-5" disabled={loading} onclick={loadMore}>
 			{loading ? 'Laddar…' : 'Ladda fler'}
 		</Button>
 		{#if failed}<p role="alert">Kunde inte ladda fler event. Försök igen.</p>{/if}
 	</div>
 {/if}
-<p class="result-count" aria-live="polite">
+<p class="mt-5 text-xs text-(--ui-muted)" aria-live="polite">
 	Visar {shown.length} event
 </p>
-
-<style>
-	.load-more {
-		display: grid;
-		justify-items: center;
-		gap: 8px;
-		margin-top: 24px;
-	}
-	.result-count {
-		color: var(--ui-muted);
-		font-size: 12px;
-		margin-top: 20px;
-	}
-	.event-grid {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 20px;
-	}
-	.editable-card {
-		display: grid;
-		/* The card fills the height that its buttons leave over. */
-		grid-template-rows: 1fr;
-		grid-auto-rows: auto;
-		gap: 8px;
-	}
-	.card-actions {
-		display: grid;
-		grid-auto-flow: column;
-		grid-auto-columns: 1fr;
-		gap: 8px;
-	}
-	.empty-state {
-		display: grid;
-		justify-items: center;
-		text-align: center;
-		padding: 56px 24px;
-		border: 1px dashed var(--ui-border);
-		border-radius: var(--ui-radius);
-	}
-	.empty-state h3 {
-		margin: 12px 0 8px;
-	}
-	.empty-state p {
-		color: var(--ui-muted);
-		margin-bottom: 20px;
-	}
-	@media (max-width: 980px) {
-		.event-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	@media (max-width: 720px) {
-		.event-grid {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-</style>

@@ -14,14 +14,17 @@
 </script>
 
 <script lang="ts">
+	import { cn } from '#lib/utils.ts';
 	let {
 		startsAt,
 		endsAt,
-		signupDeadline
+		signupDeadline,
+		class: className
 	}: {
 		startsAt: string;
 		endsAt: string;
 		signupDeadline: string;
+		class?: string;
 	} = $props();
 
 	let now = $derived(currentTime());
@@ -43,32 +46,24 @@
 		const minutes = total % 60;
 		return `${days > 0 ? `${days} d ` : ''}${hours > 0 ? `${hours} h ` : ''}${minutes} min`;
 	}
+
+	let label = $derived.by(() => {
+		if (showDeadline) return `Anmälan stänger om ${timeLeft(deadline)}`;
+		if (now >= startTime && now < endTime) return 'Eventet pågår!';
+		if (now < startTime && startTime - now <= 24 * 60 * 60_000) {
+			return `Startar om ${timeLeft(startTime)}`;
+		}
+	});
 </script>
 
-{#if showDeadline}
-	<div class="countdown">Anmälan stänger om {timeLeft(deadline)}</div>
-{:else if now >= startTime && now < endTime}
-	<div class="countdown">Eventet pågår!</div>
-{:else if now < startTime && startTime - now <= 24 * 60 * 60_000}
-	<div class="countdown">Startar om {timeLeft(startTime)}</div>
+{#if label}
+	<!-- The event list measures cards by the "countdown" class. -->
+	<div
+		class={cn(
+			'countdown border-b border-(--brand-border) bg-(--brand-soft) px-6 py-2 text-center text-[13px] font-semibold text-(--brand-dark)',
+			className
+		)}
+	>
+		{label}
+	</div>
 {/if}
-
-<style>
-	/* A strip over a card's full width: the negative margins undo the card's 24px padding. Other
-	   places set the two variables. */
-	.countdown {
-		margin: var(--countdown-margin, -24px -24px 24px);
-		padding: 8px 24px;
-		/* One less than the card's radius, so the corners follow the inside of its border. */
-		border-radius: var(
-			--countdown-radius,
-			calc(var(--ui-radius) - 1px) calc(var(--ui-radius) - 1px) 0 0
-		);
-		background: var(--brand-soft);
-		border-bottom: 1px solid var(--brand-border);
-		color: var(--brand-dark);
-		font-size: 13px;
-		font-weight: 650;
-		text-align: center;
-	}
-</style>

@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Label } from '#lib/components/ui/label/index.ts';
+	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -31,205 +35,120 @@
 >
 
 <div class="page-container container">
-	<a class="text-link back-link" href={resolve('/events/[id]', { id: event.id })}
-		><Icon name="arrow-left" size={17} />Tillbaka till eventet</a
+	<Button
+		variant="link"
+		class="mb-8 h-auto px-0 text-(--ui-muted)"
+		href={resolve('/events/[id]', { id: event.id })}
+		><Icon name="arrow-left" size={17} />Tillbaka till eventet</Button
 	>
 	{#if event.status === 'CANCELLED'}
-		<section class="panel unavailable-panel">
-			<h1 class="page-title">Inställt</h1>
-			<p>
-				Eventet blir inte av.
-				{#if registration}Du behöver inte avanmäla dig.{/if}
-			</p>
-			<a class="button" href={`${resolve('/')}#events`}
-				>Se andra event <Icon name="arrow" size={18} /></a
-			>
-		</section>
-	{:else if registration}
-		<section class="panel confirmation" aria-labelledby="confirmation-heading">
-			<span class="confirmation-icon"><Icon name="check" size={32} /></span>
-			<h1 id="confirmation-heading" class="page-title">
-				{registration.status === 'ATTENDING' ? 'Du är anmäld!' : 'Du står i kö.'}
-			</h1>
-			<p>
-				{registration.status === 'ATTENDING'
-					? 'Din plats är bokad.'
-					: `Din köplats är ${registration.queuePosition}. Du får en plats om någon framför dig avanmäler sig.`}
-			</p>
-			{#if form?.message}<p class="form-errors" role="alert">{form.message}</p>{/if}
-			<a class="button" href={`${resolve('/')}#events`}
-				>Upptäck fler event <Icon name="arrow" size={18} /></a
-			>
-			<form method="POST" action="?/cancel" use:enhance={submit}>
-				<button class="button button-secondary" type="submit" disabled={submitting}
-					>{registration.status === 'ATTENDING' ? 'Avanmäl mig' : 'Lämna kön'}</button
+		<Card.Root class="mx-auto max-w-[620px]">
+			<Card.Content class="grid justify-items-start gap-5 p-4">
+				<h1 class="page-title">Inställt</h1>
+				<p>
+					Eventet blir inte av.
+					{#if registration}Du behöver inte avanmäla dig.{/if}
+				</p>
+				<Button class="h-11 px-5" href={`${resolve('/')}#events`}
+					>Se andra event <Icon name="arrow" size={18} /></Button
 				>
-			</form>
+			</Card.Content>
+		</Card.Root>
+	{:else if registration}
+		<section aria-labelledby="confirmation-heading">
+			<Card.Root class="mx-auto mt-4 max-w-[620px] text-center">
+				<Card.Content class="grid justify-items-center gap-5 px-6 py-8">
+					<span
+						class="grid size-16 place-items-center rounded-full border border-(--brand-dark) bg-(--brand-soft) text-(--brand-dark)"
+						><Icon name="check" size={32} /></span
+					>
+					<h1 id="confirmation-heading" class="page-title">
+						{registration.status === 'ATTENDING' ? 'Du är anmäld!' : 'Du står i kö.'}
+					</h1>
+					<p>
+						{registration.status === 'ATTENDING'
+							? 'Din plats är bokad.'
+							: `Din köplats är ${registration.queuePosition}. Du får en plats om någon framför dig avanmäler sig.`}
+					</p>
+					{#if form?.message}<p class="text-destructive" role="alert">{form.message}</p>{/if}
+					<Button class="h-11 px-5" href={`${resolve('/')}#events`}
+						>Upptäck fler event <Icon name="arrow" size={18} /></Button
+					>
+					<form method="POST" action="?/cancel" use:enhance={submit}>
+						<Button type="submit" variant="outline" class="h-11 px-5" disabled={submitting}
+							>{registration.status === 'ATTENDING' ? 'Avanmäl mig' : 'Lämna kön'}</Button
+						>
+					</form>
+				</Card.Content>
+			</Card.Root>
 		</section>
 	{:else if event.registrationStatus === 'closed'}
-		<section class="panel unavailable-panel">
-			<h1 class="page-title">{registrationLabels[event.registrationStatus]}</h1>
-			<p>Det går inte att anmäla sig till det här eventet. Kika gärna på vad mer som händer.</p>
-			<a class="button" href={`${resolve('/')}#events`}
-				>Se andra event <Icon name="arrow" size={18} /></a
-			>
-		</section>
+		<Card.Root class="mx-auto max-w-[620px]">
+			<Card.Content class="grid justify-items-start gap-5 p-4">
+				<h1 class="page-title">{registrationLabels[event.registrationStatus]}</h1>
+				<p>Det går inte att anmäla sig till det här eventet. Kika gärna på vad mer som händer.</p>
+				<Button class="h-11 px-5" href={`${resolve('/')}#events`}
+					>Se andra event <Icon name="arrow" size={18} /></Button
+				>
+			</Card.Content>
+		</Card.Root>
 	{:else}
-		<div class="registration-grid">
+		<div
+			class="grid grid-cols-1 items-start gap-8 min-[721px]:grid-cols-[minmax(0,1fr)_310px] min-[901px]:grid-cols-[minmax(0,1fr)_350px] min-[901px]:gap-20"
+		>
 			<section aria-labelledby="registration-heading">
 				<h1 id="registration-heading" class="page-title">Klart du ska med.</h1>
 				<p class="page-intro">
-					Du anmäler dig till <strong>{event.title}</strong> som {data.user?.name}.
+					Du anmäler dig till <strong class="font-medium">{event.title}</strong> som {data.user
+						?.name}.
 					{#if full}Eventet är fullt, så du hamnar i kön.{/if}
 				</p>
 				<form method="POST" action="?/signup" use:enhance={submit} aria-busy={submitting}>
-					{#if form?.message}<div class="form-errors" role="alert">{form.message}</div>{/if}
-					{#if event.includesFood}<div class="field">
-							<label for="foodPreferences">Matpref (valfritt)</label><textarea
+					{#if form?.message}<div
+							class="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-sm text-destructive"
+							role="alert"
+						>
+							{form.message}
+						</div>{/if}
+					{#if event.includesFood}<div class="mt-5 grid gap-2">
+							<Label for="foodPreferences">Matpref (valfritt)</Label>
+							<Textarea
 								id="foodPreferences"
 								name="foodPreferences"
-								rows="3"
-								maxlength="500"
+								class="bg-card"
+								rows={3}
+								maxlength={500}
 								placeholder="Till exempel vegetarisk kost eller glutenfritt"
-								value={data.user?.foodPreferences.join('\n') ?? ''}></textarea>
-							<p class="field-help">En per rad. Sparas till nästa gång.</p>
+								value={data.user?.foodPreferences.join('\n') ?? ''}
+							/>
+							<p class="text-xs text-(--ui-muted)">En per rad. Sparas till nästa gång.</p>
 						</div>{/if}
-					<div class="form-actions">
-						<button class="button" type="submit" disabled={submitting}
+					<div class="mt-8 flex flex-wrap items-center gap-6">
+						<Button type="submit" class="h-11 px-5" disabled={submitting}
 							>{submitting ? 'Skickar…' : full ? 'Ställ mig i kö' : 'Anmäl mig'}<Icon
 								name="arrow"
 								size={18}
-							/></button
-						><a class="text-link" href={resolve('/events/[id]', { id: event.id })}>Avbryt</a>
+							/></Button
+						>
+						<Button
+							variant="link"
+							class="px-0 text-(--ink)"
+							href={resolve('/events/[id]', { id: event.id })}>Avbryt</Button
+						>
 					</div>
 				</form>
 			</section>
-			<aside class="panel event-summary" aria-label="Ditt valda event">
-				<h2>{event.title}</h2>
-				<EventFacts {event} />
-				<p class="summary-note">{event.spotsLeft} platser kvar.</p>
+			<aside class="max-[720px]:order-first" aria-label="Ditt valda event">
+				<Card.Root class="border-t-3 border-primary">
+					<Card.Content class="p-3">
+						<h2 class="mt-4 mb-5 text-[23px] leading-tight tracking-tight">{event.title}</h2>
+						<EventFacts {event} />
+						<p class="mt-2 border-t border-dashed pt-4 text-xs text-(--ui-muted)">
+							{event.spotsLeft} platser kvar.
+						</p>
+					</Card.Content>
+				</Card.Root>
 			</aside>
 		</div>
 	{/if}
 </div>
-
-<style>
-	.registration-grid {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 350px;
-		gap: 80px;
-		align-items: start;
-	}
-	.page-intro {
-		font-size: 15px;
-	}
-	.page-intro strong {
-		font-weight: 550;
-	}
-	.field {
-		display: grid;
-		gap: 8px;
-		margin-bottom: 21px;
-	}
-	.field-help {
-		color: var(--ui-muted);
-		font-size: 12px;
-	}
-	.confirmation p {
-		margin-bottom: 26px;
-	}
-	.confirmation form {
-		margin-top: 20px;
-	}
-	label {
-		font-size: 14px;
-		font-weight: 550;
-	}
-	textarea {
-		width: 100%;
-		background: var(--surface);
-		border: 1px solid #bcc9c5;
-		border-radius: 5px;
-		padding: 12px 14px;
-		font-size: 14px;
-		resize: vertical;
-		line-height: 1.6;
-	}
-	.form-errors {
-		margin-bottom: 20px;
-		padding: 14px;
-		border: 1px solid #e5b8bc;
-		border-radius: 5px;
-		background: #fff5f5;
-		color: var(--danger);
-		font-size: 14px;
-	}
-	.form-actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 24px;
-		margin-top: 30px;
-	}
-	.event-summary {
-		border-top: 3px solid var(--brand);
-	}
-	.event-summary h2 {
-		font-size: 23px;
-		line-height: 1.25;
-		letter-spacing: -0.7px;
-		margin-block: 16px 20px;
-	}
-	.summary-note {
-		color: var(--ui-muted);
-		font-size: 12px;
-		border-top: 1px dashed var(--ui-border);
-		padding-top: 18px;
-		margin-top: 8px;
-	}
-	.confirmation {
-		max-width: 620px;
-		margin: 16px auto 0;
-		text-align: center;
-		padding-block: 45px;
-	}
-	.confirmation-icon {
-		width: 66px;
-		height: 66px;
-		margin: 0 auto 24px;
-		border: 1px solid var(--brand-dark);
-		background: var(--brand-soft);
-		display: grid;
-		place-items: center;
-		border-radius: 50%;
-		color: var(--brand-dark);
-	}
-	.confirmation h1 {
-		font-size: 38px;
-		margin-bottom: 22px;
-	}
-	.unavailable-panel {
-		max-width: 620px;
-		margin-inline: auto;
-	}
-	.unavailable-panel h1 {
-		margin-block: 16px 20px;
-	}
-	.unavailable-panel .button {
-		margin-top: 24px;
-	}
-	@media (max-width: 900px) {
-		.registration-grid {
-			gap: 32px;
-			grid-template-columns: minmax(0, 1fr) 310px;
-		}
-	}
-	@media (max-width: 720px) {
-		.registration-grid {
-			grid-template-columns: 1fr;
-		}
-		.event-summary {
-			order: -1;
-		}
-	}
-</style>
