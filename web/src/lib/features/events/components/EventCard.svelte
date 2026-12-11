@@ -18,12 +18,6 @@
 		: resolve('/events/[id]', { id: event.id })}
 >
 	<Card.Root class="h-full gap-0 py-0 wrap-anywhere transition-shadow hover:ring-foreground">
-		{#if event.bannerUrl}<img
-				class="aspect-3/1 w-full object-cover"
-				src={event.bannerUrl}
-				alt=""
-				loading="lazy"
-			/>{/if}
 		{#if event.status === 'PUBLISHED'}
 			<Countdown
 				startsAt={event.startsAt}
@@ -31,6 +25,17 @@
 				signupDeadline={event.registrationDeadline}
 			/>
 		{/if}
+		{#if event.bannerUrl}<img
+				class="aspect-3/1 w-full object-cover"
+				src={event.bannerUrl}
+				alt=""
+				loading="lazy"
+			/>{:else}<div
+				class="flex aspect-3/1 w-full items-center justify-center bg-(--brand-soft) text-(--brand-dark)"
+				aria-hidden="true"
+			>
+				<Icon name="ticket" size={40} />
+			</div>{/if}
 		<Card.Content class="flex flex-1 flex-col p-6">
 			<div class="mb-5 flex items-center gap-4">
 				<time
