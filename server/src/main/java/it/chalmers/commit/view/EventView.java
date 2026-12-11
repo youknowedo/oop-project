@@ -22,7 +22,8 @@ public record EventView(
     int availableSpots,
     boolean signupOpen,
     String status,
-    String organizerId) {
+    String organizerId,
+    String bannerId) {
 
   public static EventView of(Event event) {
     return new EventView(
@@ -43,6 +44,7 @@ public record EventView(
         event.getAvailableSpots(),
         event.canSignup(),
         event.getStatus().name(),
-        event.getPoster().getId());
+        event.getPoster().getId(),
+        event.getBannerId());
   }
 }

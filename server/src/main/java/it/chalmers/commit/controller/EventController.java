@@ -5,6 +5,7 @@ import it.chalmers.commit.controller.http.Request;
 import it.chalmers.commit.controller.http.Response;
 import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.model.Event;
+import it.chalmers.commit.model.EventBanner;
 import it.chalmers.commit.model.EventCategory;
 import it.chalmers.commit.model.EventInfo;
 import it.chalmers.commit.model.EventStatus;
@@ -14,6 +15,7 @@ import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -154,6 +156,33 @@ public class EventController {
           return Response.ok(EventView.of(event));
         });
 
+    // The body is the image file itself.
+    router.put(
+        "/api/events/{id}/banner",
+        request -> {
+          User user = currentUser.of(request);
+          return changeBanner(request, user, new EventBanner(request.body()));
+        });
+
+    router.delete(
+        "/api/events/{id}/banner", request -> changeBanner(request, currentUser.of(request), null));
+
+    router.get(
+        "/api/events/{id}/banner",
+        request -> {
+          User viewer = currentUser.ifLoggedIn(request).orElse(null);
+          Event event = find(request, viewer);
+          EventBanner banner =
+              Optional.ofNullable(event.getBannerId())
+                  .flatMap(events::banner)
+                  .orElseThrow(() -> HttpException.notFound("The event has no banner"));
+          // Private, because a draft's banner is only for its organizer. The web app adds the
+          // banner's ID to the URL, so a new banner is not hidden by a cached old one.
+          return Response.file(banner.getContentType(), banner.getData())
+              .withHeader("Cache-Control", "private, max-age=86400")
+              .withHeader("X-Content-Type-Options", "nosniff");
+        });
+
     router.post(
         "/api/events/{id}/signups",
         request -> {
@@ -190,6 +219,21 @@ public class EventController {
               change.accept(event);
             })
         .orElseThrow(EventController::eventNotFound);
+  }
+
+  /** Replaces or, with null, removes the banner of the organizer's own event. */
+  private Response changeBanner(Request request, User user, EventBanner banner) {
+    Event event =
+        events
+            .replaceBanner(
+                request.pathParam("id"),
+                stored -> {
+                  requireVisible(stored, user);
+                  requireOrganizerOf(stored, user);
+                },
+                banner)
+            .orElseThrow(EventController::eventNotFound);
+    return Response.ok(EventView.of(event));
   }
 
   /** The event in the path, if the viewer may see it. */

@@ -21,6 +21,7 @@
 	<a class="text-link back-link" href={`${resolve('/')}#events`}
 		><Icon name="arrow-left" size={17} />Alla event</a
 	>
+	{#if event.bannerUrl}<img class="banner" src={event.bannerUrl} alt="" />{/if}
 	{#if event.status === 'PUBLISHED'}
 		<div class="countdown-slot">
 			<Countdown
@@ -94,6 +95,13 @@
 </div>
 
 <style>
+	.banner {
+		width: 100%;
+		aspect-ratio: 3 / 1;
+		object-fit: cover;
+		border-radius: var(--ui-radius);
+		margin-bottom: 32px;
+	}
 	.countdown-slot {
 		--countdown-margin: 0 0 24px;
 		--countdown-radius: var(--ui-radius);

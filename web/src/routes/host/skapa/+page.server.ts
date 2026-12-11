@@ -16,7 +16,7 @@ export const actions = {
 		if (!('body' in result)) return result;
 		let id: string;
 		try {
-			({ id } = await publishEvent(cookies, result.body));
+			({ id } = await publishEvent(cookies, result.body, result.banner));
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, {

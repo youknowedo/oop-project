@@ -28,7 +28,7 @@ done
 psql --host=localhost --username=postgres --dbname=oop --quiet \
   --set=ON_ERROR_STOP=1 --single-transaction --file=/app/seed.sql
 
-PORT=3001 HOST=127.0.0.1 ORIGIN="$origin" API_URL=http://localhost:8080 \
+PORT=3001 HOST=127.0.0.1 ORIGIN="$origin" API_URL=http://localhost:8080 BODY_SIZE_LIMIT=3M \
   node /app/web/build &
 
 caddy run --config /app/Caddyfile --adapter caddyfile &

@@ -13,6 +13,10 @@ export function canEditEvent(event: StudentEvent): boolean {
 	);
 }
 
+// Mirrors EventBanner in the server's model.
+export const bannerTypes = ['image/jpeg', 'image/png', 'image/webp'];
+export const maxBannerBytes = 2 * 1024 * 1024;
+
 export interface StudentEvent {
 	id: string;
 	status: EventStatus;
@@ -31,6 +35,7 @@ export interface StudentEvent {
 	registrationDeadline: string;
 	dressCode: string;
 	includesFood: boolean;
+	bannerUrl?: string;
 }
 
 // The current user's own sign-up. The queue position is only set while queued.
