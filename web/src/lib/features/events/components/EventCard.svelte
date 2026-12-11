@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -42,12 +41,7 @@
 					<span class="text-[11px] tracking-widest uppercase">{formatMonth(event.startsAt)}</span>
 				</time>
 				<div class="min-w-0 flex-1">
-					<div class="flex items-start justify-between gap-2">
-						<h3 class="mb-1 min-w-0 truncate text-[22px] leading-tight tracking-tight">
-							{event.title}
-						</h3>
-						<Badge variant="outline" class="text-(--ui-muted)">{event.category}</Badge>
-					</div>
+					<h3 class="mb-1 truncate text-[22px] leading-tight tracking-tight">{event.title}</h3>
 					<p class="truncate text-[15px] leading-[22px] text-(--ui-muted)">{event.organizer}</p>
 				</div>
 			</div>
