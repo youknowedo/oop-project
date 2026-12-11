@@ -30,6 +30,9 @@ public class User {
   @Column(nullable = false, length = Length.LONG32)
   private String name;
 
+  @Column(nullable = false, length = Length.LONG32)
+  private String nick;
+
   // Null for users without one: the dev users, and Gamma users who have not logged in since the
   // column was added.
   @Column(length = Length.LONG32)
@@ -60,9 +63,10 @@ public class User {
   /** For Hibernate, which fills in the fields itself. */
   protected User() {}
 
-  public User(String id, String name, UserRole role, List<String> foodPreferences) {
+  public User(String id, String name, String nick, UserRole role, List<String> foodPreferences) {
     this.id = id;
     this.name = name;
+    this.nick = nick;
     this.role = role;
     this.foodPreferences = new ArrayList<>(foodPreferences);
   }
@@ -81,6 +85,10 @@ public class User {
 
   public String getName() {
     return this.name;
+  }
+
+  public String getNick() {
+    return this.nick;
   }
 
   public String getId() {
@@ -109,13 +117,22 @@ public class User {
     this.pictureUrl = newPictureUrl;
   }
 
-  /** Sets the display name, without surrounding whitespace. A blank name is rejected. */
+  /** Sets the full name, without surrounding whitespace. A blank name is rejected. */
   public void updateName(String newName) {
-    Objects.requireNonNull(newName, "Name is required");
-    if (newName.isBlank()) {
-      throw new IllegalArgumentException("Name must not be blank");
+    this.name = requireText(newName, "Name");
+  }
+
+  /** Sets the nickname, without surrounding whitespace. A blank nickname is rejected. */
+  public void updateNick(String newNick) {
+    this.nick = requireText(newNick, "Nick");
+  }
+
+  private static String requireText(String value, String field) {
+    Objects.requireNonNull(value, field + " is required");
+    if (value.isBlank()) {
+      throw new IllegalArgumentException(field + " must not be blank");
     }
-    this.name = newName.strip();
+    return value.strip();
   }
 
   @Override

@@ -54,6 +54,7 @@ export interface MySignUp {
 export interface Participant {
 	userId: string;
 	userName: string;
+	userNick: string;
 }
 
 // The queue is in the order people will get a spot.

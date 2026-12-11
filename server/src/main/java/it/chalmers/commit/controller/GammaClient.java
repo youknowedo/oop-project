@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -32,7 +33,7 @@ public class GammaClient {
    * Who logged in. {@code id} is Gamma's stable user ID ({@code sub}), not the Chalmers ID. {@code
    * email} and {@code pictureUrl} are null if Gamma sent no email or picture URL.
    */
-  public record GammaUser(String id, String name, String email, String pictureUrl) {}
+  public record GammaUser(String id, String name, String nick, String email, String pictureUrl) {}
 
   private static final String SCOPES = "openid profile email";
   private static final Duration TIMEOUT = Duration.ofSeconds(10);
@@ -88,14 +89,30 @@ public class GammaClient {
     JsonObject info = send(userInfoRequest);
     return new GammaUser(
         string(info, "sub"),
-        displayName(info),
+        fullName(info),
+        nick(info),
         optionalString(info, "email"),
         optionalString(info, "picture"));
   }
 
-  /** Gamma's full name, or the nickname, or the Chalmers ID as a last resort. */
-  private static String displayName(JsonObject info) {
-    for (String claim : new String[] {"name", "nickname", "cid"}) {
+  /**
+   * The first and last name. Gamma's {@code name} claim also holds the nickname ({@code First
+   * 'nick' Last}), so it is only used if both parts are missing.
+   */
+  private static String fullName(JsonObject info) {
+    String given = Objects.requireNonNullElse(optionalString(info, "given_name"), "");
+    String family = Objects.requireNonNullElse(optionalString(info, "family_name"), "");
+    String full = (given + " " + family).strip();
+    return full.isEmpty() ? firstClaim(info, "name", "nickname", "cid") : full;
+  }
+
+  private static String nick(JsonObject info) {
+    return firstClaim(info, "nickname", "cid", "name");
+  }
+
+  /** The first of the claims that has a value. */
+  private static String firstClaim(JsonObject info, String... claims) {
+    for (String claim : claims) {
       String value = optionalString(info, claim);
       if (value != null && !value.isBlank()) {
         return value;

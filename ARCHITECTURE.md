@@ -65,7 +65,7 @@ Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization 
 
 1. The user clicks "Log in" on the web app and is redirected to Gamma.
 2. Gamma redirects back with an authorization code.
-3. The code is exchanged for tokens and the user is identified (stable id, name, and membership info if Gamma provides it).
+3. The code is exchanged for tokens and the user is identified (stable id, name, nick, and membership info if Gamma provides it).
 4. The user is stored or updated on our side and gets a session.
 5. Later requests from the web app to the server carry that session.
 
@@ -88,7 +88,7 @@ Gamma at `https://auth.chalmers.it` is an OpenID Connect provider. The server us
 
 - `GET /api/login/gamma` redirects the browser to Gamma. A random `state` and PKCE verifier are kept in the `commit_gamma_login` cookie (`HttpOnly`, `SameSite=Lax`, path `/api/login/gamma`, 10 minutes).
 - Gamma redirects back to `GET /api/login/gamma/callback`. The server checks `state` against the cookie, exchanges the code at `/oauth2/token` (client secret sent with HTTP Basic), and reads `/oauth2/userinfo`.
-- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`, named from `name` (or `nickname`, or `cid`). Every later login stores the name from Gamma again, and leaves the role as it is. Users cannot change their name in the app. The `email` claim is also stored on every login. It is not returned by the API.
+- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`. The name is `given_name` and `family_name` (Gamma's `name` claim also holds the nick, so it is only a fallback), and the nick is `nickname` (or `cid`). Every later login stores both from Gamma again, and leaves the role as it is. Users cannot change either in the app. The `email` claim is also stored on every login. It is not returned by the API.
 - The address of the profile picture (`picture`) is stored at every login, because it changes when the user changes their picture. The picture itself stays at Gamma, and the browser loads it from there.
 - On success the server starts a session as for any login and redirects to `WEB_ORIGIN/`. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/login?gamma=failed`.
 
@@ -192,6 +192,7 @@ classDiagram
     class User {
         -String id
         -String name
+        -String nick
         -Role role
         -List~String~ foodPreferences
         -String pictureUrl

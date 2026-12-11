@@ -34,8 +34,9 @@ public class DevLoginController {
 
   /** Stores the dev users that are not stored yet. */
   public void addDevUsers() {
-    users.addIfMissing(new User(ORGANIZER_ID, "Olivia Organizer", UserRole.ORGANIZER, List.of()));
-    users.addIfMissing(new User(STUDENT_ID, "Sam Student", UserRole.STUDENT, List.of()));
+    users.addIfMissing(
+        new User(ORGANIZER_ID, "Olivia Organizer", "Olivia", UserRole.ORGANIZER, List.of()));
+    users.addIfMissing(new User(STUDENT_ID, "Sam Student", "Sam", UserRole.STUDENT, List.of()));
   }
 
   public void register(Router router) {
