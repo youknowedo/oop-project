@@ -74,6 +74,7 @@
 		position: relative;
 	}
 	.avatar {
+		position: relative;
 		width: 38px;
 		height: 38px;
 		display: grid;
@@ -88,7 +89,10 @@
 		cursor: pointer;
 		overflow: hidden;
 	}
+	/* Out of the grid, whose track follows the picture's own shape and would not fill the circle. */
 	.avatar img {
+		position: absolute;
+		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
