@@ -6,8 +6,12 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import EventFacts from '#lib/features/events/components/EventFacts.svelte';
-	import { registrationLabels } from '#lib/features/events/format.ts';
+	import {
+		formatShortDate,
+		formatPrice,
+		formatTime,
+		registrationLabels
+	} from '#lib/features/events/format.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let event = $derived(data.event);
@@ -93,9 +97,7 @@
 			</Card.Content>
 		</Card.Root>
 	{:else}
-		<div
-			class="grid grid-cols-1 items-start gap-8 min-[721px]:grid-cols-[minmax(0,1fr)_310px] min-[901px]:grid-cols-[minmax(0,1fr)_350px] min-[901px]:gap-20"
-		>
+		<div class="max-w-[620px]">
 			<section aria-labelledby="registration-heading">
 				<h1 id="registration-heading" class="page-title">Klart du ska med.</h1>
 				<p class="page-intro">
@@ -103,6 +105,19 @@
 						?.name}.
 					{#if full}Eventet är fullt, så du hamnar i kön.{/if}
 				</p>
+				<div class="mt-6 mb-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+					<p class="flex items-center gap-2">
+						<Icon name="calendar" size={16} />{formatShortDate(event.startsAt)}
+						{formatTime(event.startsAt)}–{formatTime(event.endsAt)}
+					</p>
+					<p class="flex items-center gap-2"><Icon name="pin" size={16} />{event.location}</p>
+					<p class="flex items-center gap-2">
+						<Icon name="ticket" size={16} />{formatPrice(event.price)}
+					</p>
+					<p class="flex items-center gap-2">
+						<Icon name="user" size={16} />{event.spotsLeft} platser kvar
+					</p>
+				</div>
 				<form method="POST" action="?/signup" use:enhance={submit} aria-busy={submitting}>
 					{#if form?.message}<div
 							class="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-sm text-destructive"
@@ -138,17 +153,6 @@
 					</div>
 				</form>
 			</section>
-			<aside class="max-[720px]:order-first" aria-label="Ditt valda event">
-				<Card.Root class="border-t-3 border-primary">
-					<Card.Content class="p-3">
-						<h2 class="mt-4 mb-5 text-[23px] leading-tight tracking-tight">{event.title}</h2>
-						<EventFacts {event} />
-						<p class="mt-2 border-t border-dashed pt-4 text-xs text-(--ui-muted)">
-							{event.spotsLeft} platser kvar.
-						</p>
-					</Card.Content>
-				</Card.Root>
-			</aside>
 		</div>
 	{/if}
 </div>
