@@ -63,14 +63,53 @@
 			{submitting ? 'Sparar…' : 'Spara'}
 		</button>
 	</form>
+
+	{#if data.groups === null || data.groups.length > 0}
+		<section class="panel groups" aria-labelledby="groups-heading">
+			<h2 id="groups-heading">Mina grupper</h2>
+			{#if data.groups === null}
+				<p class="field-help">Det gick inte att hämta grupperna från Gamma just nu.</p>
+			{:else}
+				<ul>
+					{#each data.groups as group (`${group.name} ${group.post}`)}
+						<li>
+							<strong>{group.name}</strong>
+							<span class="field-help">
+								{group.post}{group.superGroup !== group.name ? ` · ${group.superGroup}` : ''}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
 </section>
 
 <style>
 	.page-title {
 		margin-bottom: 32px;
 	}
-	form {
+	form,
+	.groups {
 		max-width: 620px;
+	}
+	.groups {
+		margin-top: 24px;
+	}
+	h2 {
+		margin-bottom: 16px;
+		font-size: 18px;
+	}
+	ul {
+		display: grid;
+		gap: 12px;
+		list-style: none;
+		padding: 0;
+	}
+	li {
+		display: grid;
+		gap: 2px;
+		font-size: 14px;
 	}
 	.field {
 		display: grid;

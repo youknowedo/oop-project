@@ -39,7 +39,8 @@ public record Settings(
             env("GAMMA_URL", "https://auth.chalmers.it"),
             clientId,
             clientSecret,
-            env("GAMMA_REDIRECT_URI", "http://localhost:8080/api/login/gamma/callback")));
+            env("GAMMA_REDIRECT_URI", "http://localhost:8080/api/login/gamma/callback"),
+            Optional.of(env("GAMMA_API_KEY", "")).filter(key -> !key.isEmpty())));
   }
 
   private static String env(String name, String fallback) {
