@@ -5,7 +5,8 @@
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
-	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { listPath, manageList } from '../manage';
 	import { bannerTypes, eventCategories, maxBannerBytes } from '#lib/features/events/types.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { EventFormValues } from '#lib/server/event-form.ts';
@@ -38,13 +39,16 @@
 <svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — commit</title></svelte:head>
 
 <div class="page-container container">
-	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={resolve('/host')}
+	<Button
+		variant="link"
+		class="mb-8 h-auto px-0 text-(--ui-muted)"
+		href={listPath(manageList(page.url))}
 		><Icon name="arrow-left" size={17} />Till eventlistan</Button
 	>
 	<h1 class="page-title">{editing ? 'Redigera event' : 'Lägg upp ett event'}</h1>
 	<p class="page-intro">
 		{editing
-			? 'Dina ändringar visas i gästlistan när du sparar.'
+			? 'Ändringarna visas i gästlistan när du sparar.'
 			: 'När du publicerar visas eventet direkt i gästernas eventlista.'}
 	</p>
 	<Card.Root class="mt-7 max-w-[720px]">

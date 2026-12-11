@@ -156,10 +156,17 @@ public class Event {
     this.status = getStatus().publish(LocalDateTime.now(), date);
   }
 
-  // A draft is private to its organizer. Any other event has been published, so it is public, also
+  // A draft is private to its organizer and the admins. Any other event has been published, so it
+  // is public, also
   // after it is cancelled or finished. The viewer is null when nobody is logged in.
   public boolean isVisibleTo(User viewer) {
-    return getStatus() != EventStatus.DRAFT || isOrganizedBy(viewer);
+    return getStatus() != EventStatus.DRAFT
+        || (viewer != null && (viewer.isAdmin() || isOrganizedBy(viewer)));
+  }
+
+  /** Whether the user may change the event and see who has signed up. */
+  public boolean isManagedBy(User user) {
+    return user.isAdmin() || (user.canOrganize() && isOrganizedBy(user));
   }
 
   public boolean isOrganizedBy(User user) {

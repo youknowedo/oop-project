@@ -29,6 +29,9 @@
 				<button class="button button-secondary" name="userId" value="organizer"
 					>Logga in som arrangör</button
 				>
+				<button class="button button-secondary" name="userId" value="admin"
+					>Logga in som admin</button
+				>
 			</form>
 		{/if}
 	</section>

@@ -1,5 +1,6 @@
 package it.chalmers.commit;
 
+import it.chalmers.commit.controller.AdminController;
 import it.chalmers.commit.controller.CurrentUser;
 import it.chalmers.commit.controller.DevLoginController;
 import it.chalmers.commit.controller.EventController;
@@ -42,6 +43,7 @@ public class Main {
     new LogoutController(cookies).register(router);
     new EventController(currentUser, events).register(router);
     new UserController(currentUser, users, events).register(router);
+    new AdminController(currentUser, events).register(router);
 
     Optional<GammaClient> gammaClient = settings.gamma().map(GammaClient::new);
     new GroupController(currentUser, gammaClient).register(router);

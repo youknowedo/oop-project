@@ -5,11 +5,12 @@
 -- Times are Swedish wall-clock times, and relative to the deploy so the events stay current.
 set timezone = 'Europe/Stockholm';
 
--- organizer and student are the dev login's users, which the server may already have added. The
+-- organizer, student and admin are the dev login's users, which the server may already have added. The
 -- others only fill up the sign-up lists.
 insert into users (id, name, nick, role) values
     ('organizer', 'Olivia Organizer', 'Olivia', 'ORGANIZER'),
     ('student', 'Sam Student', 'Sam', 'STUDENT'),
+    ('admin', 'Ada Admin', 'Ada', 'ADMIN'),
     ('seed-alex', 'Alex Andersson', 'Alex', 'STUDENT'),
     ('seed-kim', 'Kim Karlsson', 'Kim', 'STUDENT'),
     ('seed-robin', 'Robin Berg', 'Robin', 'STUDENT'),

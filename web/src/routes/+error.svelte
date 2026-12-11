@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { listPath, manageList } from '#lib/features/events/manage.ts';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -25,7 +26,9 @@
 					: 'Försök igen om en stund.'}
 		</p>
 		{#if page.status === 409 && page.route.id?.startsWith('/host/')}
-			<a class="button" href={resolve('/host')}>Till Mina event <Icon name="arrow" size={18} /></a>
+			<a class="button" href={listPath(manageList(page.url))}
+				>Till eventlistan <Icon name="arrow" size={18} /></a
+			>
 		{:else}
 			<a class="button" href={resolve('/')}>Till startsidan <Icon name="arrow" size={18} /></a>
 		{/if}

@@ -90,6 +90,11 @@ public class Events {
             Map.of("draft", EventStatus.DRAFT, "viewerId", viewer.getId()));
   }
 
+  /** Every organizer's events, including drafts. */
+  public List<Event> searchAll(EventSearch search, EventPage page) {
+    return search(search, page, "true", Map.of());
+  }
+
   /** Events belonging to one organizer, including their drafts. */
   public List<Event> searchOwnedBy(User organizer, EventSearch search, EventPage page) {
     return search(

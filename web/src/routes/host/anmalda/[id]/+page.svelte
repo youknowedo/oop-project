@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { listPath, manageList } from '#lib/features/events/manage.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { formatDate, formatTime } from '#lib/features/events/format.ts';
 	import { canEditEvent } from '#lib/features/events/types.ts';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
+	let list = $derived(listPath(manageList(page.url)));
 	let event = $derived(data.event);
 	let attendees = $derived(data.signUps.attendees);
 	let queue = $derived(data.signUps.queue);
@@ -15,7 +17,7 @@
 <svelte:head><title>Anmälda till {event.title} — commit</title></svelte:head>
 
 <div class="page-container container">
-	<a class="text-link back-link" href={`${resolve('/host')}#event-${event.id}`}
+	<a class="text-link back-link" href={`${list}#event-${event.id}`}
 		><Icon name="arrow-left" size={17} />Till eventlistan</a
 	>
 	<header>

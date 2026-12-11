@@ -104,27 +104,39 @@ export function listHostEvents(
 	return fetchEventList(cookies, '/me/events', filters);
 }
 
-// For the host pages about one event. Other organizers' events answer 404.
-export async function requireOwnEvent(
+// Every organizer's events. The API only answers admins.
+export function listAllEvents(
+	cookies: Cookies,
+	filters?: URLSearchParams
+): Promise<StudentEvent[]> {
+	return fetchEventList(cookies, '/admin/events', filters);
+}
+
+// For the host pages about one event. Organizers get their own events, and other organizers' events
+// answer 404. Admins get any event.
+export async function requireManagedEvent(
 	cookies: Cookies,
 	url: URL,
 	id: string
 ): Promise<StudentEvent> {
-	await requireOrganizer(cookies, url);
-	const event = (await listHostEvents(cookies)).find((item) => item.id === id);
+	const user = await requireOrganizer(cookies, url);
+	const event =
+		user.role === 'ADMIN'
+			? await findEvent(cookies, id)
+			: (await listHostEvents(cookies)).find((item) => item.id === id);
 	if (!event) error(404, 'Eventet kunde inte hittas bland dina event.');
 	return event;
 }
 
 // For the host pages that change one event. Drafts, and published events that have not started,
 // can be edited, and also deleted or cancelled.
-export async function requireOwnChangeableEvent(
+export async function requireChangeableEvent(
 	cookies: Cookies,
 	url: URL,
 	id: string,
 	lockedMessage: string
 ): Promise<StudentEvent> {
-	const event = await requireOwnEvent(cookies, url, id);
+	const event = await requireManagedEvent(cookies, url, id);
 	if (!canEditEvent(event)) error(409, lockedMessage);
 	return event;
 }

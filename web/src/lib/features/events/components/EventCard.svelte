@@ -5,14 +5,16 @@
 	import Countdown from './Countdown.svelte';
 	import { formatDay, formatMonth, formatTime, formatPrice, registrationLabels } from '../format';
 	import type { StudentEvent } from '../types';
-	let { event }: { event: StudentEvent } = $props();
+	import { fromQuery, type ManageList } from '../manage';
+	// list is where the edit page of a draft leads back to.
+	let { event, list = 'host' }: { event: StudentEvent; list?: ManageList } = $props();
 </script>
 
 <a
 	id={`event-${event.id}`}
 	class="block min-w-0 rounded-xl no-underline target:outline-2 target:outline-offset-3 target:outline-(--brand-dark)"
 	href={event.status === 'DRAFT'
-		? resolve('/host/redigera/[id]', { id: event.id })
+		? resolve('/host/redigera/[id]', { id: event.id }) + fromQuery(list)
 		: resolve('/events/[id]', { id: event.id })}
 >
 	<Card.Root class="h-full gap-0 py-0 wrap-anywhere transition-shadow hover:ring-foreground">
