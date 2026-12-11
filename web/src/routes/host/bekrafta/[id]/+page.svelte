@@ -1,9 +1,11 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { listPath, manageList } from '#lib/features/events/manage.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { formatDate, formatTime } from '#lib/features/events/format.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
+	let list = $derived(listPath(manageList(page.url)));
 	let event = $derived(data.event);
 	let draft = $derived(event.status === 'DRAFT');
 	let heading = $derived(draft ? 'Ta bort utkastet?' : 'Ställa in eventet?');
@@ -12,8 +14,7 @@
 <svelte:head><title>{heading} — commit</title></svelte:head>
 
 <div class="page-container container">
-	<a class="text-link back-link" href={resolve('/host')}
-		><Icon name="arrow-left" size={17} />Till eventlistan</a
+	<a class="text-link back-link" href={list}><Icon name="arrow-left" size={17} />Till eventlistan</a
 	>
 	<section class="panel" aria-labelledby="confirm-heading">
 		<h1 class="page-title" id="confirm-heading">{heading}</h1>
@@ -32,8 +33,7 @@
 			<button class="button danger" type="submit"
 				>{draft ? 'Ta bort utkastet' : 'Ställ in eventet'}</button
 			>
-			<a class="text-link" href={resolve('/host')}>{draft ? 'Behåll utkastet' : 'Behåll eventet'}</a
-			>
+			<a class="text-link" href={list}>{draft ? 'Behåll utkastet' : 'Behåll eventet'}</a>
 		</form>
 	</section>
 </div>

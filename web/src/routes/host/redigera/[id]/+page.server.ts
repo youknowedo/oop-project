@@ -1,21 +1,21 @@
 import { fail, redirect, type Cookies } from '@sveltejs/kit';
-import { resolve } from '$app/paths';
-import { requireOwnChangeableEvent, saveBanner, updateEvent } from '#lib/server/events.ts';
+import { requireChangeableEvent, saveBanner, updateEvent } from '#lib/server/events.ts';
 import { eventFormValues, validateEventForm } from '#lib/server/event-form.ts';
+import { listPath, manageList } from '#lib/features/events/manage.ts';
 import { actionError } from '#lib/server/api.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const ownEditableEvent = (cookies: Cookies, url: URL, id: string) =>
-	requireOwnChangeableEvent(cookies, url, id, 'Eventets tillstånd tillåter inte redigering.');
+const editableEvent = (cookies: Cookies, url: URL, id: string) =>
+	requireChangeableEvent(cookies, url, id, 'Eventets tillstånd tillåter inte redigering.');
 
 export const load = (async ({ params, cookies, url }) => {
-	return { values: eventFormValues(await ownEditableEvent(cookies, url, params.id)) };
+	return { values: eventFormValues(await editableEvent(cookies, url, params.id)) };
 }) satisfies PageServerLoad;
 
 export const actions = {
 	default: async ({ params, cookies, request, url }) => {
 		const data = await request.formData();
-		const event = await ownEditableEvent(cookies, url, params.id);
+		const event = await editableEvent(cookies, url, params.id);
 		const result = validateEventForm(data, event);
 		if (!('body' in result)) return result;
 		try {
@@ -23,7 +23,7 @@ export const actions = {
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, {
-				message: 'Ändringarna kunde inte sparas. Öppna Mina event och försök igen.',
+				message: 'Ändringarna kunde inte sparas. Öppna eventlistan och försök igen.',
 				values: result.values
 			});
 		}
@@ -36,6 +36,6 @@ export const actions = {
 				values: result.values
 			});
 		}
-		redirect(303, `${resolve('/host')}#event-${event.id}`);
+		redirect(303, `${listPath(manageList(url))}#event-${event.id}`);
 	}
 } satisfies Actions;

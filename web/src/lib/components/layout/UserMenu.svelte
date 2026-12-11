@@ -49,10 +49,17 @@
 			{/snippet}
 		</DropdownMenu.Item>
 		<DropdownMenu.Separator />
-		{#if user.role === 'ORGANIZER'}
+		{#if user.role === 'ORGANIZER' || user.role === 'ADMIN'}
 			<DropdownMenu.Item class={item}>
 				{#snippet child({ props })}
 					<a {...props} href={resolve('/host')}>Mina event</a>
+				{/snippet}
+			</DropdownMenu.Item>
+		{/if}
+		{#if user.role === 'ADMIN'}
+			<DropdownMenu.Item class={item}>
+				{#snippet child({ props })}
+					<a {...props} href={resolve('/admin')}>Alla event</a>
 				{/snippet}
 			</DropdownMenu.Item>
 		{/if}

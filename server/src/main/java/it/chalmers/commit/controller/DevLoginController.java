@@ -20,9 +20,10 @@ public class DevLoginController {
 
   private static final String ORGANIZER_ID = "organizer";
   private static final String STUDENT_ID = "student";
+  private static final String ADMIN_ID = "admin";
 
   /** The IDs of the dev users, the only ones this login accepts. */
-  public static final List<String> USER_IDS = List.of(ORGANIZER_ID, STUDENT_ID);
+  public static final List<String> USER_IDS = List.of(ORGANIZER_ID, STUDENT_ID, ADMIN_ID);
 
   private final Users users;
   private final SessionCookies cookies;
@@ -37,6 +38,7 @@ public class DevLoginController {
     users.addIfMissing(
         new User(ORGANIZER_ID, "Olivia Organizer", "Olivia", UserRole.ORGANIZER, List.of()));
     users.addIfMissing(new User(STUDENT_ID, "Sam Student", "Sam", UserRole.STUDENT, List.of()));
+    users.addIfMissing(new User(ADMIN_ID, "Ada Admin", "Ada", UserRole.ADMIN, List.of()));
   }
 
   public void register(Router router) {

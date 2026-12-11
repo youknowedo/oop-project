@@ -6,16 +6,18 @@
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { canEditEvent, type StudentEvent } from '../types';
+	import { fromQuery, type ManageList } from '../manage';
 
 	let {
 		events,
 		hasMore,
-		editable = false,
+		manage,
 		searching = false
 	}: {
 		events: StudentEvent[];
 		hasMore: boolean;
-		editable?: boolean;
+		// Adds the buttons for changing the events, and says which list this is.
+		manage?: ManageList;
 		searching?: boolean;
 	} = $props();
 
@@ -29,7 +31,7 @@
 		const search = events;
 		const params = new URLSearchParams(page.url.search);
 		params.set('offset', String(shown.length));
-		if (editable) params.set('host', 'true');
+		if (manage) params.set(manage, 'true');
 		loading = true;
 		failed = false;
 		try {
@@ -90,16 +92,16 @@
 		{@attach skipBannerHeight}
 	>
 		{#each shown as event (event.id)}
-			{#if editable}
+			{#if manage}
 				<!-- The card fills the height that its buttons leave over. -->
 				<div class="grid min-w-0 auto-rows-auto grid-rows-[1fr] gap-2">
-					<EventCard {event} />
+					<EventCard {event} list={manage} />
 					<!-- Nobody can sign up for a draft. -->
 					{#if event.status !== 'DRAFT'}
 						<Button
 							variant="outline"
 							class="h-11"
-							href={resolve('/host/anmalda/[id]', { id: event.id })}
+							href={resolve('/host/anmalda/[id]', { id: event.id }) + fromQuery(manage)}
 							>Visa anmälda<span class="sr-only"> till {event.title}</span></Button
 						>
 					{/if}
@@ -116,13 +118,13 @@
 							<Button
 								variant="outline"
 								class="h-11"
-								href={resolve('/host/redigera/[id]', { id: event.id })}
+								href={resolve('/host/redigera/[id]', { id: event.id }) + fromQuery(manage)}
 								>Redigera<span class="sr-only"> {event.title}</span></Button
 							>
 							<Button
 								variant="outline"
 								class="h-11"
-								href={resolve('/host/bekrafta/[id]', { id: event.id })}
+								href={resolve('/host/bekrafta/[id]', { id: event.id }) + fromQuery(manage)}
 								>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}<span class="sr-only">
 									{event.title}</span
 								></Button

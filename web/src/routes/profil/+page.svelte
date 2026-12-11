@@ -1,4 +1,5 @@
 <script lang="ts">
+	const roles = { STUDENT: 'Student', ORGANIZER: 'Arrangör', ADMIN: 'Administratör' };
 	import { enhance } from '$app/forms';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PageProps } from './$types';
@@ -57,7 +58,7 @@
 			<p class="field-help">En per rad. Används när du anmäler dig till event med mat.</p>
 		</div>
 		<p class="role">
-			Roll: <strong>{data.profile.role === 'ORGANIZER' ? 'Arrangör' : 'Student'}</strong>
+			Roll: <strong>{roles[data.profile.role]}</strong>
 		</p>
 		<button class="button" type="submit" disabled={submitting}>
 			{submitting ? 'Sparar…' : 'Spara'}

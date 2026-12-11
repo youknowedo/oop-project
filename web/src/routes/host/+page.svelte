@@ -21,7 +21,12 @@
 	<EventFilters filters={data.filters} error={data.filterError} action={resolve('/host')} />
 	{#if !data.filterError}
 		{#if data.events.length || data.searching}
-			<EventList events={data.events} searching={data.searching} editable hasMore={data.hasMore} />
+			<EventList
+				events={data.events}
+				searching={data.searching}
+				manage="host"
+				hasMore={data.hasMore}
+			/>
 		{:else}
 			<p class="panel">Här visas de event du publicerar.</p>
 		{/if}

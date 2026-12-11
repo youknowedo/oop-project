@@ -110,7 +110,7 @@ public class EventController {
                   request,
                   user,
                   stored -> {
-                    requireOrganizerOf(stored, user);
+                    requireManagerOf(stored, user);
                     stored.updateEvent(
                         body.name(),
                         body.description(),
@@ -133,7 +133,7 @@ public class EventController {
                   request,
                   user,
                   stored -> {
-                    requireOrganizerOf(stored, user);
+                    requireManagerOf(stored, user);
                     stored.publishEvent();
                   });
           return Response.ok(EventView.of(event));
@@ -149,7 +149,7 @@ public class EventController {
                       request.pathParam("id"),
                       stored -> {
                         requireVisible(stored, user);
-                        requireOrganizerOf(stored, user);
+                        requireManagerOf(stored, user);
                       })
                   .orElseThrow(EventController::eventNotFound);
           if (event.getStatus() == EventStatus.DRAFT) {
@@ -206,7 +206,7 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           Event event = find(request, user);
-          requireOrganizerOf(event, user);
+          requireManagerOf(event, user);
           return Response.ok(RegistrationsView.of(event));
         });
   }
@@ -243,7 +243,7 @@ public class EventController {
         .orElseThrow(EventController::eventNotFound);
   }
 
-  /** Replaces or, with null, removes the banner of the organizer's own event. */
+  /** Replaces or, with null, removes the banner of an event the user manages. */
   private Response changeBanner(Request request, User user, EventBanner banner) {
     Event event =
         events
@@ -251,7 +251,7 @@ public class EventController {
                 request.pathParam("id"),
                 stored -> {
                   requireVisible(stored, user);
-                  requireOrganizerOf(stored, user);
+                  requireManagerOf(stored, user);
                 },
                 banner)
             .orElseThrow(EventController::eventNotFound);
@@ -279,10 +279,9 @@ public class EventController {
     return HttpException.notFound("Event not found");
   }
 
-  private static void requireOrganizerOf(Event event, User user) {
-    CurrentUser.requireOrganizer(user);
-    if (!event.isOrganizedBy(user)) {
-      throw HttpException.forbidden("Only the event's organizer can do this");
+  private static void requireManagerOf(Event event, User user) {
+    if (!event.isManagedBy(user)) {
+      throw HttpException.forbidden("Only the event's organizer or an admin can do this");
     }
   }
 }

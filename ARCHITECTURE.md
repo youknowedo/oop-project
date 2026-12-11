@@ -112,7 +112,7 @@ The API key is made when the client is created in Gamma, by choosing to generate
 
 ### Dev login
 
-With `DEV_LOGIN=true` the server creates the users `organizer` and `student` and accepts `POST /api/dev/login` with `{"userId": "student"}`, which logs the caller in as that user without a password. Only those two users can be chosen.
+With `DEV_LOGIN=true` the server creates the users `organizer`, `student` and `admin` and accepts `POST /api/dev/login` with `{"userId": "student"}`, which logs the caller in as that user without a password. Only those three users can be chosen.
 
 It is off by default: the endpoint does not exist, no dev users are created, and any sessions of the dev users are ended on start. Users already created stay in the database. Never turn it on for a deployment others can reach.
 
@@ -243,8 +243,9 @@ classDiagram
     Registrations "1" *-- "*" Registration : contains
 ```
 
-Enums: `Role` (STUDENT, ORGANIZER), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
+Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
 
+- **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. No endpoint or page gives out the role: set it in the database with `update users set role = 'ADMIN' where id = '<gamma id>';`. A Gamma login leaves it as it is.
 - **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price, dress code and whether food is included. None of it affects signing up.
 - **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, now)`.
 - **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
@@ -314,7 +315,7 @@ Editing a published event does not change its status. Only a draft can be delete
 
 - Sign-up is only possible while the event is `PUBLISHED` and the current time is after `signUpOpens`. "Open" is not a status of its own, it is derived from the time.
 - Cancelling an event cancels all its registrations and notifies the users.
-- A draft is visible only to its organizer. A published event is visible to anyone, also without login, and stays visible once it is cancelled or finished. `Event.isVisibleTo` holds this rule.
+- A draft is visible only to its organizer and the admins. A published event is visible to anyone, also without login, and stays visible once it is cancelled or finished. `Event.isVisibleTo` holds this rule.
 - TODO(team): should finished and cancelled events be archived at some point?
 
 ### Allocation (Strategy)
@@ -438,21 +439,22 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | GET | `/events` | List and filter visible events, soonest first | Anyone, no login |
 | POST | `/events` | Create an event | Organizer |
 | GET | `/events/{id}` | Event details | Anyone, no login |
-| PUT | `/events/{id}` | Update an event | Event's organizer |
-| POST | `/events/{id}/publish` | Publish a draft | Event's organizer |
-| DELETE | `/events/{id}` | Delete a draft event (others are cancelled) | Event's organizer |
+| PUT | `/events/{id}` | Update an event | Event's organizer or admin |
+| POST | `/events/{id}/publish` | Publish a draft | Event's organizer or admin |
+| DELETE | `/events/{id}` | Delete a draft event (others are cancelled) | Event's organizer or admin |
 | GET | `/events/{id}/banner` | The event's banner image | Anyone, no login |
-| PUT | `/events/{id}/banner` | Add or replace the banner. The body is the image file | Event's organizer |
-| DELETE | `/events/{id}/banner` | Remove the banner | Event's organizer |
+| PUT | `/events/{id}/banner` | Add or replace the banner. The body is the image file | Event's organizer or admin |
+| DELETE | `/events/{id}/banner` | Remove the banner | Event's organizer or admin |
 | POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
-| GET | `/events/{id}/signups` | See attendees and queue | Event's organizer |
+| GET | `/events/{id}/signups` | See attendees and queue | Event's organizer or admin |
 | GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user |
 | PUT | `/me` | Update saved information | Any user |
 | GET | `/me/events` | List and filter the organizer's own events, including drafts | Organizer |
+| GET | `/admin/events` | List and filter every organizer's events, including drafts | Admin |
 | GET | `/me/signups` | The user's sign-ups and queue positions | Any user |
 
-Drafts are private to their organizer. For everyone else a draft is left out of `/events`, and every `/events/{id}` route answers 404 for it, the same as for an ID that does not exist. The organizer's own drafts are included in `/events`.
+Drafts are private to their organizer and the admins. Everyone else's drafts are left out of `/events` (admins list them with `/admin/events`), and for those who may not see a draft every `/events/{id}` route answers 404, the same as for an ID that does not exist. The organizer's own drafts are included in `/events`.
 
 Both event lists accept optional `q`, `category`, `from`, and `to` query parameters. Every word in `q` must occur in the name, description, summary, location, or category label. Matching is case-insensitive. `category` takes an API category code such as `SITTNING`. The start-date bounds use `YYYY-MM-DD` and include both dates in Swedish local time. PostgreSQL applies the filters before loading event registrations.
 

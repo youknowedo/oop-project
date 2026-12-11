@@ -8,7 +8,8 @@ En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `w
 
 - Startsida med publicerade event, sökning och kategorifilter.
 - Eventsidor med datum, tid, plats, pris och anmälningsstatus.
-- Testinloggning som student eller arrangör (kräver `DEV_LOGIN=true` på servern). Gamma-inloggning finns inte ännu.
+- Adminsida (`/admin`) med alla arrangörers event, där en administratör kan ändra, ställa in och ta bort dem.
+- Testinloggning som student, arrangör eller admin (kräver `DEV_LOGIN=true` på servern). Gamma-inloggning finns inte ännu.
 - Anmälan, kö när eventet är fullt, avanmälan och sparade matpreferenser.
 - Arrangören kan publicera och redigera sina event, ta bort utkast och ställa in publicerade event innan de börjar.
 - Svenska texter och IT-sektionens turkosa färg `#09CDDA`, enligt [stadgan §14.2](https://docs.chalmers.it/stadga.pdf).

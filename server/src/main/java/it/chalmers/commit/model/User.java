@@ -108,6 +108,15 @@ public class User {
     return this.role;
   }
 
+  /** Whether the user may create events and manage their own. */
+  public boolean canOrganize() {
+    return getRole() == UserRole.ORGANIZER || isAdmin();
+  }
+
+  public boolean isAdmin() {
+    return getRole() == UserRole.ADMIN;
+  }
+
   /** The address of the user's profile picture, or null if there is none. */
   public String getPictureUrl() {
     return this.pictureUrl;
