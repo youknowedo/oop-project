@@ -3,7 +3,6 @@ import type { User } from '#lib/features/users/types.ts';
 import { api } from './api.ts';
 
 export interface ProfileUpdate {
-	name: string;
 	foodPreferences: string[];
 }
 

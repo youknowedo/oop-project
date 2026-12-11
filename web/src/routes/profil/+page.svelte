@@ -6,7 +6,6 @@
 	let { data, form }: PageProps = $props();
 	let submitting = $state(false);
 	// After a failed save, keep what the user typed instead of the stored values.
-	let name = $derived(form?.name ?? data.profile.name);
 	let foodPreferences = $derived(
 		(form?.foodPreferences ?? data.profile.foodPreferences).join('\n')
 	);
@@ -35,9 +34,12 @@
 			<p class="form-saved" role="status"><Icon name="check" size={18} />Profilen är sparad.</p>
 		{/if}
 		<div class="field">
-			<label for="name">Namn</label>
-			<input id="name" name="name" required maxlength="100" autocomplete="name" value={name} />
-			<p class="field-help">Visas för arrangörer när du anmäler dig till ett event.</p>
+			<p class="label">Namn</p>
+			<p>{data.profile.name}</p>
+			<p class="field-help">
+				Hämtas från Gamma vid varje inloggning. Visas för arrangörer när du anmäler dig till ett
+				event.
+			</p>
 		</div>
 		<div class="field">
 			<label for="foodPreferences">Matpreferenser (valfritt)</label>
@@ -71,11 +73,11 @@
 		gap: 8px;
 		margin-bottom: 24px;
 	}
-	label {
+	label,
+	.label {
 		font-size: 14px;
 		font-weight: 550;
 	}
-	input,
 	textarea {
 		width: 100%;
 		padding: 12px 14px;
