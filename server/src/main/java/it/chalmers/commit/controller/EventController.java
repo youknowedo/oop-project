@@ -13,8 +13,10 @@ import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
+import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
+import it.chalmers.commit.view.OrganizerView;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -55,9 +57,11 @@ public class EventController {
 
   private final CurrentUser currentUser;
   private final Events events;
+  private final Users users;
 
-  public EventController(CurrentUser currentUser, Events events) {
+  public EventController(CurrentUser currentUser, Events events, Users users) {
     this.currentUser = currentUser;
+    this.users = users;
     this.events = events;
   }
 
@@ -185,6 +189,48 @@ public class EventController {
               .withHeader("X-Content-Type-Options", "nosniff");
         });
 
+    router.get(
+        "/api/events/{id}/organizers",
+        request -> {
+          User user = currentUser.of(request);
+          Event event = find(request, user);
+          requireManagerOf(event, user);
+          return Response.ok(OrganizerView.allOf(event));
+        });
+
+    // Whoever manages the event can give another organizer the same access.
+    router.put(
+        "/api/events/{id}/organizers/{userId}",
+        request -> {
+          User user = currentUser.of(request);
+          User organizer = organizerToChange(request, user);
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.addOrganizer(organizer);
+                  });
+          return Response.ok(OrganizerView.allOf(event));
+        });
+
+    router.delete(
+        "/api/events/{id}/organizers/{userId}",
+        request -> {
+          User user = currentUser.of(request);
+          User organizer = organizerToChange(request, user);
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.removeOrganizer(organizer);
+                  });
+          return Response.ok(OrganizerView.allOf(event));
+        });
+
     router.post(
         "/api/events/{id}/signups",
         request -> {
@@ -229,6 +275,17 @@ public class EventController {
         request.queryParam("offset").map(Integer::parseInt).orElse(0),
         request.queryParam("limit").map(Integer::valueOf).orElse(null),
         request.queryParam("listed").map(Boolean::parseBoolean).orElse(false));
+  }
+
+  /**
+   * The user in the path. The caller must manage the event first, so nobody else can find out which
+   * IDs belong to users.
+   */
+  private User organizerToChange(Request request, User caller) {
+    requireManagerOf(find(request, caller), caller);
+    return users
+        .find(request.pathParam("userId"))
+        .orElseThrow(() -> HttpException.notFound("User not found"));
   }
 
   /** Changes the event in the path and saves it, if the user may see it. */

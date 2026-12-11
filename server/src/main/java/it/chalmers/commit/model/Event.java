@@ -10,15 +10,20 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.hibernate.Length;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 
@@ -34,6 +39,23 @@ public class Event {
       nullable = false,
       foreignKey = @ForeignKey(name = "events_poster_id_fkey"))
   private User poster;
+
+  // Everyone who can see and change the event, the poster included. It is loaded with the event,
+  // so it can still be read after the transaction has ended.
+  @ManyToMany(fetch = FetchType.EAGER)
+  @Fetch(FetchMode.SELECT)
+  @BatchSize(size = 100)
+  @JoinTable(
+      name = "event_organizers",
+      joinColumns =
+          @JoinColumn(
+              name = "event_id",
+              foreignKey = @ForeignKey(name = "event_organizers_event_id_fkey")),
+      inverseJoinColumns =
+          @JoinColumn(
+              name = "user_id",
+              foreignKey = @ForeignKey(name = "event_organizers_user_id_fkey")))
+  private Set<User> organizers = new LinkedHashSet<>();
 
   @Column(nullable = false, length = Length.LONG32)
   private String name;
@@ -91,6 +113,7 @@ public class Event {
       LocalDateTime signupDeadline) {
     this.id = requireText(id, "ID");
     this.poster = Objects.requireNonNull(poster, "Poster is required");
+    this.organizers.add(poster);
     this.updateEvent(name, description, info, date, endDate, capacity, signupDeadline);
   }
 
@@ -170,7 +193,24 @@ public class Event {
   }
 
   public boolean isOrganizedBy(User user) {
-    return poster.equals(user);
+    return organizers.contains(user);
+  }
+
+  /** Lets another user see and change the event. Adding someone who already can changes nothing. */
+  public void addOrganizer(User user) {
+    Objects.requireNonNull(user, "User is required");
+    if (!user.canOrganize()) {
+      throw new IllegalArgumentException("Only organizers can organize events");
+    }
+    organizers.add(user);
+  }
+
+  /** Takes the access away again. The user who created the event always keeps it. */
+  public void removeOrganizer(User user) {
+    if (poster.equals(user)) {
+      throw new IllegalArgumentException("The event's creator cannot be removed");
+    }
+    organizers.remove(user);
   }
 
   // Only confirmed attendees count toward capacity.
@@ -238,6 +278,10 @@ public class Event {
 
   public User getPoster() {
     return poster;
+  }
+
+  public Set<User> getOrganizers() {
+    return Set.copyOf(organizers);
   }
 
   public String getName() {

@@ -246,6 +246,7 @@ classDiagram
 Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
 
 - **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. No endpoint or page gives out the role: set it in the database with `update users set role = 'ADMIN' where id = '<gamma id>';`. A Gamma login leaves it as it is.
+- **An event can have several organizers.** They are users with the `ORGANIZER` or `ADMIN` role, kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is only the label guests see and has nothing to do with access.
 - **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price, dress code and whether food is included. None of it affects signing up.
 - **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, now)`.
 - **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
@@ -448,6 +449,9 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
 | GET | `/events/{id}/signups` | See attendees and queue | Event's organizer or admin |
+| GET | `/events/{id}/organizers` | The users who can manage the event | Event's organizer or admin |
+| PUT | `/events/{id}/organizers/{userId}` | Let another organizer manage the event. 400 if the user is a student | Event's organizer or admin |
+| DELETE | `/events/{id}/organizers/{userId}` | Take the access away. 400 for the creator | Event's organizer or admin |
 | GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user |
 | PUT | `/me` | Update saved information | Any user |
 | GET | `/me/events` | List and filter the organizer's own events, including drafts | Organizer |

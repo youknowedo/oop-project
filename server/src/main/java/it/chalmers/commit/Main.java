@@ -41,7 +41,7 @@ public class Main {
     SessionCookies cookies = new SessionCookies(loginSessions);
     CurrentUser currentUser = new CurrentUser(cookies);
     new LogoutController(cookies).register(router);
-    new EventController(currentUser, events).register(router);
+    new EventController(currentUser, events, users).register(router);
     new UserController(currentUser, users, events).register(router);
     new AdminController(currentUser, events).register(router);
 

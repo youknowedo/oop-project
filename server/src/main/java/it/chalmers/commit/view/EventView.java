@@ -1,7 +1,9 @@
 package it.chalmers.commit.view;
 
 import it.chalmers.commit.model.Event;
+import it.chalmers.commit.model.User;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** The JSON shape of an event. */
 public record EventView(
@@ -22,7 +24,7 @@ public record EventView(
     int availableSpots,
     boolean signupOpen,
     String status,
-    String organizerId,
+    List<String> organizerIds,
     String bannerId) {
 
   public static EventView of(Event event) {
@@ -44,7 +46,7 @@ public record EventView(
         event.getAvailableSpots(),
         event.canSignup(),
         event.getStatus().name(),
-        event.getPoster().getId(),
+        event.getOrganizers().stream().map(User::getId).sorted().toList(),
         event.getBannerId());
   }
 }

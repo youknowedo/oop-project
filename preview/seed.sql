@@ -68,6 +68,9 @@ from (values
     id, name, summary, description, category, location, organizer, price, dress_code,
     includes_food, day, starts, length, deadline_day, capacity, status);
 
+insert into event_organizers (event_id, user_id)
+select id, poster_id from events;
+
 -- The order of the rows is the order of the queue. Only a full event may have anyone queued.
 insert into registrations (event_id, user_id, status) values
     ('seed-pub', 'student', 'ATTENDING'),
