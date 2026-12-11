@@ -49,11 +49,6 @@
 			{/snippet}
 		</DropdownMenu.Item>
 		<DropdownMenu.Separator />
-		<DropdownMenu.Item class={item}>
-			{#snippet child({ props })}
-				<a {...props} href={resolve('/anmalningar')}>Mina anmälningar</a>
-			{/snippet}
-		</DropdownMenu.Item>
 		{#if user.role === 'ORGANIZER'}
 			<DropdownMenu.Item class={item}>
 				{#snippet child({ props })}
