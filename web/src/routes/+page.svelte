@@ -59,7 +59,7 @@
 				/></svg
 			>
 			<div
-				class="flex -rotate-5 rounded-[7px] border-[1.5px] border-(--ink) bg-(--brand) shadow-[7px_7px_0_var(--ui-background),8px_8px_0_var(--ink)]"
+				class="flex -rotate-5 rounded-[7px] border-[1.5px] border-(--ink) bg-(--brand) shadow-[8px_8px_0_var(--ink)]"
 			>
 				<div class="flex-1 p-7 max-[900px]:p-[22px]">
 					<span class="text-[9px] font-semibold tracking-[0.12em] uppercase">Din biljett till</span>
