@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Countdown from '#lib/features/events/components/Countdown.svelte';
@@ -18,190 +21,89 @@
 >
 
 <div class="page-container container">
-	<a class="text-link back-link" href={`${resolve('/')}#events`}
-		><Icon name="arrow-left" size={17} />Alla event</a
+	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={`${resolve('/')}#events`}
+		><Icon name="arrow-left" size={17} />Alla event</Button
 	>
-	{#if event.bannerUrl}<img class="banner" src={event.bannerUrl} alt="" />{/if}
+	{#if event.bannerUrl}<img
+			class="mb-8 aspect-3/1 w-full rounded-xl object-cover"
+			src={event.bannerUrl}
+			alt=""
+		/>{/if}
 	{#if event.status === 'PUBLISHED'}
-		<div class="countdown-slot">
-			<Countdown
-				startsAt={event.startsAt}
-				endsAt={event.endsAt}
-				signupDeadline={event.registrationDeadline}
-			/>
-		</div>
+		<Countdown
+			class="mb-6 rounded-lg"
+			startsAt={event.startsAt}
+			endsAt={event.endsAt}
+			signupDeadline={event.registrationDeadline}
+		/>
 	{/if}
-	<div class="detail-grid">
+	<div
+		class="grid grid-cols-1 items-start gap-8 min-[721px]:grid-cols-[minmax(0,1fr)_330px] min-[901px]:grid-cols-[minmax(0,1fr)_360px] min-[901px]:gap-18"
+	>
 		<article>
-			<div class="event-labels">
-				<span class="pill">{event.category}</span>
-				{#if cancelled}<span class="pill cancelled-pill">Inställt</span>{/if}
+			<div class="mb-5 flex items-center gap-3.5">
+				<Badge variant="outline">{event.category}</Badge>
+				{#if cancelled}<Badge variant="destructive">Inställt</Badge>{/if}
 			</div>
 			<h1 class="page-title">{event.title}</h1>
 			<p class="page-intro">{event.summary}</p>
-			{#if event.description.length}<div class="event-description">
-					<h2>Det här händer</h2>
-					{#each event.description as paragraph}<p>{paragraph}</p>{/each}
+			{#if event.description.length}<div class="mt-10">
+					<h2 class="mb-4 text-xl tracking-tight">Det här händer</h2>
+					{#each event.description as paragraph}<p class="my-3.5 text-[15px] text-(--ui-muted)">
+							{paragraph}
+						</p>{/each}
 				</div>{/if}
-			<dl class="extra-facts">
-				<div>
-					<dt>Arrangör</dt>
-					<dd>{event.organizer}</dd>
-				</div>
-				<div>
-					<dt>Klädsel</dt>
-					<dd>{event.dressCode}</dd>
-				</div>
-				{#if event.includesFood}<div>
-						<dt>Mat</dt>
-						<dd>Ange matpreferenser när du anmäler dig.</dd>
-					</div>{/if}
+			<dl class="mt-7 grid gap-4 border-t pt-5 text-sm">
+				{#each [['Arrangör', event.organizer], ['Klädsel', event.dressCode], ...(event.includesFood ? [['Mat', 'Ange matpreferenser när du anmäler dig.']] : [])] as [term, value] (term)}
+					<div class="grid grid-cols-[90px_1fr] gap-5">
+						<dt class="text-(--ui-muted)">{term}</dt>
+						<dd class="m-0">{value}</dd>
+					</div>
+				{/each}
 			</dl>
 		</article>
-		<aside class="panel signup-panel" aria-label="Eventinformation och anmälan">
-			<EventFacts {event} />
-			{#if cancelled}
-				<p class="cancelled-note"><strong>Inställt.</strong> Eventet blir inte av.</p>
-			{:else}
-				<div class="registration-status">
-					<span class="status-dot" class:unavailable={event.registrationStatus !== 'open'}
-					></span>{registrationLabels[
-						event.registrationStatus
-					]}{#if event.registrationStatus === 'open'}<span class="spots"
-							>{event.spotsLeft} platser kvar</span
-						>{/if}
-				</div>
-				{#if data.registration}
-					<a class="button signup-button" href={resolve('/events/[id]/anmalan', { id: event.id })}
-						>{data.registration.status === 'ATTENDING' ? 'Du är anmäld' : 'Du står i kö'}
-						<Icon name="arrow" size={18} /></a
-					>
-				{:else if event.registrationStatus !== 'closed'}
-					<a class="button signup-button" href={resolve('/events/[id]/anmalan', { id: event.id })}
-						>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
-						<Icon name="arrow" size={18} /></a
-					>
-				{:else}<button class="button signup-button" disabled
-						>{registrationLabels[event.registrationStatus]}</button
-					>{/if}
-				<p class="deadline">
-					Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
-						event.registrationDeadline
-					)}.
-				</p>
-			{/if}
+		<aside aria-label="Eventinformation och anmälan">
+			<Card.Root class="border-t-3 border-primary">
+				<Card.Content class="p-3">
+					<EventFacts {event} />
+					{#if cancelled}
+						<p class="mt-6 text-sm text-destructive">
+							<strong>Inställt.</strong> Eventet blir inte av.
+						</p>
+					{:else}
+						<div class="mt-6 flex flex-wrap justify-between gap-2 text-xs">
+							<span class={[event.registrationStatus === 'open' && 'text-(--brand-dark)']}
+								>{registrationLabels[event.registrationStatus]}</span
+							>
+							{#if event.registrationStatus === 'open'}<span class="text-(--ui-muted)"
+									>{event.spotsLeft} platser kvar</span
+								>{/if}
+						</div>
+						{#if data.registration}
+							<Button
+								class="mt-4 h-11 w-full"
+								href={resolve('/events/[id]/anmalan', { id: event.id })}
+								>{data.registration.status === 'ATTENDING' ? 'Du är anmäld' : 'Du står i kö'}
+								<Icon name="arrow" size={18} /></Button
+							>
+						{:else if event.registrationStatus !== 'closed'}
+							<Button
+								class="mt-4 h-11 w-full"
+								href={resolve('/events/[id]/anmalan', { id: event.id })}
+								>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
+								<Icon name="arrow" size={18} /></Button
+							>
+						{:else}<Button class="mt-4 h-11 w-full" disabled
+								>{registrationLabels[event.registrationStatus]}</Button
+							>{/if}
+						<p class="mt-3.5 text-[11px] text-(--ui-muted)">
+							Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
+								event.registrationDeadline
+							)}.
+						</p>
+					{/if}
+				</Card.Content>
+			</Card.Root>
 		</aside>
 	</div>
 </div>
-
-<style>
-	.banner {
-		width: 100%;
-		aspect-ratio: 3 / 1;
-		object-fit: cover;
-		border-radius: var(--ui-radius);
-		margin-bottom: 32px;
-	}
-	.countdown-slot {
-		--countdown-margin: 0 0 24px;
-		--countdown-radius: var(--ui-radius);
-	}
-	.detail-grid {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 360px;
-		gap: 72px;
-		align-items: start;
-	}
-	.event-labels {
-		display: flex;
-		align-items: center;
-		gap: 14px;
-		margin-bottom: 22px;
-	}
-	.cancelled-pill {
-		border-color: var(--danger);
-		color: var(--danger);
-		font-weight: 650;
-	}
-	.cancelled-note {
-		margin-top: 23px;
-		color: var(--danger);
-		font-size: 14px;
-	}
-	.event-description {
-		margin-top: 40px;
-	}
-	h2 {
-		font-size: 21px;
-		letter-spacing: -0.5px;
-		margin-bottom: 18px;
-	}
-	.event-description p {
-		color: var(--ui-muted);
-		margin-block: 14px;
-		font-size: 15px;
-	}
-	.extra-facts {
-		margin: 28px 0 0;
-		padding-top: 22px;
-		border-top: 1px solid var(--ui-border);
-		display: grid;
-		gap: 16px;
-		font-size: 14px;
-	}
-	.extra-facts div {
-		display: grid;
-		grid-template-columns: 90px 1fr;
-		gap: 20px;
-	}
-	.extra-facts dt {
-		color: var(--ui-muted);
-	}
-	.extra-facts dd {
-		margin: 0;
-	}
-	.signup-panel {
-		border-top: 3px solid var(--brand);
-	}
-	.registration-status {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 7px;
-		margin-top: 23px;
-		font-size: 12px;
-	}
-	.status-dot {
-		width: 6px;
-		height: 6px;
-		background: var(--brand-dark);
-		border-radius: 50%;
-	}
-	.status-dot.unavailable {
-		background: var(--ui-muted);
-	}
-	.spots {
-		margin-left: auto;
-		color: var(--ui-muted);
-	}
-	.signup-button {
-		width: 100%;
-		margin-top: 18px;
-	}
-	.deadline {
-		font-size: 11px;
-		color: var(--ui-muted);
-		margin-top: 14px;
-	}
-	@media (max-width: 900px) {
-		.detail-grid {
-			gap: 32px;
-			grid-template-columns: minmax(0, 1fr) 330px;
-		}
-	}
-	@media (max-width: 720px) {
-		.detail-grid {
-			grid-template-columns: 1fr;
-		}
-	}
-</style>
