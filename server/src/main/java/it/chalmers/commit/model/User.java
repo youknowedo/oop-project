@@ -15,6 +15,7 @@ import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.hibernate.Length;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Fetch;
@@ -28,6 +29,11 @@ public class User {
 
   @Column(nullable = false, length = Length.LONG32)
   private String name;
+
+  // Null for users without one: the dev users, and Gamma users who have not logged in since the
+  // column was added.
+  @Column(length = Length.LONG32)
+  private String email;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
@@ -75,6 +81,15 @@ public class User {
 
   public String getId() {
     return this.id;
+  }
+
+  public Optional<String> getEmail() {
+    return Optional.ofNullable(email);
+  }
+
+  /** Sets the email address. {@code null} or a blank one means the user has none. */
+  public void updateEmail(String newEmail) {
+    this.email = newEmail == null || newEmail.isBlank() ? null : newEmail.strip();
   }
 
   public UserRole getRole() {
