@@ -47,11 +47,11 @@
 			aria-hidden="true"
 		>
 			<svg
-				class="absolute -top-5 -right-3 rotate-12 max-[440px]:right-0"
+				class="absolute -top-5 -right-3 z-10 rotate-12 max-[440px]:right-0"
 				width="64"
 				height="64"
 				viewBox="0 0 64 64"
-				fill="none"
+				fill="var(--color-amber-400)"
 				stroke="currentColor"
 				stroke-width="2"
 				><path
