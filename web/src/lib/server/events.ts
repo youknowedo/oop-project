@@ -7,6 +7,7 @@ import {
 	type EventCategoryCode,
 	type EventStatus,
 	type MySignUp,
+	type Organizer,
 	type Registration,
 	type SignUpList,
 	type StudentEvent
@@ -229,4 +230,26 @@ export async function cancelSignUp(cookies: Cookies, eventId: string) {
 
 export async function saveFoodPreferences(cookies: Cookies, foodPreferences: string[]) {
 	await api(cookies, '/me', { method: 'PUT', body: { foodPreferences } });
+}
+
+// The users who can manage the event. The API only answers them and admins.
+export function listOrganizers(cookies: Cookies, eventId: string): Promise<Organizer[]> {
+	return api<Organizer[]>(cookies, `${eventPath(eventId)}/organizers`);
+}
+
+// Users who can be added as organizers and whose name or nick contains the text.
+export function searchOrganizers(cookies: Cookies, text: string): Promise<Organizer[]> {
+	return api<Organizer[]>(cookies, `/organizers?q=${encodeURIComponent(text)}`);
+}
+
+export async function addOrganizer(cookies: Cookies, eventId: string, userId: string) {
+	await api(cookies, `${eventPath(eventId)}/organizers/${encodeURIComponent(userId)}`, {
+		method: 'PUT'
+	});
+}
+
+export async function removeOrganizer(cookies: Cookies, eventId: string, userId: string) {
+	await api(cookies, `${eventPath(eventId)}/organizers/${encodeURIComponent(userId)}`, {
+		method: 'DELETE'
+	});
 }
