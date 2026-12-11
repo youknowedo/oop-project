@@ -5,6 +5,7 @@ import it.chalmers.commit.controller.DevLoginController;
 import it.chalmers.commit.controller.EventController;
 import it.chalmers.commit.controller.GammaClient;
 import it.chalmers.commit.controller.GammaLoginController;
+import it.chalmers.commit.controller.GroupController;
 import it.chalmers.commit.controller.HealthController;
 import it.chalmers.commit.controller.LogoutController;
 import it.chalmers.commit.controller.SessionCookies;
@@ -16,6 +17,7 @@ import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.LoginSessions;
 import it.chalmers.commit.model.Users;
 import java.io.IOException;
+import java.util.Optional;
 import java.util.TimeZone;
 
 /** Starts the server. Settings come from environment variables, see {@link Settings}. */
@@ -41,16 +43,14 @@ public class Main {
     new EventController(currentUser, events).register(router);
     new UserController(currentUser, users, events).register(router);
 
-    settings
-        .gamma()
-        .ifPresentOrElse(
-            gamma ->
-                new GammaLoginController(
-                        new GammaClient(gamma), users, cookies, settings.webOrigin())
-                    .register(router),
-            () ->
-                System.out.println(
-                    "Gamma login is off: set GAMMA_CLIENT_ID and GAMMA_CLIENT_SECRET to turn it on"));
+    Optional<GammaClient> gammaClient = settings.gamma().map(GammaClient::new);
+    new GroupController(currentUser, gammaClient).register(router);
+    gammaClient.ifPresentOrElse(
+        gamma ->
+            new GammaLoginController(gamma, users, cookies, settings.webOrigin()).register(router),
+        () ->
+            System.out.println(
+                "Gamma login is off: set GAMMA_CLIENT_ID and GAMMA_CLIENT_SECRET to turn it on"));
 
     if (settings.devLogin()) {
       DevLoginController devLogin = new DevLoginController(users, cookies);

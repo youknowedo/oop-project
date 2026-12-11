@@ -59,7 +59,7 @@ Consequences:
 
 ## Authentication (Gamma)
 
-> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions, the dev login and the Gamma flow exist. Gamma's group data is not used yet.
+> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions, the dev login and the Gamma flow exist. Gamma's groups are shown on the profile page (see [Groups](#groups)).
 
 Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization code flow.
 
@@ -100,8 +100,15 @@ Settings:
 | `GAMMA_CLIENT_SECRET` | none | Its secret. Never commit it |
 | `GAMMA_REDIRECT_URI` | `http://localhost:8080/api/login/gamma/callback` | Must exactly match a redirect URI registered for the client. In production `https://<domain>/api/login/gamma/callback` |
 | `GAMMA_URL` | `https://auth.chalmers.it` | Gamma's address |
+| `GAMMA_API_KEY` | none | The client's API key as `<id>:<token>`, for looking up groups. Never commit it |
 
 Without both `GAMMA_CLIENT_ID` and `GAMMA_CLIENT_SECRET` the Gamma routes do not exist. A client is created in Gamma by someone with access to its client administration. Each redirect URI (local, previews, production) must be registered on it.
+
+### Groups
+
+Gamma has no groups scope or claim, so groups do not come with the login. `GET /api/me/groups` asks Gamma's client API (`/api/client/v1/groups/for/{sub}`, header `Authorization: pre-shared <id>:<token>`) on every request and stores nothing. The list is empty without `GAMMA_API_KEY`, for the dev users, and for users who have not approved the client. If Gamma cannot answer, the route returns 502 and the profile page says the groups could not be fetched. The groups give no permissions in the app.
+
+The API key is made when the client is created in Gamma, by choosing to generate one.
 
 ### Dev login
 
@@ -426,6 +433,7 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | POST | `/dev/login` | Log in as a dev user. Only with `DEV_LOGIN=true` | Anyone, no login |
 | GET | `/login/gamma` | Start a Gamma login: redirects to Gamma. Only with the Gamma settings | Anyone, no login |
 | GET | `/login/gamma/callback` | Where Gamma sends the browser back. Starts the session and redirects to the web app | Anyone, no login |
+| GET | `/me/groups` | The user's groups in Gamma | Any user |
 | POST | `/logout` | End the session and remove the cookie | Anyone, no login |
 | GET | `/events` | List events, soonest first (later: filter and sort) | Anyone, no login |
 | POST | `/events` | Create an event | Organizer |

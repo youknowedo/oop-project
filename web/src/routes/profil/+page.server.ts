@@ -1,11 +1,12 @@
 import { fail } from '@sveltejs/kit';
 import { actionError } from '#lib/server/api.ts';
 import { requireUser } from '#lib/server/session.ts';
-import { updateProfile } from '#lib/server/users.ts';
+import { myGroups, updateProfile } from '#lib/server/users.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ cookies, url }) => {
-	return { profile: await requireUser(cookies, url) };
+	const profile = await requireUser(cookies, url);
+	return { profile, groups: await myGroups(cookies) };
 }) satisfies PageServerLoad;
 
 export const actions = {
