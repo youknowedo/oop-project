@@ -2,13 +2,51 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import EventCard from './EventCard.svelte';
+	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { canEditEvent, type StudentEvent } from '../types';
 
 	let {
 		events,
+		hasMore,
 		editable = false,
 		searching = false
-	}: { events: StudentEvent[]; editable?: boolean; searching?: boolean } = $props();
+	}: {
+		events: StudentEvent[];
+		hasMore: boolean;
+		editable?: boolean;
+		searching?: boolean;
+	} = $props();
+
+	// The first page comes with the page itself. Both start over when a new search arrives.
+	let shown = $derived(events);
+	let more = $derived(hasMore);
+	let loading = $state(false);
+	let failed = $state(false);
+
+	async function loadMore() {
+		const search = events;
+		const params = new URLSearchParams(page.url.search);
+		params.set('offset', String(shown.length));
+		if (editable) params.set('host', 'true');
+		loading = true;
+		failed = false;
+		try {
+			const response = await fetch(`${resolve('/event-pages')}?${params}`);
+			if (!response.ok) throw new Error(`Loading events failed: ${response.status}`);
+			const next: { events: StudentEvent[]; hasMore: boolean } = await response.json();
+			// The answer belongs to an old search if a new one has arrived meanwhile.
+			if (search !== events) return;
+			// Events that were added since can push one that is already shown onto the next page.
+			const ids = new Set(shown.map((event) => event.id));
+			shown = [...shown, ...next.events.filter((event) => !ids.has(event.id))];
+			more = next.hasMore;
+		} catch {
+			failed = true;
+		} finally {
+			loading = false;
+		}
+	}
 
 	// Cards in a row are equally tall, but a card without a countdown banner must not grow into the
 	// banner's height. CSS cannot tell which cards share a row, so that is measured here.
@@ -43,36 +81,11 @@
 			changes.disconnect();
 		};
 	}
-
-	type EventComparator = (a: StudentEvent, b: StudentEvent) => number;
-	const nameCollator = new Intl.Collator('sv-SE', { sensitivity: 'base' });
-	const compareByOrder = {
-		'start-asc': (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt),
-		'start-desc': (a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt),
-		'name-asc': (a, b) => nameCollator.compare(a.title, b.title),
-		'name-desc': (a, b) => nameCollator.compare(b.title, a.title),
-		'price-asc': (a, b) => a.price - b.price,
-		'price-desc': (a, b) => b.price - a.price
-	} satisfies Record<string, EventComparator>;
-
-	let sortOrder = $state<keyof typeof compareByOrder>('start-asc');
-	let sortedEvents = $derived(events.toSorted(compareByOrder[sortOrder]));
 </script>
 
-{#if events.length}
-	<label class="sort-order">
-		Sortera efter
-		<select bind:value={sortOrder}>
-			<option value="start-asc">Starttid, tidigast först</option>
-			<option value="start-desc">Starttid, senast först</option>
-			<option value="name-asc">Namn, A–Ö</option>
-			<option value="name-desc">Namn, Ö–A</option>
-			<option value="price-asc">Pris, lägst först</option>
-			<option value="price-desc">Pris, högst först</option>
-		</select>
-	</label>
+{#if shown.length}
 	<div class="event-grid" {@attach skipBannerHeight}>
-		{#each sortedEvents as event (event.id)}
+		{#each shown as event (event.id)}
 			{#if editable}
 				<div class="editable-card">
 					<EventCard {event} />
@@ -135,32 +148,29 @@
 		<p>Det finns inga event ännu.</p>
 	</div>
 {/if}
+{#if more}
+	<div class="load-more">
+		<Button variant="outline" size="lg" class="h-11 px-5" disabled={loading} onclick={loadMore}>
+			{loading ? 'Laddar…' : 'Ladda fler'}
+		</Button>
+		{#if failed}<p role="alert">Kunde inte ladda fler event. Försök igen.</p>{/if}
+	</div>
+{/if}
 <p class="result-count" aria-live="polite">
-	Visar {events.length} event
+	Visar {shown.length} event
 </p>
 
 <style>
+	.load-more {
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		margin-top: 24px;
+	}
 	.result-count {
 		color: var(--ui-muted);
 		font-size: 12px;
 		margin-top: 20px;
-	}
-	.sort-order {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px;
-		margin-bottom: 16px;
-		color: var(--ui-muted);
-		font-size: 13px;
-	}
-	.sort-order select {
-		min-height: 46px;
-		padding: 10px 12px;
-		border: 1px solid var(--ui-border);
-		border-radius: 5px;
-		background: var(--surface);
-		color: var(--ink);
 	}
 	.event-grid {
 		display: grid;

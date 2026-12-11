@@ -1,3 +1,5 @@
+import type { SortOrder } from './sort';
+
 export const eventCategoryLabels = {
 	SITTNING: 'Sittning',
 	PUB: 'Pub & häng',
@@ -13,6 +15,7 @@ export interface EventFilters {
 	category: string;
 	from: string;
 	to: string;
+	sort: SortOrder;
 }
 
 // 'full' means that new sign-ups join the queue.

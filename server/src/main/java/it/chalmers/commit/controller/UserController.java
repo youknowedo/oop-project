@@ -3,6 +3,7 @@ package it.chalmers.commit.controller;
 import it.chalmers.commit.controller.http.HttpException;
 import it.chalmers.commit.controller.http.Response;
 import it.chalmers.commit.controller.http.Router;
+import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
@@ -50,8 +51,9 @@ public class UserController {
           User user = currentUser.of(request);
           CurrentUser.requireOrganizer(user);
           EventSearch search = EventController.eventSearch(request);
+          EventPage page = EventController.eventPage(request);
           return Response.ok(
-              events.searchOwnedBy(user, search).stream().map(EventView::of).toList());
+              events.searchOwnedBy(user, search, page).stream().map(EventView::of).toList());
         });
 
     router.get(

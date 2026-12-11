@@ -75,7 +75,7 @@
 			action={`${resolve('/')}#events`}
 		/>
 		{#if !data.filterError}
-			<EventList events={data.events} searching={data.searching} />
+			<EventList events={data.events} searching={data.searching} hasMore={data.hasMore} />
 		{/if}
 	</section>
 </div>

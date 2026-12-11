@@ -8,6 +8,7 @@ import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.EventBanner;
 import it.chalmers.commit.model.EventCategory;
 import it.chalmers.commit.model.EventInfo;
+import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
@@ -16,6 +17,7 @@ import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -65,8 +67,9 @@ public class EventController {
         request -> {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
           EventSearch search = eventSearch(request);
+          EventPage page = eventPage(request);
           return Response.ok(
-              events.searchVisibleTo(viewer, search).stream().map(EventView::of).toList());
+              events.searchVisibleTo(viewer, search, page).stream().map(EventView::of).toList());
         });
 
     router.post(
@@ -214,6 +217,18 @@ public class EventController {
         request.queryParam("category").orElse(null),
         request.queryParam("from").orElse(null),
         request.queryParam("to").orElse(null));
+  }
+
+  static EventPage eventPage(Request request) {
+    return new EventPage(
+        request
+            .queryParam("sort")
+            .filter(sort -> !sort.isBlank())
+            .map(sort -> EventPage.Sort.valueOf(sort.toUpperCase(Locale.ROOT).replace('-', '_')))
+            .orElse(EventPage.Sort.START_ASC),
+        request.queryParam("offset").map(Integer::parseInt).orElse(0),
+        request.queryParam("limit").map(Integer::valueOf).orElse(null),
+        request.queryParam("listed").map(Boolean::parseBoolean).orElse(false));
   }
 
   /** Changes the event in the path and saves it, if the user may see it. */

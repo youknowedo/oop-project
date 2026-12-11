@@ -1,5 +1,6 @@
 package it.chalmers.commit.model;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,7 @@ public class Events {
       "select e from Event e join fetch e.poster"
           + " left join fetch e.registrations r left join fetch r.user";
   private static final String EVENT_ORDER = " order by e.date, e.id";
+  private static final String EVENT_ORDER_TIEBREAK = ", e.date, e.id";
   private static final String SEARCH_TEXT =
       """
       concat(e.name, ' ', e.description, ' ', e.info.summary, ' ', e.info.location, ' ',
@@ -78,27 +80,30 @@ public class Events {
   }
 
   /** Public events and, for a signed-in viewer, their own drafts. */
-  public List<Event> searchVisibleTo(User viewer, EventSearch search) {
+  public List<Event> searchVisibleTo(User viewer, EventSearch search, EventPage page) {
     return viewer == null
-        ? search(search, "e.status <> :draft", Map.of("draft", EventStatus.DRAFT))
+        ? search(search, page, "e.status <> :draft", Map.of("draft", EventStatus.DRAFT))
         : search(
             search,
+            page,
             "(e.status <> :draft or e.poster.id = :viewerId)",
             Map.of("draft", EventStatus.DRAFT, "viewerId", viewer.getId()));
   }
 
   /** Events belonging to one organizer, including their drafts. */
-  public List<Event> searchOwnedBy(User organizer, EventSearch search) {
-    return search(search, "e.poster.id = :organizerId", Map.of("organizerId", organizer.getId()));
+  public List<Event> searchOwnedBy(User organizer, EventSearch search, EventPage page) {
+    return search(
+        search, page, "e.poster.id = :organizerId", Map.of("organizerId", organizer.getId()));
   }
 
-  private List<Event> search(EventSearch search, String access, Map<String, Object> accessParams) {
+  private List<Event> search(
+      EventSearch search, EventPage page, String access, Map<String, Object> accessParams) {
     // PostgreSQL text cannot contain a NUL character, so such a term can never match.
     if (search.searchWords().stream().anyMatch(word -> word.indexOf(0) >= 0)) {
       return List.of();
     }
 
-    StringBuilder hql = new StringBuilder(SELECT_WITH_REGISTRATIONS + " where " + access);
+    StringBuilder hql = new StringBuilder("select e.id from Event e where " + access);
     Map<String, Object> parameters = new HashMap<>(accessParams);
     if (search.selectedCategory() != null) {
       hql.append(" and e.info.category = :category");
@@ -120,12 +125,38 @@ public class Events {
       parameters.put("studyLifeLabel", EventCategory.STUDY_LIFE.label());
     }
 
-    String statement = hql.append(EVENT_ORDER).toString();
+    // The same rule as EventStatus.atTime, which turns a published event into a finished one.
+    if (page.listedOnly()) {
+      hql.append(
+          " and e.status not in (:unpublished, :finished)"
+              + " and not (e.status = :published and e.endDate <= :now)");
+      parameters.put("unpublished", EventStatus.DRAFT);
+      parameters.put("finished", EventStatus.FINISHED);
+      parameters.put("published", EventStatus.PUBLISHED);
+      parameters.put("now", LocalDateTime.now());
+    }
+
+    String order = " order by " + page.sort().order() + EVENT_ORDER_TIEBREAK;
+    String statement = hql.append(order).toString();
     return database.inTransaction(
         session -> {
-          var query = session.createSelectionQuery(statement, Event.class);
-          parameters.forEach(query::setParameter);
-          return query.getResultList();
+          // The page is picked by ID first. A limit on the query that also reads the registrations
+          // would count one row per registration, not one per event.
+          var idQuery = session.createSelectionQuery(statement, String.class);
+          parameters.forEach(idQuery::setParameter);
+          idQuery.setFirstResult(page.offset());
+          if (page.limit() != null) {
+            idQuery.setMaxResults(page.limit());
+          }
+          List<String> ids = idQuery.getResultList();
+          if (ids.isEmpty()) {
+            return List.of();
+          }
+          return session
+              .createSelectionQuery(
+                  SELECT_WITH_REGISTRATIONS + " where e.id in (:ids)" + order, Event.class)
+              .setParameter("ids", ids)
+              .getResultList();
         });
   }
 

@@ -31,7 +31,9 @@
 
 	let deadline = $derived(Date.parse(signupDeadline));
 	// A deadline at the start would only repeat the start countdown.
-	let showDeadline = $derived(deadline < startTime && now < deadline);
+	let showDeadline = $derived(
+		deadline < startTime && now < deadline && deadline - now <= 24 * 60 * 60_000
+	);
 
 	// Rounded up, so it never says zero minutes before the time is reached.
 	function timeLeft(until: number) {
