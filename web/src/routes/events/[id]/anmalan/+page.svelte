@@ -19,6 +19,10 @@
 	let registration = $derived(data.registration);
 	let full = $derived(event.registrationStatus === 'full');
 	let submitting = $state(false);
+	// Whether the form has anything besides the button, which then gets a panel of its own.
+	let boxed = $derived(
+		event.includesFood || event.questions.length > 0 || event.ticketOptions.length > 0
+	);
 
 	function submit() {
 		submitting = true;
@@ -135,7 +139,7 @@
 					action="?/signup"
 					use:enhance={submit}
 					aria-busy={submitting}
-					class={event.includesFood || event.questions.length ? 'panel mt-6' : ''}
+					class={boxed ? 'panel mt-6' : ''}
 				>
 					{#if form?.message}<div
 							class="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-sm text-destructive"
@@ -144,7 +148,7 @@
 							{form.message}
 						</div>{/if}
 					{#if event.ticketOptions.length}
-						<fieldset class="panel mt-6 grid gap-3">
+						<fieldset class="mb-6 grid gap-3">
 							<legend class="mb-1 text-sm font-medium">Välj biljett</legend>
 							{#each event.ticketOptions as option (option.id)}
 								<Label
@@ -165,12 +169,7 @@
 					{#if event.questions.length}<div class={['grid gap-5', event.includesFood && 'mt-6']}>
 							<SignUpQuestions questions={event.questions} />
 						</div>{/if}
-					<div
-						class={[
-							event.includesFood || event.questions.length ? 'mt-6' : 'mt-8',
-							'flex flex-wrap items-center gap-6'
-						]}
-					>
+					<div class={[boxed ? 'mt-6' : 'mt-8', 'flex flex-wrap items-center gap-6']}>
 						<Button type="submit" class="h-11 px-5" disabled={submitting}
 							>{submitting ? 'Skickar…' : full ? 'Ställ mig i kö' : 'Anmäl mig'}<Icon
 								name="arrow"
