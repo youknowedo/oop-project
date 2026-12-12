@@ -33,6 +33,7 @@ public class SignUpQuestion {
   public static final int MAX_OPTION_LENGTH = 100;
   public static final int MAX_OPTIONS = 20;
   public static final int MAX_TEXT_ANSWER_LENGTH = 1000;
+  public static final int MAX_SCRAMBLED_ANSWER_LENGTH = 100;
   public static final int SCALE_MIN = 1;
   public static final int SCALE_MAX = 5;
 
@@ -114,6 +115,12 @@ public class SignUpQuestion {
       case TEXT -> {
         requireSingle(values);
         if (values.get(0).length() > MAX_TEXT_ANSWER_LENGTH) {
+          throw new IllegalArgumentException("The answer to \"" + prompt + "\" is too long");
+        }
+      }
+      case SCRAMBLED -> {
+        requireSingle(values);
+        if (values.get(0).length() > MAX_SCRAMBLED_ANSWER_LENGTH) {
           throw new IllegalArgumentException("The answer to \"" + prompt + "\" is too long");
         }
       }

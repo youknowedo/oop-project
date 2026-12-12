@@ -45,7 +45,8 @@ export const questionTypeLabels = {
 	TEXT: 'Fritext',
 	SINGLE_CHOICE: 'Ett alternativ',
 	MULTIPLE_CHOICE: 'Flera alternativ',
-	SCALE: 'Skala 1–5'
+	SCALE: 'Skala 1–5',
+	SCRAMBLED: 'Bokstavsvalet (roligt)'
 } as const;
 export type QuestionType = keyof typeof questionTypeLabels;
 
@@ -55,6 +56,7 @@ export const maxPromptLength = 200;
 export const maxOptionLength = 100;
 export const maxOptions = 20;
 export const maxTextAnswerLength = 1000;
+export const maxScrambledAnswerLength = 100;
 export const scaleValues = ['1', '2', '3', '4', '5'];
 
 // A question the organizer asks when people sign up. Only choice questions have options. The id is

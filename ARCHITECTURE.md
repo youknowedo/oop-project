@@ -419,7 +419,7 @@ There is one thing to keep in sync: the database schema with the entity classes 
 
 ### Sign-up questions
 
-An organizer can ask their own questions when people sign up (`SignUpQuestion`, table `signup_questions`). The question types are `TEXT`, `SINGLE_CHOICE`, `MULTIPLE_CHOICE` (both with 2 to 20 options) and `SCALE` (a whole number from 1 to 5), and each question can be required.
+An organizer can ask their own questions when people sign up (`SignUpQuestion`, table `signup_questions`). The question types are `TEXT`, `SINGLE_CHOICE`, `MULTIPLE_CHOICE` (both with 2 to 20 options) `SCALE` (a whole number from 1 to 5) and `SCRAMBLED` (text of at most 100 characters that the browser lets people build one letter at a time from dropdowns, only for fun), and each question can be required.
 
 - `Event` owns its questions (in order, at most 20) and the rules: `replaceQuestions` sets them all at once, and `signUp(user, answers)` checks the answers against them before the registration is created, so a missing required answer or an answer that is not one of the options rejects the sign-up.
 - The questions can only be changed while the event can be edited, and not once anyone has signed up, because the answers belong to the questions. Sending the questions the event already has changes nothing, so the edit form can always send them.
