@@ -155,7 +155,7 @@
 						value={values?.description ?? ''}
 					/>
 				</div>
-				<div class="grid content-start gap-2 sm:col-span-2">
+				<div class="grid content-start gap-2">
 					<Label for="location">Plats</Label>
 					<Input
 						id="location"
@@ -164,6 +164,16 @@
 						required
 						maxlength={120}
 						value={values?.location ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="dressCode">Klädkod (valfritt)</Label>
+					<Input
+						id="dressCode"
+						name="dressCode"
+						class="h-11"
+						maxlength={120}
+						value={values?.dressCode ?? ''}
 					/>
 				</div>
 				<div class="grid content-start gap-2">
