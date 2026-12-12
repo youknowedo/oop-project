@@ -225,8 +225,8 @@
 						class="h-11"
 						type="number"
 						min={0}
-						required
-						value={values?.price ?? '0'}
+						placeholder="Ej bestämt"
+						value={values?.price ?? ''}
 					/>
 				</div>
 				<Label class="sm:col-span-2"

@@ -9,7 +9,8 @@ import org.hibernate.Length;
 
 /**
  * What an event tells its guests, apart from the name, description, times and spots. None of it
- * affects how signing up works. The price is in whole kronor, 0 for a free event.
+ * affects how signing up works. The price is in whole kronor, 0 for a free event and null while it
+ * is not decided yet.
  */
 @Embeddable
 public record EventInfo(
@@ -17,7 +18,7 @@ public record EventInfo(
     @Enumerated(EnumType.STRING) @Column(nullable = false) EventCategory category,
     @Column(nullable = false, length = Length.LONG32) String location,
     @Column(nullable = false, length = Length.LONG32) String organizer,
-    @Column(nullable = false) int price,
+    @Column Integer price,
     @Column(name = "dress_code", nullable = false, length = Length.LONG32) String dressCode,
     @Column(name = "includes_food", nullable = false) boolean includesFood) {
 
@@ -27,7 +28,7 @@ public record EventInfo(
     requireText(location, "Location");
     requireText(organizer, "Organizer");
     Objects.requireNonNull(dressCode, "Dress code is required");
-    if (price < 0) {
+    if (price != null && price < 0) {
       throw new IllegalArgumentException("Price cannot be negative");
     }
   }

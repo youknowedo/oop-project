@@ -71,7 +71,7 @@ export interface StudentEvent {
 	endsAt: string;
 	location: string;
 	organizer: string;
-	price: number;
+	price: number | null;
 	registrationStatus: RegistrationStatus;
 	capacity: number;
 	spotsLeft: number;

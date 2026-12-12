@@ -47,7 +47,7 @@ public class EventController {
       EventCategory category,
       String location,
       String organizer,
-      int price,
+      Integer price,
       String dressCode,
       boolean includesFood,
       LocalDateTime date,

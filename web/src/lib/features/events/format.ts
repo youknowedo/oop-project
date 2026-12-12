@@ -33,8 +33,8 @@ export const formatDay = (value: string) => dayFormatter.format(new Date(value))
 export const formatMonth = (value: string) =>
 	monthFormatter.format(new Date(value)).replace('.', '');
 export const formatTime = (value: string) => timeFormatter.format(new Date(value));
-export const formatPrice = (price: number) =>
-	price === 0 ? 'Gratis' : priceFormatter.format(price);
+export const formatPrice = (price: number | null) =>
+	price === null ? 'Pris ej bestämt' : price === 0 ? 'Gratis' : priceFormatter.format(price);
 
 export const registrationLabels: Record<RegistrationStatus, string> = {
 	open: 'Anmälan öppen',
