@@ -1,6 +1,7 @@
 package it.chalmers.commit.model;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -39,7 +40,7 @@ public final class Event {
   // Apply the new capacity before promoting waiting guests into available spots.
   // A null deadline means signups remain open until the event starts.
   // dependent on queue
-  public void updateEvent(
+  public List<String> updateEvent(
       String name,
       String description,
       LocalDateTime date,
@@ -78,7 +79,7 @@ public final class Event {
     this.endDate = endDate;
     this.capacity = capacity;
     this.signupDeadline = deadline;
-    fillAvailableSpots();
+    return fillAvailableSpots();
   }
 
   public void publishEvent() {
@@ -117,7 +118,7 @@ public final class Event {
   }
 
   // Remove the guest's registration and give any freed spot to the next in the queue.
-  public void cancelSignup(User guest) {
+  public List<String> cancelSignup(User guest) {
     if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
       throw new IllegalStateException("Signups can only be cancelled before the event starts");
     }
@@ -126,14 +127,22 @@ public final class Event {
     if (!registrations.remove(guest)) {
       throw new IllegalArgumentException("User is not registered or queued");
     }
-    fillAvailableSpots();
+    return fillAvailableSpots();
   }
 
   // Admit queued guests until all spots are filled or the queue is empty.
-  private void fillAvailableSpots() {
-    while (getAvailableSpots() > 0 && registrations.admitNext().isPresent()) {
-      // admitNext does the work.
+  private List<String> fillAvailableSpots() {
+    List<String> admittedUserIds = new ArrayList<>();
+
+    while (getAvailableSpots() > 0) {
+      var next = registrations.admitNext();
+      if (next.isEmpty()) {
+        break;
+      }
+      admittedUserIds.add(next.get().getUser().getId());
     }
+
+    return admittedUserIds;
   }
 
   private static void requireUserId(User user) {

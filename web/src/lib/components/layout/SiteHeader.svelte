@@ -19,7 +19,7 @@
 			<a class="section-link" href="https://chalmers.it/"
 				>IT-sektionen <Icon name="arrow-up-right" size={16} /></a
 			>
-			<div class="view-switch" role="group" aria-label="Välj prototypvy">
+			<div class="view-switch" role="group" aria-label="Välj vy">
 				<a href={resolve('/')} aria-current={!hostView ? 'true' : undefined}>Gäst</a>
 				<a href={resolve('/host')} aria-current={hostView ? 'true' : undefined}>Arrangör</a>
 			</div>

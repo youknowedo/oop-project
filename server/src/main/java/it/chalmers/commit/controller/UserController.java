@@ -7,6 +7,8 @@ import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
+import it.chalmers.commit.notification.NotificationType;
+import it.chalmers.commit.persistence.NotificationSubscriptions;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.UserView;
@@ -22,11 +24,17 @@ public class UserController {
   private final CurrentUser currentUser;
   private final Users users;
   private final Events events;
+  private final NotificationSubscriptions subscriptions;
 
-  public UserController(CurrentUser currentUser, Users users, Events events) {
+  public UserController(
+      CurrentUser currentUser,
+      Users users,
+      Events events,
+      NotificationSubscriptions subscriptions) {
     this.currentUser = currentUser;
     this.users = users;
     this.events = events;
+    this.subscriptions = subscriptions;
   }
 
   public void register(Router router) {
@@ -72,6 +80,27 @@ public class UserController {
           }
           return Response.ok(registrations);
         });
+
+    router.get(
+        "/api/me/notification-preferences",
+        request -> {
+          String userId = currentUser.of(request).getId();
+          boolean enabled = subscriptions.isSubscribed(userId, NotificationType.NEW_TICKETS);
+          return Response.ok(new NotificationPreferences(enabled));
+        });
+
+    router.put(
+        "/api/me/notification-preferences",
+        request -> {
+          String userId = currentUser.of(request).getId();
+          var update = request.body(UpdateNotificationPreferences.class);
+          if (update == null || update.newTickets() == null) {
+            throw HttpException.badRequest("newTickets is required");
+          }
+
+          subscriptions.setSubscribed(userId, NotificationType.NEW_TICKETS, update.newTickets());
+          return Response.ok(new NotificationPreferences(update.newTickets()));
+        });
   }
 
   private static void apply(UpdateMe update, User user) {
@@ -85,4 +114,8 @@ public class UserController {
       update.foodPreferences().forEach(user::addFoodPreference);
     }
   }
+
+  record NotificationPreferences(boolean newTickets) {}
+
+  record UpdateNotificationPreferences(Boolean newTickets) {}
 }

@@ -7,12 +7,20 @@ import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
+import it.chalmers.commit.model.Registration;
+import it.chalmers.commit.model.RegistrationStatus;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
+import it.chalmers.commit.notification.Notification;
+import it.chalmers.commit.notification.NotificationSystem;
+import it.chalmers.commit.notification.NotificationType;
+import it.chalmers.commit.persistence.NotificationSubscriptions;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -37,10 +45,20 @@ public class EventController {
   private final Users users;
   private final Events events;
 
-  public EventController(CurrentUser currentUser, Users users, Events events) {
+  private final NotificationSubscriptions subscriptions;
+  private final NotificationSystem notifications;
+
+  public EventController(
+      CurrentUser currentUser,
+      Users users,
+      Events events,
+      NotificationSubscriptions subscriptions,
+      NotificationSystem notifications) {
     this.currentUser = currentUser;
     this.users = users;
     this.events = events;
+    this.subscriptions = subscriptions;
+    this.notifications = notifications;
   }
 
   public void register(Router router) {
@@ -88,30 +106,54 @@ public class EventController {
           User user = currentUser.of(request);
           Event event = find(request, user);
           EventBody body = request.body(EventBody.class);
+
+          String eventName;
+          List<String> admittedUserIds;
+          Response response;
+
           synchronized (event) {
             requireOrganizerOf(event, user);
-            event.updateEvent(
-                body.name(),
-                body.description(),
-                body.date(),
-                body.endDate(),
-                body.capacity(),
-                body.signupDeadline());
-            return Response.ok(EventView.of(event));
+            admittedUserIds =
+                event.updateEvent(
+                    body.name(),
+                    body.description(),
+                    body.date(),
+                    body.endDate(),
+                    body.capacity(),
+                    body.signupDeadline());
+            response = Response.ok(EventView.of(event));
+            eventName = event.getName();
           }
+
+          for (String admittedUserId : admittedUserIds) {
+            notifyAdmitted(eventName, admittedUserId);
+          }
+          return response;
         });
 
-    // Creating and publishing are separate steps, so an event starts out as a private draft.
+    // Creating and publishing are separate steps, so an event starts out as a
+    // private draft.
     router.post(
         "/api/events/{id}/publish",
         request -> {
           User user = currentUser.of(request);
           Event event = find(request, user);
+
+          boolean canSignup;
+          String eventName;
+          Response response;
           synchronized (event) {
             requireOrganizerOf(event, user);
             event.publishEvent();
-            return Response.ok(EventView.of(event));
+            canSignup = event.canSignup();
+            eventName = event.getName();
+            response = Response.ok(EventView.of(event));
           }
+
+          if (canSignup) {
+            announceNewTickets(eventName);
+          }
+          return response;
         });
 
     router.delete(
@@ -119,15 +161,37 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           Event event = find(request, user);
+
+          String eventName;
+          List<String> attendeesIds = new ArrayList<>();
+          Response response;
           synchronized (event) {
             requireOrganizerOf(event, user);
+            eventName = event.getName();
             if (event.getStatus() == EventStatus.DRAFT) {
               events.remove(event);
               return Response.ok(java.util.Map.of("deleted", true));
             }
+            for (Registration attendee : event.getAttendees()) {
+              attendeesIds.add(attendee.getUser().getId());
+            }
+            for (Registration queuedAttendee : event.getQueue()) {
+              attendeesIds.add(queuedAttendee.getUser().getId());
+            }
             event.cancelEvent();
-            return Response.ok(EventView.of(event));
+            response = Response.ok(EventView.of(event));
           }
+
+          for (String userId : attendeesIds) {
+            notifications.notifyObserver(
+                new Notification(
+                    NotificationType.EVENT_CANCELLED,
+                    userId,
+                    eventName + " är inställt",
+                    "Eventet " + eventName + " har ställts in."));
+          }
+
+          return response;
         });
 
     router.post(
@@ -135,10 +199,25 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           Event event = find(request, user);
+
+          String eventName;
+          String admittedUserId = null;
+          Response response;
+
           synchronized (event) {
-            event.signUp(user);
-            return Response.created(MyRegistrationView.of(event, user).orElseThrow());
+            Registration registration = event.signUp(user);
+            if (registration.getStatus() == RegistrationStatus.ATTENDING) {
+              admittedUserId = registration.getUser().getId();
+            }
+
+            eventName = event.getName();
+            response = Response.created(MyRegistrationView.of(event, user).orElseThrow());
           }
+
+          if (admittedUserId != null) {
+            notifyAdmitted(eventName, admittedUserId);
+          }
+          return response;
         });
 
     router.delete(
@@ -146,10 +225,28 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           Event event = find(request, user);
+
+          String eventName;
+          List<String> admittedUserIds;
+          Response response;
+
           synchronized (event) {
-            event.cancelSignup(user);
-            return Response.ok(EventView.of(event));
+            admittedUserIds = event.cancelSignup(user);
+            eventName = event.getName();
+            response = Response.ok(EventView.of(event));
           }
+
+          notifications.notifyObserver(
+              new Notification(
+                  NotificationType.SIGNUP_CANCELLED,
+                  user.getId(),
+                  "Din anmälan har avbokats",
+                  "Din anmälan till " + eventName + " har avbokats."));
+
+          for (String admittedUserId : admittedUserIds) {
+            notifyAdmitted(eventName, admittedUserId);
+          }
+          return response;
         });
 
     router.get(
@@ -192,5 +289,27 @@ public class EventController {
     if (!event.isOrganizedBy(user)) {
       throw HttpException.forbidden("Only the event's organizer can do this");
     }
+  }
+
+  private void announceNewTickets(String eventName) {
+    NotificationType type = NotificationType.NEW_TICKETS;
+
+    for (String userId : subscriptions.findSubscriberIds(type)) {
+      notifications.notifyObserver(
+          new Notification(
+              type,
+              userId,
+              "Öppen anmälan för " + eventName,
+              "Nu kan du anmäla dig till " + eventName + "!"));
+    }
+  }
+
+  private void notifyAdmitted(String eventName, String userId) {
+    notifications.notifyObserver(
+        new Notification(
+            NotificationType.EVENT_ADMITTED,
+            userId,
+            "You're in!",
+            "Your spot at " + eventName + " is confirmed."));
   }
 }

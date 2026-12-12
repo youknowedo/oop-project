@@ -14,9 +14,9 @@ public class NotificationSystem {
     this.observers.remove(notificationObserver);
   }
 
-  public void notifyObserver(String subjectString, String messageString) {
+  public void notifyObserver(Notification notification) {
     for (NotificationObserver observer : observers) {
-      observer.notify(subjectString, messageString);
+      observer.onNotification(notification);
     }
   }
 }

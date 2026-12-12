@@ -13,15 +13,23 @@ import it.chalmers.commit.model.Database;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.LoginSessions;
 import it.chalmers.commit.model.Users;
+import it.chalmers.commit.notification.EmailNotifier;
+import it.chalmers.commit.notification.NotificationSystem;
+import it.chalmers.commit.persistence.NotificationSubscriptionEntity;
+import it.chalmers.commit.persistence.NotificationSubscriptions;
 import java.io.IOException;
+import java.util.Optional;
 
 /** Starts the server. Settings come from environment variables, see {@link Settings}. */
 public class Main {
+  static final Class<?>[] PERSISTENCE_ENTITIES = {NotificationSubscriptionEntity.class};
 
   public static void main(String[] args) throws IOException {
     Settings settings = Settings.fromEnvironment();
 
-    Database database = new Database(settings.dbUrl(), settings.dbUser(), settings.dbPassword());
+    Database database =
+        new Database(
+            settings.dbUrl(), settings.dbUser(), settings.dbPassword(), PERSISTENCE_ENTITIES);
 
     Router router = new Router(settings.webOrigin());
     new HealthController().register(router);
@@ -33,8 +41,36 @@ public class Main {
     SessionCookies cookies = new SessionCookies(loginSessions);
     CurrentUser currentUser = new CurrentUser(cookies);
     new LogoutController(cookies).register(router);
-    new EventController(currentUser, users, events).register(router);
-    new UserController(currentUser, users, events).register(router);
+
+    NotificationSubscriptions subscriptions = new NotificationSubscriptions(database);
+
+    NotificationSystem notifications = new NotificationSystem();
+    notifications.addObserver(
+        notification ->
+            System.out.println(notification.type() + " -> " + notification.recipientUserId()));
+    String sender = System.getenv("SMTP_USERNAME");
+    String appPassword = System.getenv("SMTP_APP_PASSWORD");
+    String studentEmail = System.getenv("DEV_STUDENT_EMAIL");
+
+    if (settings.devLogin()
+        && sender != null
+        && !sender.isBlank()
+        && appPassword != null
+        && !appPassword.isBlank()
+        && studentEmail != null
+        && !studentEmail.isBlank()) {
+      notifications.addObserver(
+          new EmailNotifier(
+              sender,
+              appPassword.replace(" ", ""),
+              userId -> "student".equals(userId) ? Optional.of(studentEmail) : Optional.empty()));
+    }
+
+    new EventController(currentUser, users, events, subscriptions, notifications).register(router);
+
+    // new EventController(currentUser, users, events).register(router);
+
+    new UserController(currentUser, users, events, subscriptions).register(router);
 
     if (settings.devLogin()) {
       DevLoginController devLogin = new DevLoginController(users, cookies);
