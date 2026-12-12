@@ -69,7 +69,8 @@
 		type="button"
 		variant="outline"
 		disabled={slots.length >= maxScrambledAnswerLength}
-		onclick={add}>+ Bokstav</Button
+		aria-label="Lägg till bokstav"
+		onclick={add}>+</Button
 	>
 	<Button type="button" variant="outline" disabled={slots.length <= 1} onclick={() => slots.pop()}
 		>Ta bort</Button
