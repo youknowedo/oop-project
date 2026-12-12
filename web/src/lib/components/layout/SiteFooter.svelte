@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
 </script>
 
@@ -9,7 +10,8 @@
 			<p>Lite mer liv mellan föreläsningarna.</p>
 		</div>
 		<div class="footer-meta">
-			<span>En prototyp för IT på Chalmers</span><a href="https://chalmers.it/"
+			<span>En prototyp för IT på Chalmers</span><a href={resolve('/integritet')}>Personuppgifter</a
+			><a href="https://chalmers.it/"
 				>Till sektionens hemsida <Icon name="arrow-up-right" size={16} /></a
 			>
 		</div>

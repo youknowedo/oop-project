@@ -1,5 +1,6 @@
 import { error, redirect, type Cookies } from '@sveltejs/kit';
 import type { User } from '#lib/features/users/types.ts';
+import { resolve } from '$app/paths';
 import { api, ApiError, loginPath, sessionCookie } from './api.ts';
 
 export async function currentUser(cookies: Cookies): Promise<User | null> {
@@ -15,6 +16,8 @@ export async function currentUser(cookies: Cookies): Promise<User | null> {
 export async function requireUser(cookies: Cookies, url: URL): Promise<User> {
 	const user = await currentUser(cookies);
 	if (!user) redirect(303, loginPath(url.pathname));
+	// The API refuses everything else until the user has consented.
+	if (!user.consented) redirect(303, resolve('/samtycke'));
 	return user;
 }
 

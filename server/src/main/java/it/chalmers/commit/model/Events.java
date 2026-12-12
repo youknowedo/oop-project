@@ -21,7 +21,7 @@ public class Events {
   // all. For example, a raised capacity is never shown without the people it admitted, or the other
   // way around.
   private static final String SELECT_WITH_REGISTRATIONS =
-      "select e from Event e join fetch e.poster"
+      "select e from Event e left join fetch e.poster"
           + " left join fetch e.registrations r left join fetch r.user";
   private static final String EVENT_ORDER = " order by e.date, e.id";
   private static final String EVENT_ORDER_TIEBREAK = ", e.date, e.id";

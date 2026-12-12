@@ -9,9 +9,11 @@ import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
+import it.chalmers.commit.view.MyDataView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.OrganizerView;
 import it.chalmers.commit.view.UserView;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,17 +24,49 @@ public class UserController {
   record UpdateMe(List<String> foodPreferences) {}
 
   private final CurrentUser currentUser;
+  private final SessionCookies cookies;
   private final Users users;
   private final Events events;
 
-  public UserController(CurrentUser currentUser, Users users, Events events) {
+  public UserController(
+      CurrentUser currentUser, SessionCookies cookies, Users users, Events events) {
     this.currentUser = currentUser;
+    this.cookies = cookies;
     this.users = users;
     this.events = events;
   }
 
   public void register(Router router) {
-    router.get("/api/me", request -> Response.ok(UserView.of(currentUser.of(request))));
+    // The routes about consent and the user's own data work before consent has been given, since
+    // they are how the user gets to know what is stored and to accept or refuse.
+    router.get("/api/me", request -> Response.ok(UserView.of(currentUser.ofUnconsented(request))));
+
+    router.post(
+        "/api/me/consent",
+        request -> {
+          User user = currentUser.ofUnconsented(request);
+          User saved =
+              users
+                  .update(user.getId(), stored -> stored.giveConsent(Instant.now()))
+                  .orElseThrow(() -> HttpException.unauthorized("Unknown user"));
+          return Response.ok(UserView.of(saved));
+        });
+
+    router.get(
+        "/api/me/data",
+        request -> {
+          User user = currentUser.ofUnconsented(request);
+          return Response.ok(MyDataView.of(user, events.all()));
+        });
+
+    router.delete(
+        "/api/me",
+        request -> {
+          User user = currentUser.ofUnconsented(request);
+          users.delete(user.getId());
+          // The login is gone with the user. This also removes the browser's cookie.
+          return cookies.logOut(request, Response.noContent());
+        });
 
     router.put(
         "/api/me",

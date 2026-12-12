@@ -1,0 +1,68 @@
+package it.chalmers.commit.view;
+
+import it.chalmers.commit.model.Event;
+import it.chalmers.commit.model.RegistrationStatus;
+import it.chalmers.commit.model.User;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Everything the app has stored about the current user, for the page where they see their data. The
+ * email address is included here although no other route returns it, because it is stored.
+ */
+public record MyDataView(
+    String id,
+    String name,
+    String nick,
+    String email,
+    String pictureUrl,
+    String role,
+    List<String> foodPreferences,
+    String consentedAt,
+    List<RegistrationEntry> registrations,
+    List<EventEntry> organizedEvents) {
+
+  /** One of the user's registrations: the event and whether they attend or are queued. */
+  public record RegistrationEntry(String eventId, String eventName, String status) {}
+
+  /** An event the user can manage. {@code creator} is true if they created it. */
+  public record EventEntry(String eventId, String eventName, boolean creator) {}
+
+  public static MyDataView of(User user, List<Event> events) {
+    List<RegistrationEntry> registrations =
+        events.stream()
+            .flatMap(
+                event ->
+                    java.util.stream.Stream.concat(
+                            event.getAttendees().stream(), event.getQueue().stream())
+                        .filter(r -> r.getUser().equals(user))
+                        .map(
+                            r ->
+                                new RegistrationEntry(
+                                    event.getId(),
+                                    event.getName(),
+                                    r.getStatus() == RegistrationStatus.ATTENDING
+                                        ? "ATTENDING"
+                                        : "QUEUED")))
+            .toList();
+    List<EventEntry> organized =
+        events.stream()
+            .filter(event -> event.isOrganizedBy(user))
+            .sorted(Comparator.comparing(Event::getName))
+            .map(
+                event ->
+                    new EventEntry(event.getId(), event.getName(), user.equals(event.getPoster())))
+            .toList();
+    return new MyDataView(
+        user.getId(),
+        user.getName(),
+        user.getNick(),
+        user.getEmail().orElse(null),
+        user.getPictureUrl(),
+        user.getRole().name(),
+        List.copyOf(user.getFoodPreferences()),
+        user.getConsentedAt().map(Object::toString).orElse(null),
+        registrations,
+        organized);
+  }
+}
