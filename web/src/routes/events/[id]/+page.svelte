@@ -47,7 +47,7 @@
 		{/if}
 		{#if event.status === 'PUBLISHED'}
 			<Countdown
-				class="border-b-0"
+				class="border-t border-b-0"
 				startsAt={event.startsAt}
 				endsAt={event.endsAt}
 				signupDeadline={event.registrationDeadline}
