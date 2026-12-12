@@ -20,12 +20,15 @@ public class Registrations {
     this.strategy = strategy;
   }
 
-  /** Queues the user with their answers. Rejects a user who is already registered. */
-  public Registration add(User user, Set<SignUpAnswer> answers) {
+  /**
+   * Queues the user with the chosen ticket, if any, and their answers. Rejects a user who is
+   * already registered.
+   */
+  public Registration add(User user, TicketOption ticketOption, Set<SignUpAnswer> answers) {
     if (find(user).isPresent()) {
       throw new IllegalArgumentException("User is already registered or queued");
     }
-    Registration registration = new Registration(user, answers);
+    Registration registration = new Registration(user, ticketOption, answers);
     registrations.add(registration);
     return registration;
   }
@@ -58,7 +61,8 @@ public class Registrations {
     return next;
   }
 
-  private Optional<Registration> find(User user) {
+  /** The user's registration, queued or attending. */
+  public Optional<Registration> find(User user) {
     return registrations.stream().filter(r -> isFor(r, user)).findFirst();
   }
 

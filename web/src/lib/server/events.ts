@@ -11,7 +11,8 @@ import {
 	type Registration,
 	type SignUpList,
 	type SignUpQuestion,
-	type StudentEvent
+	type StudentEvent,
+	type TicketOption
 } from '#lib/features/events/types.ts';
 import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
 import { api, ApiError, bannerUrl } from './api.ts';
@@ -28,6 +29,8 @@ export interface EventBody {
 	price: number | null;
 	dressCode: string;
 	includesFood: boolean;
+	paymentInstructions: string | null;
+	ticketOptions: TicketOption[];
 	date: string;
 	endDate: string;
 	capacity: number;
@@ -35,7 +38,12 @@ export interface EventBody {
 }
 
 // An event as the API returns it.
-interface ApiEvent extends Omit<EventBody, 'signupDeadline'> {
+interface ApiEvent extends Omit<
+	EventBody,
+	'signupDeadline' | 'paymentInstructions' | 'ticketOptions'
+> {
+	paymentInstructions: string | null;
+	ticketOptions: (TicketOption & { id: number })[];
 	id: string;
 	status: EventStatus;
 	signupDeadline: string;
@@ -75,6 +83,8 @@ function toEvent(event: ApiEvent): StudentEvent {
 		registrationDeadline: instant(event.signupDeadline),
 		dressCode: event.dressCode,
 		includesFood: event.includesFood,
+		ticketOptions: event.ticketOptions,
+		paymentInstructions: event.paymentInstructions ?? undefined,
 		bannerUrl: event.bannerId ? bannerUrl(dev, event.id, event.bannerId) : undefined,
 		questions: event.questions
 	};
@@ -204,6 +214,8 @@ export async function closeSignUp(cookies: Cookies, id: string) {
 		price: event.price,
 		dressCode: event.dressCode,
 		includesFood: event.includesFood,
+		paymentInstructions: event.paymentInstructions,
+		ticketOptions: event.ticketOptions,
 		date: event.date,
 		endDate: event.endDate,
 		capacity: event.capacity,
@@ -220,9 +232,9 @@ export async function deleteOrCancelEvent(cookies: Cookies, id: string) {
 // Every event the current user is attending or queued for, in the API's order.
 export async function listMySignUps(cookies: Cookies): Promise<MySignUp[]> {
 	const registrations = await api<(Registration & { event: ApiEvent })[]>(cookies, '/me/signups');
-	return registrations.map(({ event, status, queuePosition }) => ({
+	return registrations.map(({ event, status, queuePosition, ticket, paid }) => ({
 		event: toEvent(event),
-		registration: { status, queuePosition }
+		registration: { status, queuePosition, ticket, paid }
 	}));
 }
 
@@ -239,12 +251,27 @@ export function listSignUps(cookies: Cookies, eventId: string): Promise<SignUpLi
 	return api<SignUpList>(cookies, `${eventPath(eventId)}/signups`);
 }
 
-// The answers are the values given to each question, by question id.
-export async function signUp(cookies: Cookies, eventId: string, answers: Map<number, string[]>) {
+// The answers are the values given to each question, by question id. The ticket option is only
+// given for an event that has some.
+export async function signUp(
+	cookies: Cookies,
+	eventId: string,
+	answers: Map<number, string[]>,
+	ticketOptionId?: number
+) {
 	const body = {
-		answers: [...answers].map(([questionId, values]) => ({ questionId, values }))
+		answers: [...answers].map(([questionId, values]) => ({ questionId, values })),
+		ticketOptionId
 	};
 	await api(cookies, `${eventPath(eventId)}/signups`, { method: 'POST', body });
+}
+
+// Marks whether a guest has paid. The API only answers the event's organizers.
+export async function setPaid(cookies: Cookies, eventId: string, userId: string, paid: boolean) {
+	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/paid`, {
+		method: 'PUT',
+		body: { paid }
+	});
 }
 
 export async function cancelSignUp(cookies: Cookies, eventId: string) {

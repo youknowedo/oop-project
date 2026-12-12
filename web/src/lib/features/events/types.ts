@@ -34,6 +34,13 @@ export function canEditEvent(event: StudentEvent): boolean {
 export const bannerTypes = ['image/jpeg', 'image/png', 'image/webp'];
 export const maxBannerBytes = 2 * 1024 * 1024;
 
+// One kind of ticket. The ID is only set once the server has stored it.
+export interface TicketOption {
+	id?: number;
+	name: string;
+	price: number;
+}
+
 export const questionTypeLabels = {
 	TEXT: 'Fritext',
 	SINGLE_CHOICE: 'Ett alternativ',
@@ -80,6 +87,9 @@ export interface StudentEvent {
 	registrationDeadline: string;
 	dressCode: string;
 	includesFood: boolean;
+	// When there are ticket options, the price above is the lowest of them.
+	ticketOptions: (TicketOption & { id: number })[];
+	paymentInstructions?: string;
 	bannerUrl?: string;
 	questions: SignUpQuestion[];
 }
@@ -88,6 +98,8 @@ export interface StudentEvent {
 export interface Registration {
 	status: 'ATTENDING' | 'QUEUED';
 	queuePosition?: number;
+	ticket?: TicketOption;
+	paid: boolean;
 }
 
 // An event the current user is attending or queued for.
@@ -101,6 +113,8 @@ export interface Participant {
 	userId: string;
 	userName: string;
 	userNick: string;
+	ticket?: TicketOption;
+	paid: boolean;
 	foodPreferences: string[];
 	// The values they gave, by question id. A question they did not answer is left out.
 	answers: Record<string, string[]>;
