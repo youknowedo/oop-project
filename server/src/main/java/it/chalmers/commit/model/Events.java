@@ -1,33 +1,270 @@
 package it.chalmers.commit.model;
 
+import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import org.hibernate.LockMode;
+import org.hibernate.Session;
 
 /**
- * All events, kept in memory for now.
+ * All events and their registrations, stored in the database.
  *
- * <p>TODO(team): Back this with the database once events are persisted.
+ * <p>Each call loads the event again, so the returned object is a copy of what was stored at that
+ * moment. Changing it does not save anything; use {@link #update}.
  */
 public class Events {
 
-  private final Map<String, Event> events = new ConcurrentHashMap<>();
+  // Reads everything in one query, so a change committed meanwhile is either seen fully or not at
+  // all. For example, a raised capacity is never shown without the people it admitted, or the other
+  // way around.
+  private static final String SELECT_WITH_REGISTRATIONS =
+      "select e from Event e join fetch e.poster"
+          + " left join fetch e.registrations r left join fetch r.user";
+  private static final String EVENT_ORDER = " order by e.date, e.id";
+  private static final String EVENT_ORDER_TIEBREAK = ", e.date, e.id";
+  private static final String SEARCH_TEXT =
+      """
+      concat(e.name, ' ', e.description, ' ', e.info.summary, ' ', e.info.location, ' ',
+        case e.info.category
+          when SITTNING then :sittningLabel
+          when PUB then :pubLabel
+          when STUDY_LIFE then :studyLifeLabel
+        end)
+      """;
+  // Use Unicode case conversion even if the database's default locale is C. strpos treats
+  // percent and underscore as literal characters, like the search form does.
+  private static final String TEXT_MATCH =
+      """
+       and cast(sql('not exists (
+         select 1 from string_to_table(cast(? as text), ?) as terms(word)
+         where strpos(lower(normalize(?, NFC) collate pg_catalog."unicode"),
+                      lower(terms.word collate pg_catalog."unicode")) = 0
+       )', :searchWords, ' ', %s) as Boolean) = true
+      """
+          .formatted(SEARCH_TEXT);
 
+  private final Database database;
+
+  public Events(Database database) {
+    this.database = database;
+  }
+
+  /** Saves a new event. Its poster must already be stored. */
   public void add(Event event) {
-    events.put(event.getId(), event);
+    database.inTransaction(
+        session -> {
+          session.persist(event);
+          return null;
+        });
+  }
+
+  /** Deletes a stored draft and its banner. A missing event is ignored. */
+  public void remove(Event event) {
+    deleteOrCancel(
+        event.getId(),
+        stored -> {
+          if (stored.getStatus() != EventStatus.DRAFT) {
+            throw new IllegalStateException("Only draft events can be deleted");
+          }
+        });
   }
 
   public Optional<Event> find(String id) {
-    return Optional.ofNullable(events.get(id));
-  }
-
-  public void remove(Event event) {
-    events.remove(event.getId());
+    return database.inTransaction(
+        session ->
+            session
+                .createSelectionQuery(SELECT_WITH_REGISTRATIONS + " where e.id = :id", Event.class)
+                .setParameter("id", id)
+                .uniqueResultOptional());
   }
 
   /** Every event, soonest first. */
   public List<Event> all() {
-    return events.values().stream().sorted(java.util.Comparator.comparing(Event::getDate)).toList();
+    return database.inTransaction(
+        session ->
+            session
+                .createSelectionQuery(SELECT_WITH_REGISTRATIONS + EVENT_ORDER, Event.class)
+                .getResultList());
+  }
+
+  /** Public events and, for a signed-in viewer, their own drafts. */
+  public List<Event> searchVisibleTo(User viewer, EventSearch search, EventPage page) {
+    return viewer == null
+        ? search(search, page, "e.status <> :draft", Map.of("draft", EventStatus.DRAFT))
+        : search(
+            search,
+            page,
+            "(e.status <> :draft or exists (select 1 from e.organizers o where o.id = :viewerId))",
+            Map.of("draft", EventStatus.DRAFT, "viewerId", viewer.getId()));
+  }
+
+  /** Every organizer's events, including drafts. */
+  public List<Event> searchAll(EventSearch search, EventPage page) {
+    return search(search, page, "true", Map.of());
+  }
+
+  /** Events the user organizes, including drafts. */
+  public List<Event> searchOwnedBy(User organizer, EventSearch search, EventPage page) {
+    return search(
+        search,
+        page,
+        "exists (select 1 from e.organizers o where o.id = :organizerId)",
+        Map.of("organizerId", organizer.getId()));
+  }
+
+  private List<Event> search(
+      EventSearch search, EventPage page, String access, Map<String, Object> accessParams) {
+    // PostgreSQL text cannot contain a NUL character, so such a term can never match.
+    if (search.searchWords().stream().anyMatch(word -> word.indexOf(0) >= 0)) {
+      return List.of();
+    }
+
+    StringBuilder hql = new StringBuilder("select e.id from Event e where " + access);
+    Map<String, Object> parameters = new HashMap<>(accessParams);
+    if (search.selectedCategory() != null) {
+      hql.append(" and e.info.category = :category");
+      parameters.put("category", search.selectedCategory());
+    }
+    if (search.fromDate() != null) {
+      hql.append(" and e.date >= :fromDate");
+      parameters.put("fromDate", search.fromDate().atStartOfDay());
+    }
+    if (search.toDate() != null) {
+      hql.append(" and e.date < :endExclusive");
+      parameters.put("endExclusive", search.toDate().plusDays(1).atStartOfDay());
+    }
+    if (!search.searchWords().isEmpty()) {
+      hql.append(TEXT_MATCH);
+      parameters.put("searchWords", String.join(" ", search.searchWords()));
+      parameters.put("sittningLabel", EventCategory.SITTNING.label());
+      parameters.put("pubLabel", EventCategory.PUB.label());
+      parameters.put("studyLifeLabel", EventCategory.STUDY_LIFE.label());
+    }
+
+    // The same rule as EventStatus.atTime, which turns a published event into a finished one.
+    if (page.listedOnly()) {
+      hql.append(
+          " and e.status not in (:unpublished, :cancelled, :finished)"
+              + " and not (e.status = :published and e.endDate <= :now)");
+      parameters.put("unpublished", EventStatus.DRAFT);
+      parameters.put("cancelled", EventStatus.CANCELLED);
+      parameters.put("finished", EventStatus.FINISHED);
+      parameters.put("published", EventStatus.PUBLISHED);
+      parameters.put("now", LocalDateTime.now());
+    } else if (page.hideFinished()) {
+      hql.append(
+          " and e.status <> :finished and not (e.status = :published and e.endDate <= :now)");
+      parameters.put("finished", EventStatus.FINISHED);
+      parameters.put("published", EventStatus.PUBLISHED);
+      parameters.put("now", LocalDateTime.now());
+    }
+
+    String order = " order by " + page.sort().order() + EVENT_ORDER_TIEBREAK;
+    String statement = hql.append(order).toString();
+    return database.inTransaction(
+        session -> {
+          // The page is picked by ID first. A limit on the query that also reads the registrations
+          // would count one row per registration, not one per event.
+          var idQuery = session.createSelectionQuery(statement, String.class);
+          parameters.forEach(idQuery::setParameter);
+          idQuery.setFirstResult(page.offset());
+          if (page.limit() != null) {
+            idQuery.setMaxResults(page.limit());
+          }
+          List<String> ids = idQuery.getResultList();
+          if (ids.isEmpty()) {
+            return List.of();
+          }
+          return session
+              .createSelectionQuery(
+                  SELECT_WITH_REGISTRATIONS + " where e.id in (:ids)" + order, Event.class)
+              .setParameter("ids", ids)
+              .getResultList();
+        });
+  }
+
+  /**
+   * Applies the change to the stored event and saves it with its registrations, or saves nothing if
+   * the change throws. Changes to the same event run one at a time, so each sees the result of the
+   * one before, and two people cannot both get the last spot. Returns the changed event, or empty
+   * if there is no event with the ID.
+   */
+  public Optional<Event> update(String id, Consumer<Event> change) {
+    return database.inTransaction(
+        session -> {
+          Optional<Event> event = lock(session, id);
+          event.ifPresent(change);
+          return event;
+        });
+  }
+
+  /**
+   * Replaces the event's banner, or removes it if {@code banner} is null. The check runs first, and
+   * nothing is saved if it or the event's rules throw. Returns the changed event, or empty if there
+   * is no event with the ID.
+   */
+  public Optional<Event> replaceBanner(String id, Consumer<Event> check, EventBanner banner) {
+    return database.inTransaction(
+        session -> {
+          Optional<Event> event = lock(session, id);
+          event.ifPresent(
+              stored -> {
+                check.accept(stored);
+                String previous = stored.getBannerId();
+                stored.changeBanner(banner == null ? null : banner.getId());
+                if (banner != null) {
+                  session.persist(banner);
+                }
+                removeBanner(session, previous);
+              });
+          return event;
+        });
+  }
+
+  public Optional<EventBanner> banner(String bannerId) {
+    return database.inTransaction(
+        session -> Optional.ofNullable(session.find(EventBanner.class, bannerId)));
+  }
+
+  /**
+   * Deletes the event if it is a draft and cancels it otherwise. The check runs first, and nothing
+   * happens if it throws. Returns the event as it was left, which is still a draft if it was
+   * deleted, or empty if there is no event with the ID.
+   */
+  public Optional<Event> deleteOrCancel(String id, Consumer<Event> check) {
+    return database.inTransaction(
+        session -> {
+          Optional<Event> event = lock(session, id);
+          event.ifPresent(
+              stored -> {
+                check.accept(stored);
+                if (stored.getStatus() == EventStatus.DRAFT) {
+                  session.remove(stored);
+                  removeBanner(session, stored.getBannerId());
+                } else {
+                  stored.cancelEvent();
+                }
+              });
+          return event;
+        });
+  }
+
+  // Locks the event's row until the transaction ends. Others that want to change it wait here.
+  private static Optional<Event> lock(Session session, String id) {
+    return Optional.ofNullable(session.find(Event.class, id, LockMode.PESSIMISTIC_WRITE));
+  }
+
+  // Without reading the image first. Hibernate saves the event's new banner ID before the query.
+  private static void removeBanner(Session session, String bannerId) {
+    if (bannerId != null) {
+      session.flush();
+      session
+          .createMutationQuery("delete from EventBanner b where b.id = :id")
+          .setParameter("id", bannerId)
+          .executeUpdate();
+    }
   }
 }

@@ -1,29 +1,12 @@
 import { fail } from '@sveltejs/kit';
-import { eventCategories, type StudentEvent } from '#lib/features/events/types.ts';
-
-const stockholmClock = new Intl.DateTimeFormat('sv-SE', {
-	timeZone: 'Europe/Stockholm',
-	dateStyle: 'short',
-	timeStyle: 'short'
-});
-
-function stockholmTime(local: string) {
-	if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return;
-	// Match the entered wall time against summer and winter time. The skipped spring hour has no match.
-	for (const offset of ['+02:00', '+01:00']) {
-		const date = new Date(local + offset);
-		if (
-			Number.isFinite(date.getTime()) &&
-			stockholmClock.format(date) === local.replace('T', ' ')
-		) {
-			return date.toISOString();
-		}
-	}
-}
-
-function localDateTime(iso: string) {
-	return stockholmClock.format(new Date(iso)).replace(' ', 'T');
-}
+import {
+	bannerTypes,
+	eventCategories,
+	maxBannerBytes,
+	type StudentEvent
+} from '#lib/features/events/types.ts';
+import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
+import { categoryCode, type EventBody } from './events.ts';
 
 export function eventFormValues(event: StudentEvent) {
 	return {
@@ -35,9 +18,15 @@ export function eventFormValues(event: StudentEvent) {
 		location: event.location,
 		startsAt: localDateTime(event.startsAt),
 		endsAt: localDateTime(event.endsAt),
-		capacity: String(event.spotsLeft),
+		// Empty when sign-up closes at the start, so the deadline follows a new start time.
+		signupDeadline:
+			event.registrationDeadline === event.startsAt
+				? ''
+				: localDateTime(event.registrationDeadline),
+		capacity: String(event.capacity),
 		price: String(event.price),
-		includesFood: event.includesFood
+		includesFood: event.includesFood,
+		bannerUrl: event.bannerUrl
 	};
 }
 
@@ -59,9 +48,11 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		location: field('location'),
 		startsAt: field('startsAt'),
 		endsAt: field('endsAt'),
+		signupDeadline: field('signupDeadline'),
 		capacity: field('capacity'),
 		price: field('price'),
-		includesFood: data.get('includesFood') === 'on'
+		includesFood: data.get('includesFood') === 'on',
+		bannerUrl: original?.bannerUrl
 	};
 	const invalid = (message: string) => fail(400, { message, values });
 	const category = eventCategories.find((item) => item === values.category);
@@ -76,44 +67,52 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			'Skriv en kort sammanfattning på högst 240 tecken. Beskrivningen får vara högst 4 000 tecken.'
 		);
 	}
-	const startsAt =
-		original && values.startsAt === localDateTime(original.startsAt)
-			? original.startsAt
-			: stockholmTime(values.startsAt);
-	const endsAt =
-		original && values.endsAt === localDateTime(original.endsAt)
-			? original.endsAt
-			: stockholmTime(values.endsAt);
+	// A file input that was left empty still sends an empty file.
+	const upload = data.get('banner');
+	const file = upload instanceof File && upload.size > 0 ? upload : undefined;
+	if (file && (!bannerTypes.includes(file.type) || file.size > maxBannerBytes))
+		return invalid('Bannern måste vara en JPEG-, PNG- eller WebP-bild på högst 2 MB.');
+	const banner = file ?? (data.get('removeBanner') === 'on' ? null : undefined);
+	const startsAt = stockholmTime(values.startsAt);
+	const endsAt = stockholmTime(values.endsAt);
 	if (!startsAt || !endsAt || startsAt >= endsAt) {
 		return invalid('Ange giltiga tider i svensk tid. Eventet måste sluta efter att det börjar.');
 	}
 	if (original?.status !== 'DRAFT' && Date.parse(startsAt) <= Date.now())
 		return invalid('Välj en starttid i framtiden.');
-	const spotsLeft = Number(values.capacity);
+	// Empty keeps sign-up open until the event starts. A past time closes it right away.
+	const deadline = values.signupDeadline ? stockholmTime(values.signupDeadline) : undefined;
+	if (values.signupDeadline && !deadline) return invalid('Ange en giltig tid för sista anmälan.');
+	if (deadline && Date.parse(deadline) >= Date.parse(startsAt))
+		return invalid('Sista anmälan måste vara före att eventet börjar.');
+	const capacity = Number(values.capacity);
 	const price = Number(values.price);
-	if (!Number.isSafeInteger(spotsLeft) || spotsLeft < 1) return invalid('Ange minst en plats.');
-	if (!values.price || !Number.isSafeInteger(price) || price < 0)
+	// The API stores both as 32-bit integers.
+	const maxNumber = 2_147_483_647;
+	if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > maxNumber)
+		return invalid('Ange minst en plats.');
+	if (original && capacity < original.capacity - original.spotsLeft)
+		return invalid('Antalet platser måste rymma alla som redan är anmälda.');
+	if (!values.price || !Number.isSafeInteger(price) || price < 0 || price > maxNumber)
 		return invalid('Ange priset i hela kronor, minst 0.');
 
 	return {
-		details: {
-			title: values.title,
+		body: {
+			name: values.title,
 			summary: values.summary,
-			description: values.description.split(/\r?\n/).filter(Boolean),
-			category,
-			startsAt,
-			endsAt,
+			description: values.description.replace(/\r\n/g, '\n'),
+			category: categoryCode(category),
+			date: values.startsAt,
+			endDate: values.endsAt,
 			organizer: values.organizer,
 			location: values.location,
 			price,
-			spotsLeft,
-			registrationStatus: original?.registrationStatus ?? 'open',
-			registrationDeadline:
-				original && original.registrationDeadline !== original.startsAt
-					? original.registrationDeadline
-					: startsAt,
+			capacity,
+			signupDeadline: values.signupDeadline || null,
 			dressCode: original?.dressCode ?? 'Valfri',
 			includesFood: values.includesFood
-		} satisfies Omit<StudentEvent, 'id' | 'slug' | 'status'>
+		} satisfies EventBody,
+		banner,
+		values
 	};
 }

@@ -8,7 +8,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
-		"start": "node build",
+		"start": "BODY_SIZE_LIMIT=${BODY_SIZE_LIMIT:-3M} node build",
 		"dev": "vite dev",
 		"build": "vite build",
 		"preview": "vite preview",
@@ -20,12 +20,15 @@
 	},
 	"devDependencies": {
 		"@fontsource-variable/geist": "^5.3.0",
-		"@lucide/svelte": "^1.70.0",
+		"@internationalized/date": "^3.12.4",
+		"@lucide/svelte": "^1.89.0",
 		"@sveltejs/adapter-node": "^6.0.1",
 		"@sveltejs/kit": "~3.1.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@tailwindcss/vite": "^4.3.5",
+		"@tanstack/svelte-table": "^9.3.2",
 		"@types/node": "^24.19.4",
+		"bits-ui": "^2.24.0",
 		"cn": "^0.5.2",
 		"prettier": "^3.9.10",
 		"prettier-plugin-svelte": "^4.1.1",

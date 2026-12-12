@@ -3,51 +3,21 @@
 	import { formatDate, formatTime, formatPrice } from '../format';
 	import type { StudentEvent } from '../types';
 	let { event }: { event: StudentEvent } = $props();
+	let facts = $derived([
+		['calendar', 'Datum', formatDate(event.startsAt)],
+		['clock', 'Tid', `${formatTime(event.startsAt)}–${formatTime(event.endsAt)}`],
+		['pin', 'Plats', event.location],
+		['ticket', 'Pris', formatPrice(event.price)]
+	] as const);
 </script>
 
-<dl class="event-facts">
-	<div>
-		<dt><Icon name="calendar" size={18} />Datum</dt>
-		<dd><time datetime={event.startsAt}>{formatDate(event.startsAt)}</time></dd>
-	</div>
-	<div>
-		<dt><Icon name="clock" size={18} />Tid</dt>
-		<dd>{formatTime(event.startsAt)}–{formatTime(event.endsAt)}</dd>
-	</div>
-	<div>
-		<dt><Icon name="pin" size={18} />Plats</dt>
-		<dd>{event.location}</dd>
-	</div>
-	<div>
-		<dt><Icon name="ticket" size={18} />Pris</dt>
-		<dd>{formatPrice(event.price)}</dd>
-	</div>
+<dl class="m-0 divide-y divide-border text-sm">
+	{#each facts as [icon, term, value] (term)}
+		<div class="grid grid-cols-[88px_1fr] gap-4 py-4">
+			<dt class="flex items-center gap-2.5 text-(--ui-muted)">
+				<Icon name={icon} size={18} />{term}
+			</dt>
+			<dd class="m-0 text-right font-medium">{value}</dd>
+		</div>
+	{/each}
 </dl>
-
-<style>
-	.event-facts {
-		margin: 0;
-	}
-	.event-facts div {
-		padding-block: 15px;
-		display: grid;
-		grid-template-columns: 88px 1fr;
-		gap: 16px;
-		border-bottom: 1px solid var(--ui-border);
-		font-size: 14px;
-	}
-	.event-facts div:last-child {
-		border-bottom: 0;
-	}
-	dt {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		color: var(--ui-muted);
-	}
-	dd {
-		margin: 0;
-		text-align: right;
-		font-weight: 550;
-	}
-</style>

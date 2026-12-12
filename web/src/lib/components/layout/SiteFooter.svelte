@@ -5,7 +5,7 @@
 <footer>
 	<div class="footer-inner container">
 		<div>
-			<strong>it event.</strong>
+			<strong>commit.</strong>
 			<p>Lite mer liv mellan föreläsningarna.</p>
 		</div>
 		<div class="footer-meta">

@@ -19,7 +19,7 @@ The web app talks to the server over HTTP. The server owns all domain logic and 
 - No application framework. HTTP is the JDK's own `com.sun.net.httpserver.HttpServer`, with a small `Router` on top
 - Gson for JSON
 - Hibernate ORM (without Spring) with PostgreSQL, and Flyway for schema migrations in `src/main/resources/db/migration`. Hibernate only validates the schema, it never changes it
-- Settings come from environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` (default to a local `oop` database), `PORT` (default 8080), `WEB_ORIGIN` (the web app's origin for CORS, default `http://localhost:5173`) and `DEV_LOGIN` (`true` turns on the fake login, off by default)
+- Settings come from environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` (default to a local `oop` database), `PORT` (default 8080), `WEB_ORIGIN` (the web app's origin for CORS, and where the browser lands after logging in, default `http://localhost:5173`), `DEV_LOGIN` (`true` turns on the fake login, off by default) and the Gamma settings (see [Gamma login](#gamma-login))
 - All routes live under `/api`, and errors are JSON like `{"error": "message"}`
 
 #### Packages
@@ -40,7 +40,7 @@ Dependencies run `controller -> view -> model`. These rules are checked by `Arch
 
 ## Web-server communication
 
-> Decided. The routing, the single domain and the web app's side are not implemented yet.
+> Decided. The routing and the single domain are not implemented yet.
 
 Both apps are served on a single domain. The reverse proxy routes by path:
 
@@ -54,24 +54,25 @@ Consequences:
 - In local development the two apps are on different ports, so the server allows the `WEB_ORIGIN` origin with credentials, and the web app has to call it with `credentials: 'include'`.
 - `/api` is reserved for the server. SvelteKit must not define routes under it, because the proxy would intercept them.
 - The server is publicly reachable, but only under `/api`. Every endpoint there requires login unless noted in the [API table](#api).
-- SvelteKit `load` functions may also call the server, over the private network and forwarding the user's cookie.
+- SvelteKit `load` functions and form actions may also call the server, over the private network (`API_URL`) and forwarding the user's cookie. So far this is the only way the web app calls it.
 - The limit to `/api` is enforced by the routing in Dokploy: only `/api` is forwarded to the server, so nothing else on it is reachable from outside.
 
 ## Authentication (Gamma)
 
-> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions and the dev login exist, the Gamma flow does not yet. Gamma's user fields and group data are still to be verified.
+> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions, the dev login and the Gamma flow exist. Gamma's groups are shown on the profile page (see [Groups](#groups)).
 
 Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization code flow.
 
 1. The user clicks "Log in" on the web app and is redirected to Gamma.
 2. Gamma redirects back with an authorization code.
-3. The code is exchanged for tokens and the user is identified (stable id, name, and membership info if Gamma provides it).
+3. The code is exchanged for tokens and the user is identified (stable id, name, nick, and membership info if Gamma provides it).
 4. The user is stored or updated on our side and gets a session.
 5. Later requests from the web app to the server carry that session.
 
 - Decided: the server acts as the OAuth client and owns the whole login flow, using the JDK's `java.net.http.HttpClient` and server-side sessions kept in a cookie. The web app forwards the session cookie to the server.
 - Roles (e.g. organizer vs. student) are decided on the server, never trusted from the web app.
 - Local development uses a fake login, so the app can run without access to Gamma (see below).
+- The web app's `/login` page links to `/api/login/gamma` when the server has Gamma turned on (it checks with a request to that route), and offers the dev login below it. In development the link goes to the API's own port, which works because browsers share cookies between ports.
 
 ### Sessions
 
@@ -81,9 +82,37 @@ Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization 
 - The cookie is `HttpOnly`, `SameSite=Lax`, `Path=/` and `Secure`. `Secure` is left out only when the request's host is `localhost`, `127.0.0.1` or `[::1]`, so login works over local http.
 - `Lax` keeps other sites from using the cookie in their requests, but not other subdomains of the same domain. TODO(team): add CSRF protection if the app shares a domain with apps we do not trust.
 
+### Gamma login
+
+Gamma at `https://auth.chalmers.it` is an OpenID Connect provider. The server uses the authorization code flow with PKCE (S256), and asks for the scopes `openid profile email`.
+
+- `GET /api/login/gamma` redirects the browser to Gamma. A random `state` and PKCE verifier are kept in the `commit_gamma_login` cookie (`HttpOnly`, `SameSite=Lax`, path `/api/login/gamma`, 10 minutes).
+- Gamma redirects back to `GET /api/login/gamma/callback`. The server checks `state` against the cookie, exchanges the code at `/oauth2/token` (client secret sent with HTTP Basic), and reads `/oauth2/userinfo`.
+- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`. The name is `given_name` and `family_name` (Gamma's `name` claim also holds the nick, so it is only a fallback), and the nick is `nickname` (or `cid`). Every later login stores both from Gamma again, and leaves the role as it is. Users cannot change either in the app. The `email` claim is also stored on every login. It is not returned by the API.
+- The address of the profile picture (`picture`) is stored at every login, because it changes when the user changes their picture. The picture itself stays at Gamma, and the browser loads it from there.
+- On success the server starts a session as for any login and redirects to `WEB_ORIGIN/`. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/login?gamma=failed`.
+
+Settings:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `GAMMA_CLIENT_ID` | none | The client ID of our client in Gamma |
+| `GAMMA_CLIENT_SECRET` | none | Its secret. Never commit it |
+| `GAMMA_REDIRECT_URI` | `http://localhost:8080/api/login/gamma/callback` | Must exactly match a redirect URI registered for the client. In production `https://<domain>/api/login/gamma/callback` |
+| `GAMMA_URL` | `https://auth.chalmers.it` | Gamma's address |
+| `GAMMA_API_KEY` | none | The client's API key as `<id>:<token>`, for looking up groups. Never commit it |
+
+Without both `GAMMA_CLIENT_ID` and `GAMMA_CLIENT_SECRET` the Gamma routes do not exist. A client is created in Gamma by someone with access to its client administration. Each redirect URI (local, previews, production) must be registered on it.
+
+### Groups
+
+Gamma has no groups scope or claim, so groups do not come with the login. `GET /api/me/groups` asks Gamma's client API (`/api/client/v1/groups/for/{sub}`, header `Authorization: pre-shared <id>:<token>`) on every request and stores nothing. The list is empty without `GAMMA_API_KEY`, for the dev users, and for users who have not approved the client. If Gamma cannot answer, the route returns 502 and the profile page says the groups could not be fetched. The groups give no permissions in the app.
+
+The API key is made when the client is created in Gamma, by choosing to generate one.
+
 ### Dev login
 
-With `DEV_LOGIN=true` the server creates the users `organizer` and `student` and accepts `POST /api/dev/login` with `{"userId": "student"}`, which logs the caller in as that user without a password. Only those two users can be chosen.
+With `DEV_LOGIN=true` the server creates the users `organizer`, `student` and `admin` and accepts `POST /api/dev/login` with `{"userId": "student"}`, which logs the caller in as that user without a password. Only those three users can be chosen.
 
 It is off by default: the endpoint does not exist, no dev users are created, and any sessions of the dev users are ended on start. Users already created stay in the database. Never turn it on for a deployment others can reach.
 
@@ -99,10 +128,10 @@ Requirements: Java 17, Node 24 (see `web/.nvmrc`), pnpm, PostgreSQL.
 
 - Server DB settings: `DB_URL`, `DB_USER`, `DB_PASSWORD`. The defaults match a local Postgres with user and password `postgres`.
 - `./mvnw test` runs the tests. They need no database for now.
-- Production web build: `cd web && pnpm build && pnpm start` (runs `node build`).
+- Production web build: `cd web && pnpm build && pnpm start` (runs `node build`, allowing uploads up to 3 MB).
 - Production server build: `cd server && ./mvnw package`, then run the jar with the DB variables set.
 - Hosted on a Dokploy instance.
-- Pull requests with the `preview` label get a preview deployment, built from `preview/Dockerfile`. It runs its own empty PostgreSQL, the server and the web app in one container, with the same `/api` routing as production and `DEV_LOGIN=true`. Every deploy starts from an empty database and applies all migrations, so a PR's new migrations are tried without touching the shared database. Try it locally: `docker build -f preview/Dockerfile -t commit-preview . && docker run --rm -p 3000:3000 commit-preview`.
+- Pull requests with the `preview` label get a preview deployment, built from `preview/Dockerfile`. It runs its own empty PostgreSQL, the server and the web app in one container, with the same `/api` routing as production and `DEV_LOGIN=true`. Every deploy starts from an empty database and applies all migrations, so a PR's new migrations are tried without touching the shared database. After the migrations it loads demo users, events and sign-ups from `preview/seed.sql`. A schema change that breaks the file makes the preview fail to start, so update it in the same PR. Try it locally: `docker build -f preview/Dockerfile -t commit-preview . && docker run --rm -p 3000:3000 commit-preview`.
 - CI (GitHub Actions) runs on every PR. Server: `./mvnw verify` (compile, tests including the architecture rules, Spotless formatting). Web: Prettier check, `svelte-check` and build.
 
 ## Requirements
@@ -170,13 +199,16 @@ classDiagram
     class User {
         -String id
         -String name
+        -String nick
         -Role role
-        -List~String~ foodPreferences
+        -Set~String~ foodPreferences
+        -String pictureUrl
     }
     class Event {
         -String id
         -String name
         -String description
+        -EventInfo info
         -DateTime date
         -int capacity
         -DateTime signUpOpens
@@ -211,8 +243,11 @@ classDiagram
     Registrations "1" *-- "*" Registration : contains
 ```
 
-Enums: `Role` (STUDENT, ORGANIZER), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
+Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
 
+- **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. No endpoint or page gives out the role: set it in the database with `update users set role = 'ADMIN' where id = '<gamma id>';`. A Gamma login leaves it as it is.
+- **An event can have several organizers.** They are users with the `ORGANIZER` or `ADMIN` role, kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is only the label guests see and has nothing to do with access.
+- **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price, dress code and whether food is included. None of it affects signing up.
 - **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, now)`.
 - **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
 - **Registration** is one user's sign-up for one event. The attendee list and the queue are both registrations, told apart by `status`.
@@ -281,7 +316,7 @@ Editing a published event does not change its status. Only a draft can be delete
 
 - Sign-up is only possible while the event is `PUBLISHED` and the current time is after `signUpOpens`. "Open" is not a status of its own, it is derived from the time.
 - Cancelling an event cancels all its registrations and notifies the users.
-- A draft is visible only to its organizer. A published event is visible to anyone, also without login, and stays visible once it is cancelled or finished. `Event.isVisibleTo` holds this rule.
+- A draft is visible only to its organizer and the admins. A published event is visible to anyone, also without login, and stays visible once it is cancelled or finished. `Event.isVisibleTo` holds this rule.
 - TODO(team): should finished and cancelled events be archived at some point?
 
 ### Allocation (Strategy)
@@ -358,7 +393,7 @@ classDiagram
 
 ## Persistence and schema
 
-> Proposed. So far only users and login sessions are stored in the database.
+> Proposed. Users, login sessions, events and registrations are stored in the database.
 
 There is one thing to keep in sync: the database schema with the entity classes in `model`.
 
@@ -375,9 +410,21 @@ There is one thing to keep in sync: the database schema with the entity classes 
 
 - **The model classes are the entities.** `Event`, `User` and the rest carry the Hibernate annotations directly. Entities need a `protected` no-argument constructor and non-final fields, but still have no public setters.
 - **Aggregate = `Event` with its `Registration`s.** The aggregate is loaded and saved as a whole, so `Event` can enforce its rules over all its registrations.
-- **Collection-style classes in `model`** (for example `Events`) load and save through `Database.inTransaction`. Nothing outside `model` sees a Hibernate session.
+- **Database access goes through `Database.inTransaction`.** Collection classes such as `Events` live in `model`. Controllers and views receive domain objects and never use Hibernate sessions.
+- **Changes to an event go through `Events.update`** (or `Events.deleteOrCancel`). It locks the event's row until the transaction ends, so changes to the same event run one at a time, also across several server processes, and two people cannot both get the last spot. An event returned by `Events` is a copy: changing it saves nothing.
+- **Order of arrival is the registration's ID**, which the database counts up. The queue order therefore survives a restart.
 - **Cross-event history lives in `model` too.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) queries it.
 - **Rejected: a separate persistence layer with hand-written entities and mappers.** It keeps the model free of annotations, but doubles the classes. We chose less code over a model with no framework imports.
+
+### Banners
+
+An event can have one banner image, stored in the database (`EventBanner`, table `event_banners`), so production and previews need no file volume and a database backup includes the images.
+
+- The image has its own table and `Event` only holds its ID, so listing events reads no image data. A new upload gets a new ID, which the web app puts in the image URL to get past browser caches.
+- JPEG, PNG and WebP up to 2 MB are accepted. The type is read from the file's first bytes. SVG is not accepted, since it can contain scripts.
+- Banners can be changed while the event can be edited, and follow its visibility: a draft's banner answers 404 to everyone but its organizer.
+- The browser loads the image from `/api` itself, so production needs the `/api` routing.
+- The web app's request limit (`BODY_SIZE_LIMIT`) must stay above the banner limit. `pnpm start` and the preview set it to 3M.
 
 ## API
 
@@ -386,22 +433,34 @@ There is one thing to keep in sync: the database schema with the entity classes 
 | Method | Path | Purpose | Who |
 | --- | --- | --- | --- |
 | POST | `/dev/login` | Log in as a dev user. Only with `DEV_LOGIN=true` | Anyone, no login |
+| GET | `/login/gamma` | Start a Gamma login: redirects to Gamma. Only with the Gamma settings | Anyone, no login |
+| GET | `/login/gamma/callback` | Where Gamma sends the browser back. Starts the session and redirects to the web app | Anyone, no login |
+| GET | `/me/groups` | The user's groups in Gamma | Any user |
 | POST | `/logout` | End the session and remove the cookie | Anyone, no login |
-| GET | `/events` | List events, soonest first (later: filter and sort) | Anyone, no login |
+| GET | `/events` | List and filter visible events, soonest first | Anyone, no login |
 | POST | `/events` | Create an event | Organizer |
 | GET | `/events/{id}` | Event details | Anyone, no login |
-| PUT | `/events/{id}` | Update an event | Event's organizer |
-| POST | `/events/{id}/publish` | Publish a draft | Event's organizer |
-| DELETE | `/events/{id}` | Delete a draft event (others are cancelled) | Event's organizer |
+| PUT | `/events/{id}` | Update an event | Event's organizer or admin |
+| POST | `/events/{id}/publish` | Publish a draft | Event's organizer or admin |
+| DELETE | `/events/{id}` | Delete a draft event (others are cancelled) | Event's organizer or admin |
+| GET | `/events/{id}/banner` | The event's banner image | Anyone, no login |
+| PUT | `/events/{id}/banner` | Add or replace the banner. The body is the image file | Event's organizer or admin |
+| DELETE | `/events/{id}/banner` | Remove the banner | Event's organizer or admin |
 | POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
-| GET | `/events/{id}/signups` | See attendees and queue | Event's organizer |
+| GET | `/events/{id}/signups` | See attendees and queue | Event's organizer or admin |
+| GET | `/events/{id}/organizers` | The users who can manage the event | Event's organizer or admin |
+| PUT | `/events/{id}/organizers/{userId}` | Let another organizer manage the event. 400 if the user is a student | Event's organizer or admin |
+| DELETE | `/events/{id}/organizers/{userId}` | Take the access away. 400 for the creator | Event's organizer or admin |
 | GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user |
 | PUT | `/me` | Update saved information | Any user |
-| GET | `/me/events` | The organizer's own events, including drafts | Organizer |
+| GET | `/me/events` | List and filter the organizer's own events, including drafts | Organizer |
+| GET | `/admin/events` | List and filter every organizer's events, including drafts | Admin |
 | GET | `/me/signups` | The user's sign-ups and queue positions | Any user |
 
-Drafts are private to their organizer. For everyone else a draft is left out of `/events`, and every `/events/{id}` route answers 404 for it, the same as for an ID that does not exist. The organizer's own drafts are included in `/events`.
+Drafts are private to their organizer and the admins. Everyone else's drafts are left out of `/events` (admins list them with `/admin/events`), and for those who may not see a draft every `/events/{id}` route answers 404, the same as for an ID that does not exist. The organizer's own drafts are included in `/events`.
+
+Both event lists accept optional `q`, `category`, `from`, and `to` query parameters. Every word in `q` must occur in the name, description, summary, location, or category label. Matching is case-insensitive. `category` takes an API category code such as `SITTNING`. The start-date bounds use `YYYY-MM-DD` and include both dates in Swedish local time. PostgreSQL applies the filters before loading event registrations.
 
 The routes that work without login treat an unknown or expired session as no login, instead of answering 401, so an old cookie never stops anyone from browsing.
 

@@ -1,124 +1,255 @@
-// These three Node imports support the local SQLite database. Once all event operations
-// use the backend API, remove them along with database and eventDatabase().
-import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
-import { demoEvents } from './data/events.ts';
-import { canEditEvent, type StudentEvent } from '#lib/features/events/types.ts';
+import { error, type Cookies } from '@sveltejs/kit';
+import { dev } from '$app/env';
+import {
+	canEditEvent,
+	eventCategoryLabels,
+	type EventCategory,
+	type EventCategoryCode,
+	type EventStatus,
+	type MySignUp,
+	type Organizer,
+	type Registration,
+	type SignUpList,
+	type StudentEvent
+} from '#lib/features/events/types.ts';
+import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
+import { api, ApiError, bannerUrl } from './api.ts';
+import { requireOrganizer } from './session.ts';
 
-// This module runs on the SvelteKit server. The prototype uses SQLite and demo events.
-// After migration, this module will call the Spring Boot API with fetch(), and Spring Boot
-// will read from and write to PostgreSQL. To keep existing prototype events, migrate them
-// separately from .data/events.sqlite. The endpoint paths below are examples until the
-// backend API is defined.
-let database: DatabaseSync | undefined;
+// The body of POST /api/events and PUT /api/events/{id}. Times are Swedish wall-clock times.
+export interface EventBody {
+	name: string;
+	summary: string;
+	description: string;
+	category: EventCategoryCode;
+	location: string;
+	organizer: string;
+	price: number;
+	dressCode: string;
+	includesFood: boolean;
+	date: string;
+	endDate: string;
+	capacity: number;
+	signupDeadline: string | null;
+}
 
-function eventDatabase() {
-	if (!database) {
-		mkdirSync('.data', { recursive: true });
-		const db = new DatabaseSync(join('.data', 'events.sqlite'));
-		db.exec('BEGIN IMMEDIATE');
-		try {
-			db.exec(
-				'CREATE TABLE IF NOT EXISTS events (slug TEXT PRIMARY KEY, payload TEXT NOT NULL, owner TEXT)'
-			);
-			// Events published before host ownership was introduced remain visible to guests.
-			if (
-				!db
-					.prepare('PRAGMA table_info(events)')
-					.all()
-					.some((column) => column.name === 'owner')
-			) {
-				db.exec('ALTER TABLE events ADD COLUMN owner TEXT');
-			}
-			db.exec('COMMIT');
-		} catch (error) {
-			db.close();
-			throw error;
-		}
-		database = db;
+// An event as the API returns it.
+interface ApiEvent extends Omit<EventBody, 'signupDeadline'> {
+	id: string;
+	status: EventStatus;
+	signupDeadline: string;
+	availableSpots: number;
+	signupOpen: boolean;
+	bannerId?: string;
+}
+
+export function categoryCode(label: EventCategory) {
+	const codes = Object.keys(eventCategoryLabels) as EventCategoryCode[];
+	return codes.find((code) => eventCategoryLabels[code] === label)!;
+}
+
+function instant(local: string) {
+	// An event created directly through the API may have seconds, or a time that the clocks skip.
+	const minutes = local.slice(0, 16);
+	return stockholmTime(minutes) ?? new Date(minutes).toISOString();
+}
+
+function toEvent(event: ApiEvent): StudentEvent {
+	return {
+		id: event.id,
+		status: event.status,
+		title: event.name,
+		summary: event.summary,
+		description: event.description.split('\n').filter(Boolean),
+		category: eventCategoryLabels[event.category],
+		startsAt: instant(event.date),
+		endsAt: instant(event.endDate),
+		location: event.location,
+		organizer: event.organizer,
+		price: event.price,
+		registrationStatus: !event.signupOpen ? 'closed' : event.availableSpots > 0 ? 'open' : 'full',
+		capacity: event.capacity,
+		spotsLeft: event.availableSpots,
+		registrationDeadline: instant(event.signupDeadline),
+		dressCode: event.dressCode,
+		includesFood: event.includesFood,
+		bannerUrl: event.bannerId ? bannerUrl(dev, event.id, event.bannerId) : undefined
+	};
+}
+
+const eventPath = (id: string) => `/events/${encodeURIComponent(id)}`;
+
+async function fetchEventList(cookies: Cookies, path: string, filters?: URLSearchParams) {
+	const search = filters?.toString();
+	return (await api<ApiEvent[]>(cookies, search ? `${path}?${search}` : path)).map(toEvent);
+}
+
+// Soonest first. Includes the viewer's own drafts, if they are an organizer.
+export function listEvents(cookies: Cookies, filters?: URLSearchParams): Promise<StudentEvent[]> {
+	return fetchEventList(cookies, '/events', filters);
+}
+
+export async function findEvent(cookies: Cookies, id: string): Promise<StudentEvent | undefined> {
+	try {
+		return toEvent(await api<ApiEvent>(cookies, eventPath(id)));
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 404) return undefined;
+		throw error;
 	}
-	return database;
 }
 
-// Replace local UUID generation and INSERT with POST /api/events. Send the event details
-// as JSON and return the saved event, including the id and slug from the response.
-// Make this function async and use await publishEvent(...) in the form action.
-export function publishEvent(
-	details: Omit<StudentEvent, 'id' | 'slug' | 'status'>,
-	owner: string
-): StudentEvent {
-	const id = crypto.randomUUID();
-	const event: StudentEvent = { ...details, id, slug: id, status: 'PUBLISHED' };
-	eventDatabase()
-		.prepare('INSERT INTO events (slug, payload, owner) VALUES (?, ?, ?)')
-		.run(id, JSON.stringify(event), owner);
+export function listHostEvents(
+	cookies: Cookies,
+	filters?: URLSearchParams
+): Promise<StudentEvent[]> {
+	return fetchEventList(cookies, '/me/events', filters);
+}
+
+// Every organizer's events. The API only answers admins.
+export function listAllEvents(
+	cookies: Cookies,
+	filters?: URLSearchParams
+): Promise<StudentEvent[]> {
+	return fetchEventList(cookies, '/admin/events', filters);
+}
+
+// For the host pages about one event. Organizers get their own events, and other organizers' events
+// answer 404. Admins get any event.
+export async function requireManagedEvent(
+	cookies: Cookies,
+	url: URL,
+	id: string
+): Promise<StudentEvent> {
+	const user = await requireOrganizer(cookies, url);
+	const event =
+		user.role === 'ADMIN'
+			? await findEvent(cookies, id)
+			: (await listHostEvents(cookies)).find((item) => item.id === id);
+	if (!event) error(404, 'Eventet kunde inte hittas bland dina event.');
 	return event;
 }
 
-// Parse the event stored in a SQLite row and mark registration as closed once the deadline
-// passes. Remove this helper once the API returns the current registration status.
-function readPublishedEvent(payload: string): StudentEvent {
-	const event: StudentEvent = JSON.parse(payload);
-	// Older rows were created exclusively by the publish action.
-	event.status ??= 'PUBLISHED';
-	if (event.status === 'PUBLISHED' && Date.parse(event.endsAt) <= Date.now())
-		event.status = 'FINISHED';
-	if (event.status !== 'PUBLISHED' || Date.parse(event.registrationDeadline) <= Date.now())
-		event.registrationStatus = 'closed';
+// For the host pages that change one event. Drafts, and published events that have not started,
+// can be edited, and also deleted or cancelled.
+export async function requireChangeableEvent(
+	cookies: Cookies,
+	url: URL,
+	id: string,
+	lockedMessage: string
+): Promise<StudentEvent> {
+	const event = await requireManagedEvent(cookies, url, id);
+	if (!canEditEvent(event)) error(409, lockedMessage);
 	return event;
 }
 
-// The guest view gets its event card data here. Replace the SELECT query
-// and the merge with demoEvents with a GET /api/events request. Check response.ok,
-// await response.json(), and map the result to StudentEvent[]. Keep the startsAt sort
-// if the API returns an unsorted list.
-export async function listEvents(): Promise<StudentEvent[]> {
-	const rows = eventDatabase().prepare('SELECT payload FROM events').all();
-	const published = rows.map((row) => readPublishedEvent(String(row.payload)));
-	return [...demoEvents, ...published.filter((event) => event.status !== 'DRAFT')].sort(
-		(a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)
-	);
+// A new file replaces the banner, null removes it and undefined leaves it as it is.
+export async function saveBanner(cookies: Cookies, id: string, banner: File | null | undefined) {
+	if (banner === undefined) return;
+	await api(cookies, `${eventPath(id)}/banner`, {
+		method: banner ? 'PUT' : 'DELETE',
+		body: banner ?? undefined
+	});
 }
 
-// The detail and registration pages use the slug from the event card link to look up an event.
-// Replace the demoEvents lookup and SELECT query with GET /api/events/{slug} and map the
-// response to StudentEvent. Remove the demoEvents import once both lookups use the API.
-// Return undefined on a 404 so the page can show its own 404 response. Propagate other API errors.
-export async function findEvent(slug: string): Promise<StudentEvent | undefined> {
-	const example = demoEvents.find((event) => event.slug === slug);
-	if (example) return example;
-	const row = eventDatabase().prepare('SELECT payload FROM events WHERE slug = ?').get(slug);
-	const event = row && readPublishedEvent(String(row.payload));
-	return event?.status === 'DRAFT' ? undefined : event;
+// The API creates a draft, which gets its banner and is then published. A draft that cannot be
+// finished is removed again, so a retry does not leave copies behind.
+export async function publishEvent(
+	cookies: Cookies,
+	body: EventBody,
+	banner?: File | null
+): Promise<StudentEvent> {
+	const { id } = await api<ApiEvent>(cookies, '/events', { method: 'POST', body });
+	try {
+		await saveBanner(cookies, id, banner);
+		return toEvent(await api<ApiEvent>(cookies, `${eventPath(id)}/publish`, { method: 'POST' }));
+	} catch (error) {
+		await deleteOrCancelEvent(cookies, id).catch(() => {});
+		throw error;
+	}
 }
 
-// With an authenticated API, scope the host list, detail lookup and update to the signed-in host.
-export function listHostEvents(owner: string): StudentEvent[] {
-	const rows = eventDatabase().prepare('SELECT payload FROM events WHERE owner = ?').all(owner);
-	return rows
-		.map((row) => readPublishedEvent(String(row.payload)))
-		.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
+export async function updateEvent(cookies: Cookies, id: string, body: EventBody) {
+	await api(cookies, eventPath(id), { method: 'PUT', body });
 }
 
-export function findHostEvent(slug: string, owner: string): StudentEvent | undefined {
-	const row = eventDatabase()
-		.prepare('SELECT payload FROM events WHERE slug = ? AND owner = ?')
-		.get(slug, owner);
-	return row ? readPublishedEvent(String(row.payload)) : undefined;
+// Moves the deadline to now. The API takes the whole event, so the rest is sent back unchanged.
+export async function closeSignUp(cookies: Cookies, id: string) {
+	const event = await api<ApiEvent>(cookies, eventPath(id));
+	const body: EventBody = {
+		name: event.name,
+		summary: event.summary,
+		description: event.description,
+		category: event.category,
+		location: event.location,
+		organizer: event.organizer,
+		price: event.price,
+		dressCode: event.dressCode,
+		includesFood: event.includesFood,
+		date: event.date,
+		endDate: event.endDate,
+		capacity: event.capacity,
+		signupDeadline: localDateTime(new Date().toISOString())
+	};
+	await api(cookies, eventPath(id), { method: 'PUT', body });
 }
 
-export function updateHostEvent(event: StudentEvent, owner: string): boolean {
-	const db = eventDatabase();
-	const row = db
-		.prepare('SELECT payload FROM events WHERE slug = ? AND owner = ?')
-		.get(event.slug, owner);
-	if (!row) return false;
-	const stored = String(row.payload);
-	const current = readPublishedEvent(stored);
-	if (!canEditEvent(current)) return false;
-	const result = db
-		.prepare('UPDATE events SET payload = ? WHERE slug = ? AND owner = ? AND payload = ?')
-		.run(JSON.stringify({ ...event, status: current.status }), event.slug, owner, stored);
-	return result.changes === 1;
+// Deletes a draft, but cancels a published event, which stays visible.
+export async function deleteOrCancelEvent(cookies: Cookies, id: string) {
+	await api(cookies, eventPath(id), { method: 'DELETE' });
+}
+
+// Every event the current user is attending or queued for, in the API's order.
+export async function listMySignUps(cookies: Cookies): Promise<MySignUp[]> {
+	const registrations = await api<(Registration & { event: ApiEvent })[]>(cookies, '/me/signups');
+	return registrations.map(({ event, status, queuePosition }) => ({
+		event: toEvent(event),
+		registration: { status, queuePosition }
+	}));
+}
+
+export async function findRegistration(
+	cookies: Cookies,
+	eventId: string
+): Promise<Registration | undefined> {
+	const signUps = await listMySignUps(cookies);
+	return signUps.find(({ event }) => event.id === eventId)?.registration;
+}
+
+// The API only answers the event's organizer.
+export function listSignUps(cookies: Cookies, eventId: string): Promise<SignUpList> {
+	return api<SignUpList>(cookies, `${eventPath(eventId)}/signups`);
+}
+
+export async function signUp(cookies: Cookies, eventId: string) {
+	await api(cookies, `${eventPath(eventId)}/signups`, { method: 'POST' });
+}
+
+export async function cancelSignUp(cookies: Cookies, eventId: string) {
+	await api(cookies, `${eventPath(eventId)}/signups/me`, { method: 'DELETE' });
+}
+
+export async function saveFoodPreferences(cookies: Cookies, foodPreferences: string[]) {
+	await api(cookies, '/me', { method: 'PUT', body: { foodPreferences } });
+}
+
+// The users who can manage the event. The API only answers them and admins.
+export function listOrganizers(cookies: Cookies, eventId: string): Promise<Organizer[]> {
+	return api<Organizer[]>(cookies, `${eventPath(eventId)}/organizers`);
+}
+
+// Users who can be added as organizers and whose name or nick contains the text.
+export function searchOrganizers(cookies: Cookies, text: string): Promise<Organizer[]> {
+	return api<Organizer[]>(cookies, `/organizers?q=${encodeURIComponent(text)}`);
+}
+
+export async function addOrganizer(cookies: Cookies, eventId: string, userId: string) {
+	await api(cookies, `${eventPath(eventId)}/organizers/${encodeURIComponent(userId)}`, {
+		method: 'PUT'
+	});
+}
+
+export async function removeOrganizer(cookies: Cookies, eventId: string, userId: string) {
+	await api(cookies, `${eventPath(eventId)}/organizers/${encodeURIComponent(userId)}`, {
+		method: 'DELETE'
+	});
 }

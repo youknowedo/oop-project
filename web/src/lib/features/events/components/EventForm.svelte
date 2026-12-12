@@ -1,6 +1,13 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { eventCategories } from '#lib/features/events/types.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import { Label } from '#lib/components/ui/label/index.ts';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import { Textarea } from '#lib/components/ui/textarea/index.ts';
+	import { page } from '$app/state';
+	import { listPath, manageList } from '../manage';
+	import { bannerTypes, eventCategories, maxBannerBytes } from '#lib/features/events/types.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { EventFormValues } from '#lib/server/event-form.ts';
 	let {
@@ -13,152 +20,226 @@
 		editing?: boolean;
 	} = $props();
 	let values = $derived(form?.values ?? initial);
+	// The start decides what the other two times may be. The browser then refuses an end that is not
+	// after the start and a last sign-up time that is not before it, and the server checks the same.
+	// svelte-ignore state_referenced_locally
+	let startsAt = $state(values?.startsAt ?? '');
+
+	// A datetime-local value moved by some minutes. The time zone does not matter for that.
+	function shift(value: string, minutes: number) {
+		const time = value ? Date.parse(`${value}:00Z`) : NaN;
+		return Number.isNaN(time)
+			? undefined
+			: new Date(time + minutes * 60_000).toISOString().slice(0, 16);
+	}
+	let earliestEnd = $derived(shift(startsAt, 1));
+	let latestDeadline = $derived(shift(startsAt, -1));
+	// A preview of the chosen file, before it is uploaded.
+	let chosen = $state<string>();
+	let removeBanner = $state(false);
+	let preview = $derived(chosen ?? (removeBanner ? undefined : values?.bannerUrl));
+
+	function choose(input: HTMLInputElement) {
+		const file = input.files?.[0];
+		const tooLarge = file !== undefined && file.size > maxBannerBytes;
+		// Stops the form from being sent, with this message by the field.
+		input.setCustomValidity(tooLarge ? 'Bilden får vara högst 2 MB.' : '');
+		input.reportValidity();
+		if (chosen) URL.revokeObjectURL(chosen);
+		chosen = file && !tooLarge ? URL.createObjectURL(file) : undefined;
+	}
 </script>
 
-<svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — IT event</title></svelte:head
->
+<svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — commit</title></svelte:head>
 
 <div class="page-container container">
-	<a class="text-link back-link" href={resolve('/host')}
-		><Icon name="arrow-left" size={17} />Till eventlistan</a
+	<Button
+		variant="link"
+		class="mb-8 h-auto px-0 text-(--ui-muted)"
+		href={listPath(manageList(page.url))}
+		><Icon name="arrow-left" size={17} />Till eventlistan</Button
 	>
-	<p class="eyebrow">Arrangörsvy</p>
 	<h1 class="page-title">{editing ? 'Redigera event' : 'Lägg upp ett event'}</h1>
 	<p class="page-intro">
 		{editing
-			? 'Dina ändringar visas i gästlistan när du sparar.'
+			? 'Ändringarna visas i gästlistan när du sparar.'
 			: 'När du publicerar visas eventet direkt i gästernas eventlista.'}
 	</p>
-	<form class="panel" method="POST">
-		{#if form?.message}<p class="form-error wide" role="alert">{form.message}</p>{/if}
-		<label class="wide"
-			>Titel<input name="title" required maxlength="120" value={values?.title ?? ''} /></label
-		>
-		<label
-			>Arrangör<input
-				name="organizer"
-				required
-				maxlength="120"
-				value={values?.organizer ?? ''}
-			/></label
-		>
-		<label
-			>Kategori<select name="category" value={values?.category ?? eventCategories[0]}>
-				{#each eventCategories as category}<option value={category}>{category}</option>{/each}
-			</select></label
-		>
-		<label class="wide"
-			>Kort sammanfattning<textarea
-				name="summary"
-				required
-				maxlength="240"
-				rows="2"
-				value={values?.summary ?? ''}></textarea></label
-		>
-		<label class="wide"
-			>Mer om eventet (valfritt)<textarea
-				name="description"
-				maxlength="4000"
-				rows="3"
-				value={values?.description ?? ''}></textarea></label
-		>
-		<label class="wide"
-			>Plats<input name="location" required maxlength="120" value={values?.location ?? ''} /></label
-		>
-		<label
-			>Start (svensk tid)<input
-				type="datetime-local"
-				name="startsAt"
-				required
-				value={values?.startsAt ?? ''}
-			/></label
-		>
-		<label
-			>Slut (svensk tid)<input
-				type="datetime-local"
-				name="endsAt"
-				required
-				value={values?.endsAt ?? ''}
-			/></label
-		>
-		<label
-			>Antal platser<input
-				type="number"
-				min="1"
-				name="capacity"
-				required
-				value={values?.capacity ?? ''}
-			/></label
-		>
-		<label
-			>Pris i kronor<input
-				type="number"
-				min="0"
-				name="price"
-				required
-				value={values?.price ?? '0'}
-			/></label
-		>
-		<label class="checkbox wide"
-			><input type="checkbox" name="includesFood" checked={values?.includesFood} />Mat ingår</label
-		>
-		<button class="button wide" type="submit"
-			>{editing ? 'Spara ändringar' : 'Publicera event'} <Icon name="arrow" size={18} /></button
-		>
-	</form>
+	<Card.Root class="mt-7 max-w-[720px]">
+		<Card.Content class="p-4">
+			<form
+				class="grid grid-cols-1 gap-5 sm:grid-cols-2"
+				method="POST"
+				enctype="multipart/form-data"
+			>
+				{#if form?.message}<p class="text-destructive sm:col-span-2" role="alert">
+						{form.message}
+					</p>{/if}
+				<div class="grid gap-2.5 sm:col-span-2">
+					<Label for="banner">Banner (valfri, JPEG, PNG eller WebP, högst 2 MB)</Label>
+					<Input
+						id="banner"
+						type="file"
+						name="banner"
+						class="h-11"
+						accept={bannerTypes.join(',')}
+						onchange={(event) => choose(event.currentTarget as HTMLInputElement)}
+					/>
+					{#if preview}<img
+							class="aspect-3/1 w-full rounded-md object-cover"
+							src={preview}
+							alt="Förhandsvisning av bannern"
+						/>{/if}
+					{#if values?.bannerUrl}<Label
+							><input
+								type="checkbox"
+								name="removeBanner"
+								class="size-4 accent-primary"
+								bind:checked={removeBanner}
+							/>Ta bort bannern</Label
+						>{/if}
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="title">Titel</Label>
+					<Input
+						id="title"
+						name="title"
+						class="h-11"
+						required
+						maxlength={120}
+						value={values?.title ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="organizer">Arrangör</Label>
+					<Input
+						id="organizer"
+						name="organizer"
+						class="h-11"
+						required
+						maxlength={120}
+						value={values?.organizer ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="category">Kategori</Label>
+					<NativeSelect.Root
+						id="category"
+						name="category"
+						class="w-full [&>select]:h-11"
+						value={values?.category ?? eventCategories[0]}
+					>
+						{#each eventCategories as category}<NativeSelect.Option value={category}
+								>{category}</NativeSelect.Option
+							>{/each}
+					</NativeSelect.Root>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="summary">Kort sammanfattning</Label>
+					<Textarea
+						id="summary"
+						name="summary"
+						required
+						maxlength={240}
+						rows={2}
+						value={values?.summary ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="description">Mer om eventet (valfritt)</Label>
+					<Textarea
+						id="description"
+						name="description"
+						maxlength={4000}
+						rows={3}
+						value={values?.description ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="location">Plats</Label>
+					<Input
+						id="location"
+						name="location"
+						class="h-11"
+						required
+						maxlength={120}
+						value={values?.location ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="startsAt">Start (svensk tid)</Label>
+					<Input
+						id="startsAt"
+						name="startsAt"
+						class="h-11"
+						type="datetime-local"
+						required
+						bind:value={startsAt}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="endsAt">Slut (svensk tid)</Label>
+					<Input
+						id="endsAt"
+						name="endsAt"
+						class="h-11"
+						type="datetime-local"
+						required
+						min={earliestEnd}
+						value={values?.endsAt ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="signupDeadline">Sista anmälan (svensk tid, valfritt)</Label>
+					<Input
+						id="signupDeadline"
+						name="signupDeadline"
+						class="h-11"
+						type="datetime-local"
+						aria-describedby="deadline-hint"
+						max={latestDeadline}
+						value={values?.signupDeadline ?? ''}
+					/>
+					<span class="text-xs text-(--ui-muted)" id="deadline-hint"
+						>Lämna tomt för att hålla anmälan öppen tills eventet börjar.</span
+					>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="capacity">Antal platser</Label>
+					<Input
+						id="capacity"
+						name="capacity"
+						class="h-11"
+						type="number"
+						min={1}
+						required
+						value={values?.capacity ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
+					<Label for="price">Pris i kronor</Label>
+					<Input
+						id="price"
+						name="price"
+						class="h-11"
+						type="number"
+						min={0}
+						required
+						value={values?.price ?? '0'}
+					/>
+				</div>
+				<Label class="sm:col-span-2"
+					><input
+						type="checkbox"
+						name="includesFood"
+						class="size-4 accent-primary"
+						checked={values?.includesFood}
+					/>Mat ingår</Label
+				>
+				<Button type="submit" class="h-11 justify-self-start px-5 sm:col-span-2"
+					>{editing ? 'Spara ändringar' : 'Publicera event'} <Icon name="arrow" size={18} /></Button
+				>
+			</form>
+		</Card.Content>
+	</Card.Root>
 </div>
-
-<style>
-	.page-title {
-		margin-top: 8px;
-	}
-	form {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 20px;
-		max-width: 720px;
-		margin-top: 28px;
-	}
-	label {
-		display: grid;
-		gap: 7px;
-		font-size: 14px;
-		font-weight: 550;
-	}
-	input,
-	textarea,
-	select {
-		width: 100%;
-		min-width: 0;
-		padding: 10px 12px;
-		border: 1px solid var(--ui-border);
-		border-radius: 5px;
-		background: var(--surface);
-		font-weight: 400;
-	}
-	textarea {
-		resize: vertical;
-	}
-	.wide {
-		grid-column: 1 / -1;
-	}
-	.checkbox {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.checkbox input {
-		width: auto;
-	}
-	.button {
-		justify-self: start;
-	}
-	.form-error {
-		color: var(--danger);
-	}
-	@media (max-width: 600px) {
-		form {
-			grid-template-columns: minmax(0, 1fr);
-		}
-	}
-</style>

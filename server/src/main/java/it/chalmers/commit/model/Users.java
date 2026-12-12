@@ -1,6 +1,7 @@
 package it.chalmers.commit.model;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -31,6 +32,35 @@ public class Users {
 
   public Optional<User> find(String id) {
     return database.inTransaction(session -> Optional.ofNullable(session.find(User.class, id)));
+  }
+
+  /**
+   * Users who can organize events and whose name or nick contains the text, in any letter case, by
+   * name. A blank text matches everyone. At most {@code limit} users are returned.
+   */
+  public List<User> searchOrganizers(String text, int limit) {
+    // Percent, underscore and backslash are matched as they are written.
+    String pattern =
+        "%"
+            + text.strip()
+                .toLowerCase(java.util.Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            + "%";
+    return database.inTransaction(
+        session ->
+            session
+                .createSelectionQuery(
+                    "select u from User u where u.role in (:roles)"
+                        + " and (lower(u.name) like :pattern escape '\\'"
+                        + " or lower(u.nick) like :pattern escape '\\')"
+                        + " order by u.name, u.id",
+                    User.class)
+                .setParameter("roles", List.of(UserRole.ORGANIZER, UserRole.ADMIN))
+                .setParameter("pattern", pattern)
+                .setMaxResults(limit)
+                .getResultList());
   }
 
   /**

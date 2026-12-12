@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpHandler;
 import it.chalmers.commit.view.ErrorView;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -19,6 +20,9 @@ import java.util.Optional;
  * and turns exceptions into JSON error responses.
  */
 public class Router implements HttpHandler {
+
+  // Larger than any file a handler accepts, so the handler can explain its own limit.
+  private static final int MAX_BODY_BYTES = 3 * 1024 * 1024;
 
   private record Route(String method, List<String> segments, Handler handler) {}
 
@@ -81,9 +85,19 @@ public class Router implements HttpHandler {
       if (!route.method().equals(method)) {
         continue;
       }
-      String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+      byte[] body = exchange.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
+      if (body.length > MAX_BODY_BYTES) {
+        return error(413, "The request is too large");
+      }
       try {
-        return route.handler().handle(new Request(method, params.get(), headers(exchange), body));
+        Request request =
+            new Request(
+                method,
+                params.get(),
+                query(exchange.getRequestURI().getRawQuery()),
+                headers(exchange),
+                body);
+        return route.handler().handle(request);
       } catch (HttpException e) {
         return error(e.status(), e.getMessage());
       } catch (IllegalArgumentException | NullPointerException e) {
@@ -108,6 +122,25 @@ public class Router implements HttpHandler {
     return headers;
   }
 
+  /** The query parameters, decoded. If a name occurs more than once, the first value is used. */
+  private static Map<String, String> query(String rawQuery) {
+    Map<String, String> params = new HashMap<>();
+    if (rawQuery == null || rawQuery.isEmpty()) {
+      return params;
+    }
+    for (String pair : rawQuery.split("&")) {
+      int equals = pair.indexOf('=');
+      String name = equals < 0 ? pair : pair.substring(0, equals);
+      String value = equals < 0 ? "" : pair.substring(equals + 1);
+      params.putIfAbsent(decode(name), decode(value));
+    }
+    return params;
+  }
+
+  private static String decode(String part) {
+    return URLDecoder.decode(part, StandardCharsets.UTF_8);
+  }
+
   private static Response error(int status, String message) {
     return new Response(status, new ErrorView(message));
   }
@@ -120,8 +153,13 @@ public class Router implements HttpHandler {
       exchange.sendResponseHeaders(response.status(), -1);
       return;
     }
-    byte[] bytes = Json.toJson(response.body()).getBytes(StandardCharsets.UTF_8);
-    exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+    byte[] bytes;
+    if (response.body() instanceof byte[] file) {
+      bytes = file;
+    } else {
+      bytes = Json.toJson(response.body()).getBytes(StandardCharsets.UTF_8);
+      exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+    }
     exchange.sendResponseHeaders(response.status(), bytes.length);
     try (OutputStream out = exchange.getResponseBody()) {
       out.write(bytes);

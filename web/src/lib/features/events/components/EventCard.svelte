@@ -1,153 +1,82 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import Countdown from './Countdown.svelte';
 	import { formatDay, formatMonth, formatTime, formatPrice, registrationLabels } from '../format';
 	import type { StudentEvent } from '../types';
-	let { event }: { event: StudentEvent } = $props();
+	import { fromQuery, type ManageList } from '../manage';
+	// list is where the edit page of a draft leads back to.
+	let { event, list = 'host' }: { event: StudentEvent; list?: ManageList } = $props();
 </script>
 
 <a
-	id={`event-${event.slug}`}
-	class="event-card"
+	id={`event-${event.id}`}
+	class="block min-w-0 rounded-xl no-underline target:outline-2 target:outline-offset-3 target:outline-(--brand-dark)"
 	href={event.status === 'DRAFT'
-		? resolve('/host/redigera/[slug]', { slug: event.slug })
-		: resolve('/events/[slug]', { slug: event.slug })}
+		? resolve('/host/redigera/[id]', { id: event.id }) + fromQuery(list)
+		: resolve('/events/[id]', { id: event.id })}
 >
-	<div class="card-top">
-		<time class="date-stamp" datetime={event.startsAt}
-			><strong>{formatDay(event.startsAt)}</strong><span>{formatMonth(event.startsAt)}</span></time
-		>
-		<span class="category">{event.category}</span>
-	</div>
-	<h3>{event.title}</h3>
-	<p class="summary">{event.summary}</p>
-	<div class="event-meta">
-		<span><Icon name="clock" size={15} />{formatTime(event.startsAt)}</span><span
-			><Icon name="pin" size={15} />{event.location}</span
-		>
-	</div>
-	<div class="card-bottom">
-		<div class="availability" class:unavailable={event.registrationStatus !== 'open'}>
-			<span class="status-dot"></span>
-			{event.registrationStatus === 'open'
-				? `${event.spotsLeft} platser kvar`
-				: registrationLabels[event.registrationStatus]}
-		</div>
-		<span class="price">{formatPrice(event.price)} <Icon name="arrow-up-right" size={18} /></span>
-	</div>
-</a>
+	<Card.Root class="h-full gap-0 py-0 wrap-anywhere transition-shadow hover:ring-foreground">
+		{#if event.status === 'PUBLISHED'}
+			<Countdown
+				startsAt={event.startsAt}
+				endsAt={event.endsAt}
+				signupDeadline={event.registrationDeadline}
+			/>
+		{/if}
+		{#if event.bannerUrl}<img
+				class="aspect-3/1 w-full border-b object-cover"
+				src={event.bannerUrl}
+				alt=""
+				loading="lazy"
+			/>{:else}<div
+				class="flex aspect-3/1 w-full items-center justify-center border-b bg-muted text-muted-foreground"
+				aria-hidden="true"
+			>
+				<Icon name="ticket" size={40} />
+			</div>{/if}
+		<Card.Content class="flex flex-1 flex-col p-6">
+			<div class="mb-5 flex items-center gap-4">
+				<time
+					class="grid w-[58px] shrink-0 gap-px rounded-md border border-(--brand-border) bg-(--brand-soft) px-1 pt-2 pb-1.5 text-center"
+					datetime={event.startsAt}
+				>
+					<strong class="text-[26px] leading-none font-semibold tracking-tight"
+						>{formatDay(event.startsAt)}</strong
+					>
+					<span class="text-[11px] tracking-widest uppercase">{formatMonth(event.startsAt)}</span>
+				</time>
+				<div class="min-w-0 flex-1">
+					<h3 class="mb-1 truncate text-[22px] leading-tight tracking-tight">{event.title}</h3>
+					<p class="truncate text-[15px] leading-[22px] text-(--ui-muted)">{event.organizer}</p>
+				</div>
+			</div>
+			<p class="mb-5 line-clamp-3 text-sm text-(--ui-muted)">{event.summary}</p>
 
-<style>
-	.event-card {
-		display: flex;
-		flex-direction: column;
-		padding: 24px;
-		background: var(--surface);
-		border: 1px solid var(--ui-border);
-		border-radius: var(--ui-radius);
-		text-decoration: none;
-		transition:
-			border-color 150ms,
-			transform 150ms;
-	}
-	.event-card:hover {
-		border-color: var(--ink);
-		transform: translateY(-3px);
-	}
-	.event-card:target {
-		outline: 2px solid var(--brand-dark);
-		outline-offset: 3px;
-	}
-	.card-top {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 16px;
-		margin-bottom: 26px;
-	}
-	.date-stamp {
-		width: 58px;
-		padding: 9px 4px 7px;
-		display: grid;
-		gap: 1px;
-		background: var(--brand-soft);
-		border: 1px solid var(--brand-border);
-		border-radius: 5px;
-		text-align: center;
-	}
-	.date-stamp strong {
-		font-size: 26px;
-		line-height: 1;
-		letter-spacing: -1px;
-		font-weight: 650;
-	}
-	.date-stamp span {
-		font-size: 11px;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-	}
-	.category {
-		color: var(--ui-muted);
-		font-size: 12px;
-		border: 1px solid var(--ui-border);
-		border-radius: 4px;
-		padding: 4px 8px;
-	}
-	h3 {
-		font-size: 21px;
-		line-height: 1.3;
-		letter-spacing: -0.6px;
-		margin-bottom: 10px;
-	}
-	.summary {
-		color: var(--ui-muted);
-		font-size: 14px;
-		line-height: 1.7;
-		margin-bottom: 20px;
-	}
-	.event-meta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 16px;
-		margin-top: auto;
-		color: var(--ui-muted);
-		font-size: 12px;
-	}
-	.event-meta span,
-	.price {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-	}
-	.card-bottom {
-		display: flex;
-		justify-content: space-between;
-		gap: 8px;
-		align-items: center;
-		padding-top: 16px;
-		margin-top: 20px;
-		border-top: 1px solid var(--ui-border);
-		font-size: 12px;
-	}
-	.availability {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		color: var(--brand-dark);
-	}
-	.status-dot {
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: currentColor;
-		flex-shrink: 0;
-	}
-	.unavailable {
-		color: var(--ui-muted);
-	}
-	.price {
-		font-weight: 650;
-		white-space: nowrap;
-		gap: 12px;
-	}
-</style>
+			<div class="mt-auto flex flex-wrap items-center gap-4 text-xs text-(--ui-muted)">
+				<span class="inline-flex items-center gap-1.5"
+					><Icon name="clock" size={15} />{formatTime(event.startsAt)}</span
+				>
+				<span class="inline-flex items-center gap-1.5"
+					><Icon name="pin" size={15} />{event.location}</span
+				>
+				<span class="font-semibold whitespace-nowrap text-(--ink)">{formatPrice(event.price)}</span>
+				{#if event.status === 'CANCELLED'}
+					<span class="ml-auto font-semibold text-destructive">Inställt</span>
+				{:else}
+					<span
+						class={[
+							'ml-auto whitespace-nowrap',
+							event.registrationStatus === 'open' && 'text-(--brand-dark)'
+						]}
+					>
+						{event.registrationStatus === 'open'
+							? `${event.spotsLeft}/${event.capacity} platser`
+							: registrationLabels[event.registrationStatus]}
+					</span>
+				{/if}
+			</div>
+		</Card.Content>
+	</Card.Root>
+</a>

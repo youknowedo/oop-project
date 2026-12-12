@@ -1,6 +1,5 @@
 package it.chalmers.commit.model;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -11,10 +10,12 @@ import java.util.Optional;
  */
 public class Registrations {
 
-  private final List<Registration> registrations = new ArrayList<>();
+  private final List<Registration> registrations;
   private final AllocationStrategy strategy;
 
-  public Registrations(AllocationStrategy strategy) {
+  /** Works directly on the given list, which holds the registrations in order of arrival. */
+  public Registrations(List<Registration> registrations, AllocationStrategy strategy) {
+    this.registrations = registrations;
     this.strategy = strategy;
   }
 

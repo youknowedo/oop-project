@@ -1,0 +1,27 @@
+import { fail, redirect } from '@sveltejs/kit';
+import { resolve } from '$app/paths';
+import { searchEvents } from '#lib/server/event-search.ts';
+import { closeSignUp, listAllEvents } from '#lib/server/events.ts';
+import { actionError } from '#lib/server/api.ts';
+import { requireAdmin } from '#lib/server/session.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export const load = (async ({ cookies, url }) => {
+	await requireAdmin(cookies, url);
+	return searchEvents(url.searchParams, (filters) => listAllEvents(cookies, filters));
+}) satisfies PageServerLoad;
+
+export const actions = {
+	closeSignUp: async ({ cookies, request, url }) => {
+		await requireAdmin(cookies, url);
+		const id = (await request.formData()).get('id');
+		if (typeof id !== 'string') return fail(400, { message: 'Eventet saknas.' });
+		try {
+			await closeSignUp(cookies, id);
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, { message: 'Anmälan kunde inte stängas. Försök igen.' });
+		}
+		redirect(303, `${resolve('/admin')}#event-${id}`);
+	}
+} satisfies Actions;

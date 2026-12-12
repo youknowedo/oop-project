@@ -3,7 +3,6 @@ package it.chalmers.commit.controller;
 import it.chalmers.commit.controller.http.HttpException;
 import it.chalmers.commit.controller.http.Request;
 import it.chalmers.commit.model.User;
-import it.chalmers.commit.model.UserRole;
 import java.util.Optional;
 
 /** Finds out who is making a request, from its session cookie. */
@@ -28,10 +27,17 @@ public class CurrentUser {
     return cookies.user(request);
   }
 
-  /** Answers 403 if the user is not an organizer. */
+  /** Answers 403 if the user is neither an organizer nor an admin. */
   static void requireOrganizer(User user) {
-    if (user.getRole() != UserRole.ORGANIZER) {
+    if (!user.canOrganize()) {
       throw HttpException.forbidden("Only organizers can do this");
+    }
+  }
+
+  /** Answers 403 if the user is not an admin. */
+  static void requireAdmin(User user) {
+    if (!user.isAdmin()) {
+      throw HttpException.forbidden("Only admins can do this");
     }
   }
 }

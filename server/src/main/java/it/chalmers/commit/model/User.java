@@ -10,12 +10,15 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OrderColumn;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import org.hibernate.Length;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 
@@ -28,30 +31,46 @@ public class User {
   @Column(nullable = false, length = Length.LONG32)
   private String name;
 
+  @Column(nullable = false, length = Length.LONG32)
+  private String nick;
+
+  // Null for users without one: the dev users, and Gamma users who have not logged in since the
+  // column was added.
+  @Column(length = Length.LONG32)
+  private String email;
+
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
   private UserRole role;
 
   // Loaded together with the user, so it can still be read after the transaction has ended. It uses
-  // a query of its own, which Users.update relies on to read the list after locking the user.
+  // a query of its own, which Users.update relies on to read the list after locking the user. When
+  // many users are loaded at once, such as everyone signed up for an event, they share that query.
   @ElementCollection(fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
+  @BatchSize(size = 100)
   @CollectionTable(
       name = "user_food_preferences",
       joinColumns = @JoinColumn(name = "user_id"),
       foreignKey = @ForeignKey(name = "user_food_preferences_user_id_fkey"))
-  @OrderColumn(name = "position")
+  @OrderBy // by the preference text, so the list is always in the same order
   @Column(name = "food_preference", nullable = false, length = Length.LONG32)
-  private List<String> foodPreferences;
+  private Set<String> foodPreferences;
+
+  // Null if there is no picture, as for the dev users.
+  @Column(name = "picture_url", length = Length.LONG32)
+  private String pictureUrl;
 
   /** For Hibernate, which fills in the fields itself. */
   protected User() {}
 
-  public User(String id, String name, UserRole role, List<String> foodPreferences) {
+  public User(
+      String id, String name, String nick, UserRole role, Collection<String> foodPreferences) {
     this.id = id;
     this.name = name;
+    this.nick = nick;
     this.role = role;
-    this.foodPreferences = new ArrayList<>(foodPreferences);
+    this.foodPreferences = new LinkedHashSet<>(foodPreferences);
   }
 
   public void addFoodPreference(String foodPreference) {
@@ -62,7 +81,7 @@ public class User {
     foodPreferences.remove(foodPreference);
   }
 
-  public List<String> getFoodPreferences() {
+  public Set<String> getFoodPreferences() {
     return foodPreferences;
   }
 
@@ -70,16 +89,61 @@ public class User {
     return this.name;
   }
 
+  public String getNick() {
+    return this.nick;
+  }
+
   public String getId() {
     return this.id;
+  }
+
+  public Optional<String> getEmail() {
+    return Optional.ofNullable(email);
+  }
+
+  /** Sets the email address. {@code null} or a blank one means the user has none. */
+  public void updateEmail(String newEmail) {
+    this.email = newEmail == null || newEmail.isBlank() ? null : newEmail.strip();
   }
 
   public UserRole getRole() {
     return this.role;
   }
 
+  /** Whether the user may create events and manage their own. */
+  public boolean canOrganize() {
+    return getRole() == UserRole.ORGANIZER || isAdmin();
+  }
+
+  public boolean isAdmin() {
+    return getRole() == UserRole.ADMIN;
+  }
+
+  /** The address of the user's profile picture, or null if there is none. */
+  public String getPictureUrl() {
+    return this.pictureUrl;
+  }
+
+  public void updatePictureUrl(String newPictureUrl) {
+    this.pictureUrl = newPictureUrl;
+  }
+
+  /** Sets the full name, without surrounding whitespace. A blank name is rejected. */
   public void updateName(String newName) {
-    this.name = newName;
+    this.name = requireText(newName, "Name");
+  }
+
+  /** Sets the nickname, without surrounding whitespace. A blank nickname is rejected. */
+  public void updateNick(String newNick) {
+    this.nick = requireText(newNick, "Nick");
+  }
+
+  private static String requireText(String value, String field) {
+    Objects.requireNonNull(value, field + " is required");
+    if (value.isBlank()) {
+      throw new IllegalArgumentException(field + " must not be blank");
+    }
+    return value.strip();
   }
 
   @Override

@@ -8,6 +8,11 @@ const dateFormatter = new Intl.DateTimeFormat('sv-SE', {
 	year: 'numeric',
 	timeZone
 });
+const shortDateFormatter = new Intl.DateTimeFormat('sv-SE', {
+	day: 'numeric',
+	month: 'short',
+	timeZone
+});
 const dayFormatter = new Intl.DateTimeFormat('sv-SE', { day: '2-digit', timeZone });
 const monthFormatter = new Intl.DateTimeFormat('sv-SE', { month: 'short', timeZone });
 const timeFormatter = new Intl.DateTimeFormat('sv-SE', {
@@ -22,6 +27,8 @@ const priceFormatter = new Intl.NumberFormat('sv-SE', {
 });
 
 export const formatDate = (value: string) => dateFormatter.format(new Date(value));
+export const formatShortDate = (value: string) =>
+	shortDateFormatter.format(new Date(value)).replace('.', '');
 export const formatDay = (value: string) => dayFormatter.format(new Date(value));
 export const formatMonth = (value: string) =>
 	monthFormatter.format(new Date(value)).replace('.', '');

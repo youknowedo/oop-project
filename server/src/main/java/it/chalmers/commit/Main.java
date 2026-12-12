@@ -1,8 +1,12 @@
 package it.chalmers.commit;
 
+import it.chalmers.commit.controller.AdminController;
 import it.chalmers.commit.controller.CurrentUser;
 import it.chalmers.commit.controller.DevLoginController;
 import it.chalmers.commit.controller.EventController;
+import it.chalmers.commit.controller.GammaClient;
+import it.chalmers.commit.controller.GammaLoginController;
+import it.chalmers.commit.controller.GroupController;
 import it.chalmers.commit.controller.HealthController;
 import it.chalmers.commit.controller.LogoutController;
 import it.chalmers.commit.controller.SessionCookies;
@@ -19,12 +23,16 @@ import it.chalmers.commit.persistence.NotificationSubscriptionEntity;
 import it.chalmers.commit.persistence.NotificationSubscriptions;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.TimeZone;
 
 /** Starts the server. Settings come from environment variables, see {@link Settings}. */
 public class Main {
   static final Class<?>[] PERSISTENCE_ENTITIES = {NotificationSubscriptionEntity.class};
 
   public static void main(String[] args) throws IOException {
+    // Event times are Swedish wall-clock times without a zone, so "now" has to be Swedish time too,
+    // also when the machine runs on UTC.
+    TimeZone.setDefault(TimeZone.getTimeZone("Europe/Stockholm"));
     Settings settings = Settings.fromEnvironment();
 
     Database database =
@@ -36,8 +44,7 @@ public class Main {
 
     Users users = new Users(database);
     LoginSessions loginSessions = new LoginSessions(database);
-    // TEMPORARY: events live in memory until they are stored in the database.
-    Events events = new Events();
+    Events events = new Events(database);
     SessionCookies cookies = new SessionCookies(loginSessions);
     CurrentUser currentUser = new CurrentUser(cookies);
     new LogoutController(cookies).register(router);
@@ -67,10 +74,17 @@ public class Main {
     }
 
     new EventController(currentUser, users, events, subscriptions, notifications).register(router);
-
-    // new EventController(currentUser, users, events).register(router);
-
     new UserController(currentUser, users, events, subscriptions).register(router);
+    new AdminController(currentUser, events).register(router);
+
+    Optional<GammaClient> gammaClient = settings.gamma().map(GammaClient::new);
+    new GroupController(currentUser, gammaClient).register(router);
+    gammaClient.ifPresentOrElse(
+        gamma ->
+            new GammaLoginController(gamma, users, cookies, settings.webOrigin()).register(router),
+        () ->
+            System.out.println(
+                "Gamma login is off: set GAMMA_CLIENT_ID and GAMMA_CLIENT_SECRET to turn it on"));
 
     if (settings.devLogin()) {
       DevLoginController devLogin = new DevLoginController(users, cookies);
