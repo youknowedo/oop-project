@@ -92,7 +92,7 @@
 </script>
 
 {#if shown.length}
-	<div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" {@attach skipBannerHeight}>
+	<div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" {@attach skipBannerHeight}>
 		{#each shown as event (event.id)}
 			{#if manage}
 				<!-- The menu sits over the card's top right corner. It cannot be inside the card's link. -->
