@@ -221,23 +221,26 @@
 						value={values?.capacity ?? ''}
 					/>
 				</div>
-				<div class="grid content-start gap-2">
-					<Label for="price">Pris i kronor</Label>
-					<Input
-						id="price"
-						name="price"
-						class="h-11"
-						type="number"
-						min={0}
-						placeholder="Ej bestämt"
-						value={values?.price ?? ''}
-					/>
-				</div>
+				{#if !tickets.length}
+					<div class="grid content-start gap-2">
+						<Label for="price">Pris i kronor</Label>
+						<Input
+							id="price"
+							name="price"
+							class="h-11"
+							type="number"
+							min={0}
+							placeholder="Ej bestämt"
+							value={values?.price ?? ''}
+						/>
+					</div>
+				{/if}
 				<fieldset class="grid gap-3 sm:col-span-2">
 					<legend class="mb-1 text-sm font-medium">Biljetter (valfritt)</legend>
 					<p class="text-xs text-(--ui-muted)">
-						Lägg till flera biljetter, till exempel med och utan alkohol, så väljer gästen en när de
-						anmäler sig. Priset ovan används då inte, utan det lägsta biljettpriset visas som pris.
+						Lägg till biljetter, till exempel med och utan alkohol, så väljer gästen en när de
+						anmäler sig. Då anges inget enskilt pris, utan det lägsta biljettpriset visas som
+						eventets pris.
 					</p>
 					{#each tickets as ticket, index (index)}
 						<div class="flex flex-wrap items-end gap-3">
