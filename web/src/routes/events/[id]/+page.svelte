@@ -19,6 +19,8 @@
 	let { data }: PageProps = $props();
 	let event = $derived(data.event);
 	let cancelled = $derived(event.status === 'CANCELLED');
+	// People can leave until the event starts.
+	let canLeave = $derived(Date.parse(event.startsAt) > Date.now());
 </script>
 
 <svelte:head
@@ -96,10 +98,23 @@
 			{:else}
 				<div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
 					{#if data.registration}
-						<Button class="h-11" href={resolve('/events/[id]/anmalan', { id: event.id })}
-							>{data.registration.status === 'ATTENDING' ? 'Du är anmäld' : 'Du står i kö'}
-							<Icon name="arrow" size={18} /></Button
-						>
+						<!-- Leaving goes through the sign-up page's cancel action, which brings you back here. -->
+						<span class="inline-flex h-11 items-center gap-2 font-medium">
+							<Icon name="check" size={18} />
+							{data.registration.status === 'ATTENDING'
+								? 'Du är anmäld'
+								: `Du står i kön${data.registration.queuePosition ? `, plats ${data.registration.queuePosition}` : ''}`}
+						</span>
+						{#if canLeave}
+							<form
+								method="POST"
+								action={resolve('/events/[id]/anmalan', { id: event.id }) + '?/cancel'}
+							>
+								<Button type="submit" variant="outline" class="h-11 text-destructive"
+									>{data.registration.status === 'ATTENDING' ? 'Avanmäl mig' : 'Lämna kön'}</Button
+								>
+							</form>
+						{/if}
 					{:else if event.registrationStatus !== 'closed'}
 						<Button class="h-11" href={resolve('/events/[id]/anmalan', { id: event.id })}
 							>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
