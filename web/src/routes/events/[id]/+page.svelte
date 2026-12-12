@@ -157,13 +157,20 @@
 				</div>{/if}
 		</article>
 		{#if data.signUps}
-			{@const { attendees, queue } = data.signUps}
+			{@const { attendees, queue, foodPreferenceCounts } = data.signUps}
 			<section id="anmalda" class="grid scroll-mt-6 gap-8">
 				<div>
 					<h2 class="text-xl tracking-tight">Deltagare</h2>
 					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
 						{attendees.length} av {event.capacity} platser
 					</p>
+					{#if foodPreferenceCounts.length}
+						<ul class="mb-4 flex flex-wrap gap-2 text-sm">
+							{#each foodPreferenceCounts as { foodPreference, count } (foodPreference)}
+								<li class="rounded-full border px-3 py-1">{foodPreference}: {count}</li>
+							{/each}
+						</ul>
+					{/if}
 					{#if attendees.length}
 						<ParticipantTable people={attendees} sortable />
 					{:else}
