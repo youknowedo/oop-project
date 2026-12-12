@@ -1,6 +1,6 @@
-import { ApiError } from '#lib/server/api.ts';
+import { dev } from '$app/env';
 import { fail } from '@sveltejs/kit';
-import { actionError } from '#lib/server/api.ts';
+import { ApiError, actionError, signUpsCsvUrl } from '#lib/server/api.ts';
 import { listSignUps, setPaid } from '#lib/server/events.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -13,7 +13,11 @@ export const load = (async ({ parent, cookies }) => {
 		return { signUps: undefined, canManage: false };
 	if (event.status === 'DRAFT') return { signUps: undefined, canManage: true };
 	try {
-		return { signUps: await listSignUps(cookies, event.id), canManage: true };
+		return {
+			signUps: await listSignUps(cookies, event.id),
+			signUpsCsvUrl: signUpsCsvUrl(dev, event.id),
+			canManage: true
+		};
 	} catch (error) {
 		if (error instanceof ApiError && (error.status === 403 || error.status === 404))
 			return { signUps: undefined, canManage: false };
