@@ -19,6 +19,7 @@ import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.OrganizerView;
+import it.chalmers.commit.view.RegistrationsCsv;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -299,6 +300,18 @@ public class EventController {
           Event event = find(request, user);
           requireManagerOf(event, user);
           return Response.ok(RegistrationsView.of(event));
+        });
+
+    // The same list for a spreadsheet. The browser saves it as a file because of the header.
+    router.get(
+        "/api/events/{id}/signups.csv",
+        request -> {
+          User user = currentUser.of(request);
+          Event event = find(request, user);
+          requireManagerOf(event, user);
+          return Response.file(
+                  "text/csv; charset=utf-8", RegistrationsCsv.of(RegistrationsView.of(event)))
+              .withHeader("Content-Disposition", "attachment; filename=\"anmalda.csv\"");
         });
   }
 

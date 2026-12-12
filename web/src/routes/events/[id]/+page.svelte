@@ -160,7 +160,13 @@
 			{@const { attendees, queue, foodPreferenceCounts, questions } = data.signUps}
 			<section id="anmalda" class="grid scroll-mt-6 gap-8">
 				<div>
-					<h2 class="text-xl tracking-tight">Deltagare</h2>
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<h2 class="text-xl tracking-tight">Deltagare</h2>
+						<!-- Attendees and queue, for a spreadsheet. The file name comes from the server. -->
+						<Button variant="outline" size="sm" href={data.signUpsCsvUrl} download
+							>Exportera som CSV</Button
+						>
+					</div>
 					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
 						{attendees.length} av {event.capacity} platser
 					</p>

@@ -89,6 +89,13 @@ export function bannerUrl(dev: boolean, eventId: string, bannerId: string) {
 	return dev ? `${apiUrl}${path}` : path;
 }
 
+// Where the organizer downloads the sign-up list as CSV. Found like the banner, so the session
+// cookie goes along with the request.
+export function signUpsCsvUrl(dev: boolean, eventId: string) {
+	const path = `/api/events/${encodeURIComponent(eventId)}/signups.csv`;
+	return dev ? `${apiUrl}${path}` : path;
+}
+
 export function loginPath(returnTo: string) {
 	return `${resolve('/login')}?next=${encodeURIComponent(returnTo)}`;
 }
