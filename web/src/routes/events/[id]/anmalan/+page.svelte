@@ -148,10 +148,10 @@
 							{form.message}
 						</div>{/if}
 					{#if event.ticketOptions.length}
-						<fieldset class="mb-6 grid gap-3">
+						<fieldset class="mb-6 grid gap-2">
 							<legend class="mb-1 text-sm font-medium">Välj biljett</legend>
 							{#each event.ticketOptions as option (option.id)}
-								<Label
+								<Label class="flex h-8 items-center gap-2.5 font-normal"
 									><input
 										type="radio"
 										name="ticket"
