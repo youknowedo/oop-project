@@ -1,5 +1,4 @@
 <script lang="ts">
-	const roles = { STUDENT: 'Student', ORGANIZER: 'Arrangör', ADMIN: 'Administratör' };
 	import { enhance } from '$app/forms';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
@@ -52,9 +51,6 @@
 		<div class="field">
 			<FoodPreferences preferences={foodPreferences} />
 		</div>
-		<p class="role">
-			Roll: <strong>{roles[data.profile.role]}</strong>
-		</p>
 		<button class="button" type="submit" disabled={submitting}>
 			{submitting ? 'Sparar…' : 'Spara'}
 		</button>
@@ -119,15 +115,6 @@
 	.field-help {
 		color: var(--ui-muted);
 		font-size: 12px;
-	}
-	.role {
-		margin-bottom: 24px;
-		color: var(--ui-muted);
-		font-size: 14px;
-	}
-	.role strong {
-		color: var(--ink);
-		font-weight: 550;
 	}
 	.form-errors,
 	.form-saved {
