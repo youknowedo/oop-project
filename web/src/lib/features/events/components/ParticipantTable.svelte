@@ -37,29 +37,27 @@
 	});
 </script>
 
-<!-- The styling follows the runs table in Embedl Hub: a bordered, padded card around a table with a
-hairline under the header and between rows, roomy cells and a faint hover. -->
-<div class="overflow-hidden rounded-lg border bg-background p-6">
-	<Table.Root class="table-fixed">
-		<Table.Header class="shadow-[inset_0_-1px_0_var(--color-foreground)/0.1]">
-			{#each table.getHeaderGroups() as group (group.id)}
-				<Table.Row class="border-0 hover:bg-transparent">
-					{#each group.headers as header (header.id)}
-						<Table.Head class="h-auto bg-background px-4 py-4"
-							>{#if !header.isPlaceholder}<FlexRender {header} />{/if}</Table.Head
-						>
-					{/each}
-				</Table.Row>
-			{/each}
-		</Table.Header>
-		<Table.Body>
-			{#each table.getRowModel().rows as row (row.id)}
-				<Table.Row class="border-foreground/10 hover:bg-foreground/5">
-					{#each row.getAllCells() as cell (cell.id)}
-						<Table.Cell class="truncate px-4 py-2.5"><FlexRender {cell} /></Table.Cell>
-					{/each}
-				</Table.Row>
-			{/each}
-		</Table.Body>
-	</Table.Root>
-</div>
+<!-- The styling follows the data tables in Embedl Hub: no outer border, a hairline under the header
+and between rows, roomy cells and a faint hover. -->
+<Table.Root class="table-fixed">
+	<Table.Header class="shadow-[inset_0_-1px_0_var(--color-foreground)/0.1]">
+		{#each table.getHeaderGroups() as group (group.id)}
+			<Table.Row class="border-0 hover:bg-transparent">
+				{#each group.headers as header (header.id)}
+					<Table.Head class="h-auto px-4 py-4"
+						>{#if !header.isPlaceholder}<FlexRender {header} />{/if}</Table.Head
+					>
+				{/each}
+			</Table.Row>
+		{/each}
+	</Table.Header>
+	<Table.Body>
+		{#each table.getRowModel().rows as row (row.id)}
+			<Table.Row class="border-foreground/10 hover:bg-foreground/5">
+				{#each row.getAllCells() as cell (cell.id)}
+					<Table.Cell class="truncate px-4 py-2.5"><FlexRender {cell} /></Table.Cell>
+				{/each}
+			</Table.Row>
+		{/each}
+	</Table.Body>
+</Table.Root>
