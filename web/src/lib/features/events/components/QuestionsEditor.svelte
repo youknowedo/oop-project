@@ -73,8 +73,8 @@
 </script>
 
 <fieldset class="grid gap-4 sm:col-span-2">
-	<legend class="text-base font-medium">Egna frågor vid anmälan</legend>
-	<p class="-mt-2 text-xs text-(--ui-muted)">
+	<legend class="mb-1 text-base font-medium">Egna frågor vid anmälan</legend>
+	<p class="text-xs text-(--ui-muted)">
 		{#if locked}
 			Frågorna kan inte ändras efter att någon har anmält sig.
 		{:else}
