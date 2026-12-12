@@ -37,14 +37,12 @@
 	});
 </script>
 
-<!-- The styling follows the data tables in Embedl Hub: no outer border, a hairline under the header
-and between rows, roomy cells and a faint hover. -->
-<Table.Root class="table-fixed">
-	<Table.Header class="shadow-[inset_0_-1px_0_var(--color-foreground)/0.1]">
+<Table.Root>
+	<Table.Header>
 		{#each table.getHeaderGroups() as group (group.id)}
-			<Table.Row class="border-0 hover:bg-transparent">
+			<Table.Row>
 				{#each group.headers as header (header.id)}
-					<Table.Head class="h-auto px-4 py-4"
+					<Table.Head
 						>{#if !header.isPlaceholder}<FlexRender {header} />{/if}</Table.Head
 					>
 				{/each}
@@ -53,9 +51,9 @@ and between rows, roomy cells and a faint hover. -->
 	</Table.Header>
 	<Table.Body>
 		{#each table.getRowModel().rows as row (row.id)}
-			<Table.Row class="border-foreground/10 hover:bg-foreground/5">
+			<Table.Row>
 				{#each row.getAllCells() as cell (cell.id)}
-					<Table.Cell class="truncate px-4 py-2.5"><FlexRender {cell} /></Table.Cell>
+					<Table.Cell><FlexRender {cell} /></Table.Cell>
 				{/each}
 			</Table.Row>
 		{/each}
