@@ -41,7 +41,7 @@
 			</div>
 			<span class="text-xs text-(--ui-muted)">1 är lägst och 5 är högst.</span>
 		{:else if question.type === 'SINGLE_CHOICE'}
-			<RadioGroup.Root {name} required={question.required}>
+			<RadioGroup.Root {name} required={question.required} class="gap-0">
 				{#each question.options as option (option)}
 					<Label class="flex h-8 items-center gap-2.5 font-normal"
 						><RadioGroup.Item value={option} />{option}</Label

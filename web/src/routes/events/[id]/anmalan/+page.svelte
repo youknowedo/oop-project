@@ -149,9 +149,9 @@
 							{form.message}
 						</div>{/if}
 					{#if event.ticketOptions.length}
-						<fieldset class="mb-6 grid gap-2">
+						<fieldset class="mb-6 grid gap-3">
 							<legend class="mb-1 text-sm font-medium">Välj biljett</legend>
-							<RadioGroup.Root name="ticket" required>
+							<RadioGroup.Root name="ticket" required class="gap-0">
 								{#each event.ticketOptions as option (option.id)}
 									<Label class="flex h-8 items-center gap-2.5 font-normal"
 										><RadioGroup.Item value={String(option.id)} />{option.name} — {formatPrice(
