@@ -2,6 +2,8 @@
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { resolve } from '$app/paths';
+	import ParticipantTable from '#lib/features/events/components/ParticipantTable.svelte';
+	import { canEditEvent } from '#lib/features/events/types.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Countdown from '#lib/features/events/components/Countdown.svelte';
 	import {
@@ -127,5 +129,33 @@
 						</p>{/each}
 				</div>{/if}
 		</article>
+		{#if data.signUps}
+			{@const { attendees, queue } = data.signUps}
+			<section id="anmalda" class="grid scroll-mt-6 gap-8">
+				<div>
+					<h2 class="text-xl tracking-tight">Deltagare</h2>
+					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
+						{attendees.length} av {event.capacity} platser
+					</p>
+					{#if attendees.length}
+						<ParticipantTable people={attendees} />
+					{:else}
+						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
+					{/if}
+				</div>
+				<div>
+					<h2 class="text-xl tracking-tight">Kö</h2>
+					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
+						{queue.length} i kön{#if queue.length && canEditEvent(event)}. Den som står först får
+							nästa lediga plats.{/if}
+					</p>
+					{#if queue.length}
+						<ParticipantTable people={queue} numbered />
+					{:else}
+						<p class="text-sm text-(--ui-muted)">Ingen står i kö.</p>
+					{/if}
+				</div>
+			</section>
+		{/if}
 	</div>
 </div>

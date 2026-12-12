@@ -113,9 +113,7 @@
 							{#if event.status !== 'DRAFT'}
 								<DropdownMenu.Item>
 									{#snippet child({ props })}
-										<a
-											{...props}
-											href={resolve('/host/anmalda/[id]', { id: event.id }) + fromQuery(manage)}
+										<a {...props} href={resolve('/events/[id]', { id: event.id }) + '#anmalda'}
 											>Visa anmälda</a
 										>
 									{/snippet}
