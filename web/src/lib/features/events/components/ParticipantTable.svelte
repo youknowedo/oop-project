@@ -39,7 +39,7 @@
 
 <div class="overflow-hidden rounded-lg border">
 	<Table.Root>
-		<Table.Header class="bg-(--brand-soft)">
+		<Table.Header class="bg-muted">
 			{#each table.getHeaderGroups() as group (group.id)}
 				<Table.Row>
 					{#each group.headers as header (header.id)}
