@@ -34,7 +34,7 @@
 	>
 	<!-- An event without a banner gets the same placeholder as its card. The countdown, when there is
 	one, is joined to the bottom of the banner. -->
-	<div class="mb-8 overflow-hidden rounded-xl">
+	<div class="mb-8 overflow-hidden rounded-xl border">
 		{#if event.bannerUrl}
 			<img class="aspect-3/1 w-full object-cover" src={event.bannerUrl} alt="" />
 		{:else}
