@@ -3,6 +3,7 @@ package it.chalmers.commit.view;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Registration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -29,14 +30,18 @@ public record RegistrationsView(
         .toList();
   }
 
-  // Only the attendees count, since the queue does not get food. Sorted by the preference text.
+  // Only the attendees count, since the queue does not get food. Preferences are trimmed and
+  // lowercased first, so "Vegan " and "vegan" are counted as the same one. Sorted by the text.
   private static List<FoodPreferenceCount> counts(List<RegistrationView> attendees) {
     Map<String, Integer> totals = new TreeMap<>();
-    attendees.forEach(
-        attendee ->
-            attendee
-                .foodPreferences()
-                .forEach(preference -> totals.merge(preference, 1, Integer::sum)));
+    for (RegistrationView attendee : attendees) {
+      for (String preference : attendee.foodPreferences()) {
+        String normalized = preference.strip().toLowerCase(Locale.ROOT);
+        if (!normalized.isEmpty()) {
+          totals.merge(normalized, 1, Integer::sum);
+        }
+      }
+    }
     return totals.entrySet().stream()
         .map(entry -> new FoodPreferenceCount(entry.getKey(), entry.getValue()))
         .toList();
