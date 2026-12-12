@@ -12,13 +12,20 @@
 		type ColumnDef
 	} from '@tanstack/svelte-table';
 	import * as Table from '#lib/components/ui/table/index.ts';
-	import type { Participant } from '../types.ts';
+	import type { Participant, SignUpQuestion } from '../types.ts';
 
 	let {
 		people,
+		questions = [],
 		numbered = false,
 		sortable = false
-	}: { people: Participant[]; numbered?: boolean; sortable?: boolean } = $props();
+	}: {
+		people: Participant[];
+		// The columns after the food preferences, one per question.
+		questions?: SignUpQuestion[];
+		numbered?: boolean;
+		sortable?: boolean;
+	} = $props();
 
 	// Sorting is switched on per table. A queue stays in the order people will get a spot.
 	const features = tableFeatures({
@@ -36,6 +43,15 @@
 			cell: ({ row }) => row.original.foodPreferences.join(', ') || '–'
 		}
 	];
+	// The answers of a person, with the values of a question separated by commas. The questions do
+	// not change while the table is shown.
+	// svelte-ignore state_referenced_locally
+	const questionColumns: ColumnDef<typeof features, Participant>[] = questions.map((question) => ({
+		id: `question-${question.id}`,
+		header: question.prompt,
+		accessorFn: (person) => (person.answers[String(question.id)] ?? []).join(', '),
+		cell: ({ row }) => (row.original.answers[String(question.id)] ?? []).join(', ') || '–'
+	}));
 	// A queue is numbered because the order is what matters there. Whether the table is a queue
 	// does not change while it is shown.
 	const columns: ColumnDef<typeof features, Participant>[] = [
@@ -49,7 +65,8 @@
 					} as (typeof nameColumns)[0]
 				]
 			: []),
-		...nameColumns
+		...nameColumns,
+		...questionColumns
 	];
 
 	const ariaSort = (direction: false | 'asc' | 'desc') =>

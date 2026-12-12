@@ -10,6 +10,7 @@ import {
 	type Organizer,
 	type Registration,
 	type SignUpList,
+	type SignUpQuestion,
 	type StudentEvent
 } from '#lib/features/events/types.ts';
 import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
@@ -41,6 +42,7 @@ interface ApiEvent extends Omit<EventBody, 'signupDeadline'> {
 	availableSpots: number;
 	signupOpen: boolean;
 	bannerId?: string;
+	questions: (SignUpQuestion & { id: number })[];
 }
 
 export function categoryCode(label: EventCategory) {
@@ -73,7 +75,8 @@ function toEvent(event: ApiEvent): StudentEvent {
 		registrationDeadline: instant(event.signupDeadline),
 		dressCode: event.dressCode,
 		includesFood: event.includesFood,
-		bannerUrl: event.bannerId ? bannerUrl(dev, event.id, event.bannerId) : undefined
+		bannerUrl: event.bannerId ? bannerUrl(dev, event.id, event.bannerId) : undefined,
+		questions: event.questions
 	};
 }
 
@@ -156,16 +159,32 @@ export async function saveBanner(cookies: Cookies, id: string, banner: File | nu
 export async function publishEvent(
 	cookies: Cookies,
 	body: EventBody,
-	banner?: File | null
+	banner: File | null | undefined,
+	questions: SignUpQuestion[]
 ): Promise<StudentEvent> {
 	const { id } = await api<ApiEvent>(cookies, '/events', { method: 'POST', body });
 	try {
 		await saveBanner(cookies, id, banner);
+		await saveQuestions(cookies, id, questions);
 		return toEvent(await api<ApiEvent>(cookies, `${eventPath(id)}/publish`, { method: 'POST' }));
 	} catch (error) {
 		await deleteOrCancelEvent(cookies, id).catch(() => {});
 		throw error;
 	}
+}
+
+// Replaces all the questions. The API refuses a change once people have signed up, but accepts the
+// questions the event already has.
+export async function saveQuestions(cookies: Cookies, id: string, questions: SignUpQuestion[]) {
+	const body = {
+		questions: questions.map(({ prompt, type, required, options }) => ({
+			prompt,
+			type,
+			required,
+			options
+		}))
+	};
+	await api(cookies, `${eventPath(id)}/questions`, { method: 'PUT', body });
 }
 
 export async function updateEvent(cookies: Cookies, id: string, body: EventBody) {
@@ -220,8 +239,12 @@ export function listSignUps(cookies: Cookies, eventId: string): Promise<SignUpLi
 	return api<SignUpList>(cookies, `${eventPath(eventId)}/signups`);
 }
 
-export async function signUp(cookies: Cookies, eventId: string) {
-	await api(cookies, `${eventPath(eventId)}/signups`, { method: 'POST' });
+// The answers are the values given to each question, by question id.
+export async function signUp(cookies: Cookies, eventId: string, answers: Map<number, string[]>) {
+	const body = {
+		answers: [...answers].map(([questionId, values]) => ({ questionId, values }))
+	};
+	await api(cookies, `${eventPath(eventId)}/signups`, { method: 'POST', body });
 }
 
 export async function cancelSignUp(cookies: Cookies, eventId: string) {

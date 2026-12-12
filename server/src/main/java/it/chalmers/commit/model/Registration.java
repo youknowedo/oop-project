@@ -1,9 +1,12 @@
 package it.chalmers.commit.model;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -12,6 +15,11 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 /** One user's place in a {@link Registrations} list, either waiting or admitted. */
 @Entity
@@ -39,11 +47,24 @@ public class Registration {
   @Column(nullable = false)
   private RegistrationStatus status = RegistrationStatus.QUEUED;
 
+  // The user's answers to the event's questions. Loaded with the registration, so they can be read
+  // after the transaction has ended, and in a query of its own that is shared by all registrations
+  // loaded at once.
+  @ElementCollection(fetch = FetchType.EAGER)
+  @Fetch(FetchMode.SELECT)
+  @BatchSize(size = 100)
+  @CollectionTable(
+      name = "signup_answers",
+      joinColumns = @JoinColumn(name = "registration_id"),
+      foreignKey = @ForeignKey(name = "signup_answers_registration_id_fkey"))
+  private Set<SignUpAnswer> answers = new LinkedHashSet<>();
+
   /** For Hibernate, which fills in the fields itself. */
   protected Registration() {}
 
-  Registration(User user) {
+  Registration(User user, Set<SignUpAnswer> answers) {
     this.user = user;
+    this.answers.addAll(answers);
   }
 
   public User getUser() {
@@ -52,6 +73,11 @@ public class Registration {
 
   public RegistrationStatus getStatus() {
     return status;
+  }
+
+  /** The user's answers, one entry per chosen value. {@link Event#answersOf} reads them. */
+  Set<SignUpAnswer> getAnswers() {
+    return Set.copyOf(answers);
   }
 
   /** Gives the user a spot. Only {@link Registrations} calls this. */

@@ -416,6 +416,16 @@ There is one thing to keep in sync: the database schema with the entity classes 
 - **Cross-event history lives in `model` too.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) queries it.
 - **Rejected: a separate persistence layer with hand-written entities and mappers.** It keeps the model free of annotations, but doubles the classes. We chose less code over a model with no framework imports.
 
+### Sign-up questions
+
+An organizer can ask their own questions when people sign up (`SignUpQuestion`, table `signup_questions`). The question types are `TEXT`, `SINGLE_CHOICE`, `MULTIPLE_CHOICE` (both with 2 to 20 options) and `SCALE` (a whole number from 1 to 5), and each question can be required.
+
+- `Event` owns its questions (in order, at most 20) and the rules: `replaceQuestions` sets them all at once, and `signUp(user, answers)` checks the answers against them before the registration is created, so a missing required answer or an answer that is not one of the options rejects the sign-up.
+- The questions can only be changed while the event can be edited, and not once anyone has signed up, because the answers belong to the questions. Sending the questions the event already has changes nothing, so the edit form can always send them.
+- An answer is stored as one row per chosen value in `signup_answers` (`registration_id`, `question_id`, `value`), so a multiple choice answer has several rows. The answers go away with the registration.
+- The API: `PUT /events/{id}/questions` takes `{"questions": [{"prompt", "type", "required", "options"}]}`. `POST /events/{id}/signups` takes an optional `{"answers": [{"questionId", "values": [...]}]}`. Event responses include `questions` (with their `id`).
+- `GET /events/{id}/signups` answers with `questions` (the same shape) next to `attendees` and `queue`, and every person in them has `answers`: their values by question ID (`{"12": ["Öl"], "13": ["Helan går", "Spexlåtar"]}`), leaving out questions they did not answer. Anything that exports the list, such as a CSV, should take its columns from `questions` and its cells from `answers`.
+
 ### Banners
 
 An event can have one banner image, stored in the database (`EventBanner`, table `event_banners`), so production and previews need no file volume and a database backup includes the images.
@@ -446,9 +456,10 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | GET | `/events/{id}/banner` | The event's banner image | Anyone, no login |
 | PUT | `/events/{id}/banner` | Add or replace the banner. The body is the image file | Event's organizer or admin |
 | DELETE | `/events/{id}/banner` | Remove the banner | Event's organizer or admin |
-| POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full | Any user |
+| PUT | `/events/{id}/questions` | Replace the questions asked when people sign up (see [Sign-up questions](#sign-up-questions)) | Event's organizer or admin |
+| POST | `/events/{id}/signups` | Sign up for an event, with answers to its questions. Joins the queue if the event is full | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
-| GET | `/events/{id}/signups` | See attendees and queue | Event's organizer or admin |
+| GET | `/events/{id}/signups` | See attendees and queue, with the questions and everyone's answers | Event's organizer or admin |
 | GET | `/events/{id}/organizers` | The users who can manage the event | Event's organizer or admin |
 | PUT | `/events/{id}/organizers/{userId}` | Let another organizer manage the event. 400 if the user is a student | Event's organizer or admin |
 | DELETE | `/events/{id}/organizers/{userId}` | Take the access away. 400 for the creator | Event's organizer or admin |
