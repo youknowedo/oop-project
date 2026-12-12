@@ -75,6 +75,30 @@
 				{#if form?.message}<p class="text-destructive sm:col-span-2" role="alert">
 						{form.message}
 					</p>{/if}
+				<div class="grid gap-2.5 sm:col-span-2">
+					<Label for="banner">Banner (valfri, JPEG, PNG eller WebP, högst 2 MB)</Label>
+					<Input
+						id="banner"
+						type="file"
+						name="banner"
+						class="h-11"
+						accept={bannerTypes.join(',')}
+						onchange={(event) => choose(event.currentTarget as HTMLInputElement)}
+					/>
+					{#if preview}<img
+							class="aspect-3/1 w-full rounded-md object-cover"
+							src={preview}
+							alt="Förhandsvisning av bannern"
+						/>{/if}
+					{#if values?.bannerUrl}<Label
+							><input
+								type="checkbox"
+								name="removeBanner"
+								class="size-4 accent-primary"
+								bind:checked={removeBanner}
+							/>Ta bort bannern</Label
+						>{/if}
+				</div>
 				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="title">Titel</Label>
 					<Input
@@ -109,30 +133,6 @@
 								>{category}</NativeSelect.Option
 							>{/each}
 					</NativeSelect.Root>
-				</div>
-				<div class="grid gap-2.5 sm:col-span-2">
-					<Label for="banner">Banner (valfri, JPEG, PNG eller WebP, högst 2 MB)</Label>
-					<Input
-						id="banner"
-						type="file"
-						name="banner"
-						class="h-11"
-						accept={bannerTypes.join(',')}
-						onchange={(event) => choose(event.currentTarget as HTMLInputElement)}
-					/>
-					{#if preview}<img
-							class="aspect-3/1 w-full rounded-md object-cover"
-							src={preview}
-							alt="Förhandsvisning av bannern"
-						/>{/if}
-					{#if values?.bannerUrl}<Label
-							><input
-								type="checkbox"
-								name="removeBanner"
-								class="size-4 accent-primary"
-								bind:checked={removeBanner}
-							/>Ta bort bannern</Label
-						>{/if}
 				</div>
 				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="summary">Kort sammanfattning</Label>
