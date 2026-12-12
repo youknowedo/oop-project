@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { actionError } from '#lib/server/api.ts';
+import { foodPreferencesFrom } from '#lib/server/food.ts';
 import { requireUser } from '#lib/server/session.ts';
 import { myGroups, updateProfile } from '#lib/server/users.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -12,11 +13,7 @@ export const load = (async ({ cookies, url }) => {
 export const actions = {
 	default: async ({ cookies, request, url }) => {
 		const data = await request.formData();
-		// One preference per line, as on the sign-up form.
-		const foodPreferences = String(data.get('foodPreferences') ?? '')
-			.split('\n')
-			.map((line) => line.trim())
-			.filter(Boolean);
+		const foodPreferences = foodPreferencesFrom(data);
 		try {
 			await updateProfile(cookies, { foodPreferences });
 		} catch (cause) {

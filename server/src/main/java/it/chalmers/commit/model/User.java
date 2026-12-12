@@ -10,12 +10,13 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OrderColumn;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.hibernate.Length;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Fetch;
@@ -52,9 +53,9 @@ public class User {
       name = "user_food_preferences",
       joinColumns = @JoinColumn(name = "user_id"),
       foreignKey = @ForeignKey(name = "user_food_preferences_user_id_fkey"))
-  @OrderColumn(name = "position")
+  @OrderBy // by the preference text, so the list is always in the same order
   @Column(name = "food_preference", nullable = false, length = Length.LONG32)
-  private List<String> foodPreferences;
+  private Set<String> foodPreferences;
 
   // Null if there is no picture, as for the dev users.
   @Column(name = "picture_url", length = Length.LONG32)
@@ -63,12 +64,13 @@ public class User {
   /** For Hibernate, which fills in the fields itself. */
   protected User() {}
 
-  public User(String id, String name, String nick, UserRole role, List<String> foodPreferences) {
+  public User(
+      String id, String name, String nick, UserRole role, Collection<String> foodPreferences) {
     this.id = id;
     this.name = name;
     this.nick = nick;
     this.role = role;
-    this.foodPreferences = new ArrayList<>(foodPreferences);
+    this.foodPreferences = new LinkedHashSet<>(foodPreferences);
   }
 
   public void addFoodPreference(String foodPreference) {
@@ -79,7 +81,7 @@ public class User {
     foodPreferences.remove(foodPreference);
   }
 
-  public List<String> getFoodPreferences() {
+  public Set<String> getFoodPreferences() {
     return foodPreferences;
   }
 

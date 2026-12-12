@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import { Label } from '#lib/components/ui/label/index.ts';
+	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -118,27 +118,23 @@
 						<Icon name="user" size={16} />{event.spotsLeft} platser kvar
 					</p>
 				</div>
-				<form method="POST" action="?/signup" use:enhance={submit} aria-busy={submitting}>
+				<form
+					method="POST"
+					action="?/signup"
+					use:enhance={submit}
+					aria-busy={submitting}
+					class={event.includesFood ? 'panel mt-6' : ''}
+				>
 					{#if form?.message}<div
 							class="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-sm text-destructive"
 							role="alert"
 						>
 							{form.message}
 						</div>{/if}
-					{#if event.includesFood}<div class="mt-5 grid gap-2">
-							<Label for="foodPreferences">Matpref (valfritt)</Label>
-							<Textarea
-								id="foodPreferences"
-								name="foodPreferences"
-								class="bg-card"
-								rows={3}
-								maxlength={500}
-								placeholder="Till exempel vegetarisk kost eller glutenfritt"
-								value={data.user?.foodPreferences.join('\n') ?? ''}
-							/>
-							<p class="text-xs text-(--ui-muted)">En per rad. Sparas till nästa gång.</p>
+					{#if event.includesFood}<div>
+							<FoodPreferences preferences={data.user?.foodPreferences ?? []} />
 						</div>{/if}
-					<div class="mt-8 flex flex-wrap items-center gap-6">
+					<div class={[event.includesFood ? 'mt-6' : 'mt-8', 'flex flex-wrap items-center gap-6']}>
 						<Button type="submit" class="h-11 px-5" disabled={submitting}
 							>{submitting ? 'Skickar…' : full ? 'Ställ mig i kö' : 'Anmäl mig'}<Icon
 								name="arrow"
