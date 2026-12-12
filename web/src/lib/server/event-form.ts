@@ -83,8 +83,8 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	// Empty keeps sign-up open until the event starts. A past time closes it right away.
 	const deadline = values.signupDeadline ? stockholmTime(values.signupDeadline) : undefined;
 	if (values.signupDeadline && !deadline) return invalid('Ange en giltig tid för sista anmälan.');
-	if (deadline && Date.parse(deadline) > Date.parse(startsAt))
-		return invalid('Sista anmälan kan inte vara efter att eventet börjar.');
+	if (deadline && Date.parse(deadline) >= Date.parse(startsAt))
+		return invalid('Sista anmälan måste vara före att eventet börjar.');
 	const capacity = Number(values.capacity);
 	const price = Number(values.price);
 	// The API stores both as 32-bit integers.

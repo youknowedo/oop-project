@@ -13,6 +13,7 @@ export const GET = (async ({ cookies, url }) => {
 	return json(
 		await eventPage(url.searchParams, (query) => list(cookies, query), {
 			listed: !host && !admin,
+			hideFinished: host && !admin,
 			offset
 		})
 	);

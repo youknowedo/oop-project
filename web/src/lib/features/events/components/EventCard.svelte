@@ -26,12 +26,12 @@
 			/>
 		{/if}
 		{#if event.bannerUrl}<img
-				class="aspect-3/1 w-full object-cover"
+				class="aspect-3/1 w-full border-b object-cover"
 				src={event.bannerUrl}
 				alt=""
 				loading="lazy"
 			/>{:else}<div
-				class="flex aspect-3/1 w-full items-center justify-center bg-(--brand-soft) text-(--brand-dark)"
+				class="flex aspect-3/1 w-full items-center justify-center border-b bg-muted text-muted-foreground"
 				aria-hidden="true"
 			>
 				<Icon name="ticket" size={40} />

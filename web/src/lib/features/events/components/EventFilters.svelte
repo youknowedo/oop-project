@@ -102,7 +102,7 @@
 	aria-label="Sök och filtrera event"
 	class="mb-5 grid grid-cols-1 items-end gap-3 min-[421px]:grid-cols-2"
 >
-	<div class="col-span-full flex flex-wrap gap-3 min-[561px]:flex-nowrap">
+	<div class="col-span-full flex flex-wrap gap-3 sm:flex-nowrap">
 		<Select.Root
 			type="single"
 			value={values.category || allCategories}
@@ -127,7 +127,7 @@
 		<Input
 			type="search"
 			name="q"
-			class="h-11 min-w-0 flex-1 bg-card min-[851px]:w-1/3 min-[851px]:flex-none"
+			class="h-11 min-w-0 flex-1 bg-card md:w-1/3 md:flex-none"
 			bind:value={values.q}
 			oninput={scheduleSearch}
 			onkeydown={submitOnEnter}

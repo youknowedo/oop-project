@@ -274,7 +274,8 @@ public class EventController {
             .orElse(EventPage.Sort.START_ASC),
         request.queryParam("offset").map(Integer::parseInt).orElse(0),
         request.queryParam("limit").map(Integer::valueOf).orElse(null),
-        request.queryParam("listed").map(Boolean::parseBoolean).orElse(false));
+        request.queryParam("listed").map(Boolean::parseBoolean).orElse(false),
+        request.queryParam("hideFinished").map(Boolean::parseBoolean).orElse(false));
   }
 
   /**

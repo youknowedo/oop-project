@@ -72,6 +72,9 @@
 			);
 			cards.forEach((card, i) => {
 				if (margins[i]) card.style.marginTop = `${margins[i]}px`;
+				// The action menu sits below the card's own banner, on the card itself.
+				const banner = card.querySelector<HTMLElement>('.countdown');
+				card.style.setProperty('--banner', `${banner?.offsetHeight ?? 0}px`);
 			});
 		}
 
@@ -89,10 +92,7 @@
 </script>
 
 {#if shown.length}
-	<div
-		class="grid grid-cols-1 gap-5 min-[721px]:grid-cols-2 min-[981px]:grid-cols-3"
-		{@attach skipBannerHeight}
-	>
+	<div class="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3" {@attach skipBannerHeight}>
 		{#each shown as event (event.id)}
 			{#if manage}
 				<!-- The menu sits over the card's top right corner. It cannot be inside the card's link. -->
@@ -102,44 +102,13 @@
 						<DropdownMenu.Trigger
 							class={cn(
 								buttonVariants({ variant: 'outline', size: 'icon' }),
-								'absolute top-2 right-2 z-10 bg-card'
+								'absolute top-[calc(var(--banner,0px)+--spacing(2))] right-2 z-10 bg-card'
 							)}
 							aria-label={`Åtgärder för ${event.title}`}
 						>
 							<Icon name="ellipsis-vertical" size={18} />
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="end" class="min-w-56">
-							<!-- Nobody can sign up for a draft. -->
-							{#if event.status !== 'DRAFT'}
-								<DropdownMenu.Item>
-									{#snippet child({ props })}
-										<a
-											{...props}
-											href={resolve('/host/anmalda/[id]', { id: event.id }) + fromQuery(manage)}
-											>Visa anmälda</a
-										>
-									{/snippet}
-								</DropdownMenu.Item>
-							{/if}
-							<DropdownMenu.Item>
-								{#snippet child({ props })}
-									<a
-										{...props}
-										href={resolve('/host/arrangorer/[id]', { id: event.id }) + fromQuery(manage)}
-										>Arrangörer</a
-									>
-								{/snippet}
-							</DropdownMenu.Item>
-							{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
-								<form method="POST" action="?/closeSignUp">
-									<input type="hidden" name="id" value={event.id} />
-									<DropdownMenu.Item class="w-full">
-										{#snippet child({ props })}
-											<button {...props} type="submit">Stäng anmälan</button>
-										{/snippet}
-									</DropdownMenu.Item>
-								</form>
-							{/if}
 							{#if canEditEvent(event)}
 								<DropdownMenu.Item>
 									{#snippet child({ props })}
@@ -150,7 +119,29 @@
 										>
 									{/snippet}
 								</DropdownMenu.Item>
-								<DropdownMenu.Item>
+							{/if}
+							{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
+								<form method="POST" action="?/closeSignUp">
+									<input type="hidden" name="id" value={event.id} />
+									<DropdownMenu.Item class="w-full">
+										{#snippet child({ props })}
+											<button {...props} type="submit">Stäng anmälan</button>
+										{/snippet}
+									</DropdownMenu.Item>
+								</form>
+							{/if}
+							<DropdownMenu.Item>
+								{#snippet child({ props })}
+									<a
+										{...props}
+										href={resolve('/host/arrangorer/[id]', { id: event.id }) + fromQuery(manage)}
+										>Arrangörer</a
+									>
+								{/snippet}
+							</DropdownMenu.Item>
+							{#if canEditEvent(event)}
+								<DropdownMenu.Separator />
+								<DropdownMenu.Item variant="destructive">
 									{#snippet child({ props })}
 										<a
 											{...props}

@@ -20,6 +20,20 @@
 		editing?: boolean;
 	} = $props();
 	let values = $derived(form?.values ?? initial);
+	// The start decides what the other two times may be. The browser then refuses an end that is not
+	// after the start and a last sign-up time that is not before it, and the server checks the same.
+	// svelte-ignore state_referenced_locally
+	let startsAt = $state(values?.startsAt ?? '');
+
+	// A datetime-local value moved by some minutes. The time zone does not matter for that.
+	function shift(value: string, minutes: number) {
+		const time = value ? Date.parse(`${value}:00Z`) : NaN;
+		return Number.isNaN(time)
+			? undefined
+			: new Date(time + minutes * 60_000).toISOString().slice(0, 16);
+	}
+	let earliestEnd = $derived(shift(startsAt, 1));
+	let latestDeadline = $derived(shift(startsAt, -1));
 	// A preview of the chosen file, before it is uploaded.
 	let chosen = $state<string>();
 	let removeBanner = $state(false);
@@ -61,6 +75,30 @@
 				{#if form?.message}<p class="text-destructive sm:col-span-2" role="alert">
 						{form.message}
 					</p>{/if}
+				<div class="grid gap-2.5 sm:col-span-2">
+					<Label for="banner">Banner (valfri, JPEG, PNG eller WebP, högst 2 MB)</Label>
+					<Input
+						id="banner"
+						type="file"
+						name="banner"
+						class="h-11"
+						accept={bannerTypes.join(',')}
+						onchange={(event) => choose(event.currentTarget as HTMLInputElement)}
+					/>
+					{#if preview}<img
+							class="aspect-3/1 w-full rounded-md object-cover"
+							src={preview}
+							alt="Förhandsvisning av bannern"
+						/>{/if}
+					{#if values?.bannerUrl}<Label
+							><input
+								type="checkbox"
+								name="removeBanner"
+								class="size-4 accent-primary"
+								bind:checked={removeBanner}
+							/>Ta bort bannern</Label
+						>{/if}
+				</div>
 				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="title">Titel</Label>
 					<Input
@@ -95,30 +133,6 @@
 								>{category}</NativeSelect.Option
 							>{/each}
 					</NativeSelect.Root>
-				</div>
-				<div class="grid gap-2.5 sm:col-span-2">
-					<Label for="banner">Banner (valfri, JPEG, PNG eller WebP, högst 2 MB)</Label>
-					<Input
-						id="banner"
-						type="file"
-						name="banner"
-						class="h-11"
-						accept={bannerTypes.join(',')}
-						onchange={(event) => choose(event.currentTarget as HTMLInputElement)}
-					/>
-					{#if preview}<img
-							class="aspect-3/1 w-full rounded-md object-cover"
-							src={preview}
-							alt="Förhandsvisning av bannern"
-						/>{/if}
-					{#if values?.bannerUrl}<Label
-							><input
-								type="checkbox"
-								name="removeBanner"
-								class="size-4 accent-primary"
-								bind:checked={removeBanner}
-							/>Ta bort bannern</Label
-						>{/if}
 				</div>
 				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="summary">Kort sammanfattning</Label>
@@ -160,7 +174,7 @@
 						class="h-11"
 						type="datetime-local"
 						required
-						value={values?.startsAt ?? ''}
+						bind:value={startsAt}
 					/>
 				</div>
 				<div class="grid content-start gap-2">
@@ -171,6 +185,7 @@
 						class="h-11"
 						type="datetime-local"
 						required
+						min={earliestEnd}
 						value={values?.endsAt ?? ''}
 					/>
 				</div>
@@ -182,6 +197,7 @@
 						class="h-11"
 						type="datetime-local"
 						aria-describedby="deadline-hint"
+						max={latestDeadline}
 						value={values?.signupDeadline ?? ''}
 					/>
 					<span class="text-xs text-(--ui-muted)" id="deadline-hint"

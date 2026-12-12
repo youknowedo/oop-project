@@ -8,7 +8,10 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ cookies, url }) => {
 	await requireOrganizer(cookies, url);
-	return searchEvents(url.searchParams, (filters) => listHostEvents(cookies, filters));
+	// Finished events are not shown among the organizer's own events.
+	return searchEvents(url.searchParams, (filters) => listHostEvents(cookies, filters), {
+		hideFinished: true
+	});
 }) satisfies PageServerLoad;
 
 export const actions = {
