@@ -37,28 +37,27 @@
 	});
 </script>
 
-<!-- The shadcn table is bare by itself. A bordered card and a tinted header make it read as a table. -->
-<div class="overflow-hidden rounded-lg border bg-card">
-	<Table.Root>
-		<Table.Header class="bg-muted/50">
-			{#each table.getHeaderGroups() as group (group.id)}
-				<Table.Row>
-					{#each group.headers as header (header.id)}
-						<Table.Head
-							>{#if !header.isPlaceholder}<FlexRender {header} />{/if}</Table.Head
-						>
-					{/each}
-				</Table.Row>
-			{/each}
-		</Table.Header>
-		<Table.Body>
-			{#each table.getRowModel().rows as row (row.id)}
-				<Table.Row>
-					{#each row.getAllCells() as cell (cell.id)}
-						<Table.Cell class="px-4 py-3"><FlexRender {cell} /></Table.Cell>
-					{/each}
-				</Table.Row>
-			{/each}
-		</Table.Body>
-	</Table.Root>
-</div>
+<!-- The styling follows the data tables in Embedl Hub: no outer border, a hairline under the header
+and between rows, roomy cells and a faint hover. -->
+<Table.Root class="table-fixed">
+	<Table.Header class="shadow-[inset_0_-1px_0_var(--color-foreground)/0.1]">
+		{#each table.getHeaderGroups() as group (group.id)}
+			<Table.Row class="border-0 hover:bg-transparent">
+				{#each group.headers as header (header.id)}
+					<Table.Head class="h-auto px-4 py-4"
+						>{#if !header.isPlaceholder}<FlexRender {header} />{/if}</Table.Head
+					>
+				{/each}
+			</Table.Row>
+		{/each}
+	</Table.Header>
+	<Table.Body>
+		{#each table.getRowModel().rows as row (row.id)}
+			<Table.Row class="border-foreground/10 hover:bg-foreground/5">
+				{#each row.getAllCells() as cell (cell.id)}
+					<Table.Cell class="truncate px-4 py-2.5"><FlexRender {cell} /></Table.Cell>
+				{/each}
+			</Table.Row>
+		{/each}
+	</Table.Body>
+</Table.Root>
