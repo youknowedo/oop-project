@@ -18,11 +18,11 @@ insert into users (id, name, nick, role) values
     ('seed-noor', 'Noor Haddad', 'Noor', 'STUDENT')
 on conflict (id) do nothing;
 
-insert into user_food_preferences (user_id, position, food_preference) values
-    ('student', 0, 'Vegetarian'),
-    ('seed-kim', 0, 'Glutenfri'),
-    ('seed-noor', 0, 'Vegan'),
-    ('seed-noor', 1, 'Nötallergi');
+insert into user_food_preferences (user_id, food_preference) values
+    ('student', 'Vegetarian'),
+    ('seed-kim', 'Glutenfri'),
+    ('seed-noor', 'Vegan'),
+    ('seed-noor', 'Nötallergi');
 
 -- day is the number of days from today, negative for the past.
 insert into events (

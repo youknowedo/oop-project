@@ -201,7 +201,7 @@ classDiagram
         -String name
         -String nick
         -Role role
-        -List~String~ foodPreferences
+        -Set~String~ foodPreferences
         -String pictureUrl
     }
     class Event {
