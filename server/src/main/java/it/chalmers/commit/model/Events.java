@@ -86,7 +86,7 @@ public class Events {
         : search(
             search,
             page,
-            "(e.status <> :draft or e.poster.id = :viewerId)",
+            "(e.status <> :draft or exists (select 1 from e.organizers o where o.id = :viewerId))",
             Map.of("draft", EventStatus.DRAFT, "viewerId", viewer.getId()));
   }
 
@@ -95,10 +95,13 @@ public class Events {
     return search(search, page, "true", Map.of());
   }
 
-  /** Events belonging to one organizer, including their drafts. */
+  /** Events the user organizes, including drafts. */
   public List<Event> searchOwnedBy(User organizer, EventSearch search, EventPage page) {
     return search(
-        search, page, "e.poster.id = :organizerId", Map.of("organizerId", organizer.getId()));
+        search,
+        page,
+        "exists (select 1 from e.organizers o where o.id = :organizerId)",
+        Map.of("organizerId", organizer.getId()));
   }
 
   private List<Event> search(

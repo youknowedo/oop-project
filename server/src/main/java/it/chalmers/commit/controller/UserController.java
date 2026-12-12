@@ -10,6 +10,7 @@ import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
+import it.chalmers.commit.view.OrganizerView;
 import it.chalmers.commit.view.UserView;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +44,16 @@ public class UserController {
                   .update(user.getId(), stored -> apply(update, stored))
                   .orElseThrow(() -> HttpException.unauthorized("Unknown user"));
           return Response.ok(UserView.of(saved));
+        });
+
+    // For picking who to add to an event, so it only names users who can be added.
+    router.get(
+        "/api/organizers",
+        request -> {
+          CurrentUser.requireOrganizer(currentUser.of(request));
+          String text = request.queryParam("q").orElse("");
+          return Response.ok(
+              users.searchOrganizers(text, 10).stream().map(OrganizerView::of).toList());
         });
 
     router.get(
