@@ -55,10 +55,7 @@
 <div class="flex flex-wrap items-center gap-2">
 	{#each slots as slot, index (slot.key)}
 		<Select.Root type="single" bind:value={slot.value}>
-			<Select.Trigger
-				class="h-10 w-16 justify-center"
-				aria-label={`${label}, bokstav ${index + 1}`}
-			>
+			<Select.Trigger class="w-16 justify-center" aria-label={`${label}, bokstav ${index + 1}`}>
 				{slot.value ? show(slot.value) : '?'}
 			</Select.Trigger>
 			<Select.Content class="max-h-72">
@@ -71,16 +68,11 @@
 	<Button
 		type="button"
 		variant="outline"
-		size="sm"
 		disabled={slots.length >= maxScrambledAnswerLength}
 		onclick={add}>+ Bokstav</Button
 	>
-	<Button
-		type="button"
-		variant="outline"
-		size="sm"
-		disabled={slots.length <= 1}
-		onclick={() => slots.pop()}>Ta bort</Button
+	<Button type="button" variant="outline" disabled={slots.length <= 1} onclick={() => slots.pop()}
+		>Ta bort</Button
 	>
 </div>
 <span class="text-xs text-(--ui-muted)">
