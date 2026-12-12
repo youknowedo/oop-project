@@ -12,7 +12,7 @@
 
 <fieldset class="grid gap-3">
 	<legend class="mb-1 text-sm font-medium">Matpreferenser (valfritt)</legend>
-	<div class="grid gap-2.5 sm:grid-cols-2">
+	<div class="grid gap-2.5">
 		{#each foodOptions as option (option)}
 			<Label class="flex items-center gap-2.5 font-normal">
 				<Checkbox name="foodOption" value={option} checked={options.includes(option)} />
