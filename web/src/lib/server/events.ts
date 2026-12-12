@@ -24,7 +24,7 @@ export interface EventBody {
 	category: EventCategoryCode;
 	location: string;
 	organizer: string;
-	price: number;
+	price: number | null;
 	dressCode: string;
 	includesFood: boolean;
 	date: string;
