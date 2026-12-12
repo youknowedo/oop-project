@@ -35,7 +35,7 @@
 			<Input
 				id="foodOther"
 				name="foodOther"
-				class="h-8 min-w-0 flex-1 bg-card"
+				class="h-8 min-w-0 flex-1 bg-card text-sm"
 				maxlength={200}
 				placeholder="Till exempel nötallergi (flera med komma emellan)"
 				bind:value={other}

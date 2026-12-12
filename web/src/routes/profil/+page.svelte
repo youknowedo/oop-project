@@ -34,12 +34,16 @@
 			<p class="form-saved" role="status"><Icon name="check" size={18} />Profilen är sparad.</p>
 		{/if}
 		<div class="field">
-			<p class="label">Namn</p>
-			<p>{data.profile.name}</p>
-		</div>
-		<div class="field">
-			<p class="label">Nick</p>
-			<p>{data.profile.nick}</p>
+			<div class="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+				<div class="grid gap-2">
+					<p class="label">Namn</p>
+					<p>{data.profile.name}</p>
+				</div>
+				<div class="grid gap-2">
+					<p class="label">Nick</p>
+					<p>{data.profile.nick}</p>
+				</div>
+			</div>
 			<p class="field-help">
 				Namn och nick hämtas från Gamma vid varje inloggning. De visas för arrangörer när du anmäler
 				dig till ett event.
