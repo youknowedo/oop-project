@@ -87,6 +87,13 @@
 		background: var(--brand);
 		color: var(--ink);
 	}
+	:is(.bg-primary, .button:not(.button-secondary, .danger, :disabled), .selection-contrast) {
+		&::selection,
+		& *::selection {
+			background: var(--ink);
+			color: var(--surface);
+		}
+	}
 }
 
 @layer shared {

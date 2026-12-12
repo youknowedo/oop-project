@@ -3,9 +3,9 @@
 	import EventFilters from '#lib/features/events/components/EventFilters.svelte';
 	import EventList from '#lib/features/events/components/EventList.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
+	let canManageEvents = $derived(data.user?.role === 'ORGANIZER' || data.user?.role === 'ADMIN');
 </script>
 
 <svelte:head>
@@ -38,9 +38,17 @@
 				Sittningar, spontant häng och allt däremellan.<br class="max-[900px]:hidden" /> Hitta ditt nästa
 				event — vi ses där.
 			</p>
-			<Button class="mt-7 h-11 gap-3 px-5" href="#events"
-				>Hitta ditt nästa event <Icon name="arrow" size={18} /></Button
-			>
+			<div class="mt-7 flex flex-wrap gap-3">
+				{#if canManageEvents}
+					<a class="button" href={resolve('/host/skapa')}>
+						<Icon name="plus" size={18} /> Lägg upp event
+					</a>
+					<a class="button button-secondary" href={resolve('/host')}>Mina event</a>
+				{/if}
+				<a class="button" class:button-secondary={canManageEvents} href="#events">
+					Hitta ditt nästa event <Icon name="arrow" size={18} />
+				</a>
+			</div>
 		</div>
 		<div
 			class="relative w-full max-w-[390px] justify-self-center px-2.5 pt-6 pb-12 max-[720px]:mt-[22px] max-[720px]:mb-[30px] max-[720px]:max-w-[300px] max-[720px]:pb-9"
@@ -59,7 +67,7 @@
 				/></svg
 			>
 			<div
-				class="flex -rotate-5 rounded-[7px] border-[1.5px] border-(--ink) bg-(--brand) shadow-[8px_8px_0_var(--ink)]"
+				class="selection-contrast flex -rotate-5 rounded-[7px] border-[1.5px] border-(--ink) bg-(--brand) shadow-[8px_8px_0_var(--ink)]"
 			>
 				<div class="flex-1 p-7 max-[900px]:p-[22px]">
 					<span class="text-[9px] font-semibold tracking-[0.12em] uppercase">Din biljett till</span>
