@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import * as Select from '#lib/components/ui/select/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { maxScrambledAnswerLength } from '../types.ts';
 
@@ -38,7 +39,7 @@
 
 	onMount(add);
 
-	const show = (character: string) => (character === ' ' ? '␣ (mellanslag)' : character);
+	const show = (character: string) => (character === ' ' ? '␣' : character);
 </script>
 
 <input type="hidden" {name} value={answer} />
@@ -53,16 +54,19 @@
 />
 <div class="flex flex-wrap items-center gap-2">
 	{#each slots as slot, index (slot.key)}
-		<select
-			class="h-10 w-16 rounded-md border bg-background px-2 text-center"
-			aria-label={`${label}, bokstav ${index + 1}`}
-			bind:value={slot.value}
-		>
-			<option value="">?</option>
-			{#each slot.options as character (character)}
-				<option value={character}>{show(character)}</option>
-			{/each}
-		</select>
+		<Select.Root type="single" bind:value={slot.value}>
+			<Select.Trigger
+				class="h-10 w-16 justify-center"
+				aria-label={`${label}, bokstav ${index + 1}`}
+			>
+				{slot.value ? show(slot.value) : '?'}
+			</Select.Trigger>
+			<Select.Content class="max-h-72">
+				{#each slot.options as character (character)}
+					<Select.Item value={character} label={show(character)} />
+				{/each}
+			</Select.Content>
+		</Select.Root>
 	{/each}
 	<Button
 		type="button"
