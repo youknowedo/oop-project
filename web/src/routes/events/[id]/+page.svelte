@@ -61,6 +61,14 @@
 			<div class="mb-5 flex items-center gap-3.5">
 				<Badge variant="outline">{event.category}</Badge>
 				{#if cancelled}<Badge variant="destructive">Inställt</Badge>{/if}
+				{#if data.registration}
+					<Badge variant="secondary">
+						<Icon name="check" size={14} />
+						{data.registration.status === 'ATTENDING'
+							? 'Du är anmäld'
+							: `Du står i kön${data.registration.queuePosition ? `, plats ${data.registration.queuePosition}` : ''}`}
+					</Badge>
+				{/if}
 			</div>
 			<div class="flex items-center gap-4">
 				<time
@@ -99,12 +107,6 @@
 				<div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
 					{#if data.registration}
 						<!-- Leaving goes through the sign-up page's cancel action, which brings you back here. -->
-						<span class="inline-flex h-11 items-center gap-2 font-medium">
-							<Icon name="check" size={18} />
-							{data.registration.status === 'ATTENDING'
-								? 'Du är anmäld'
-								: `Du står i kön${data.registration.queuePosition ? `, plats ${data.registration.queuePosition}` : ''}`}
-						</span>
 						{#if canLeave}
 							<form
 								method="POST"
