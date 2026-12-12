@@ -1,6 +1,8 @@
 import { ApiError } from '#lib/server/api.ts';
-import { listSignUps } from '#lib/server/events.ts';
-import type { PageServerLoad } from './$types';
+import { fail } from '@sveltejs/kit';
+import { actionError } from '#lib/server/api.ts';
+import { listSignUps, setPaid } from '#lib/server/events.ts';
+import type { Actions, PageServerLoad } from './$types';
 
 // The sign-up list is for the people who run the event. The API answers 403 or 404 for everyone
 // else, so those get no list and the page leaves the section out. Having the list is also how the
@@ -18,3 +20,18 @@ export const load = (async ({ parent, cookies }) => {
 		throw error;
 	}
 }) satisfies PageServerLoad;
+
+// Marks a guest as having paid, or not. The API only lets the event's organizers do it.
+export const actions = {
+	paid: async ({ params, cookies, request, url }) => {
+		const data = await request.formData();
+		const userId = data.get('userId');
+		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
+		try {
+			await setPaid(cookies, params.id, userId, data.get('paid') === 'true');
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, { message: 'Det gick inte att ändra betalningsstatusen.' });
+		}
+	}
+} satisfies Actions;

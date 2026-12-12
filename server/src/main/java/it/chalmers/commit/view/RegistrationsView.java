@@ -12,8 +12,6 @@ public record RegistrationsView(List<RegistrationView> attendees, List<Registrat
   }
 
   private static List<RegistrationView> views(List<Registration> registrations) {
-    return registrations.stream()
-        .map(registration -> RegistrationView.of(registration.getUser()))
-        .toList();
+    return registrations.stream().map(RegistrationView::of).toList();
   }
 }

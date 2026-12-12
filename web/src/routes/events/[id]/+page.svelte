@@ -92,6 +92,11 @@
 				<p class="flex items-center gap-2.5">
 					<Icon name="ticket" size={18} />{formatPrice(event.price)}
 				</p>
+				{#if event.ticketOptions.length}<p class="flex flex-wrap items-center gap-x-4 gap-y-1">
+						{#each event.ticketOptions as option (option.id)}<span
+								>{option.name}: {formatPrice(option.price)}</span
+							>{/each}
+					</p>{/if}
 				{#if event.dressCode.trim()}<p class="flex items-center gap-2.5">
 						<Icon name="shirt" size={18} />{event.dressCode}
 					</p>{/if}
@@ -99,6 +104,10 @@
 						<Icon name="utensils" size={18} />Mat ingår
 					</p>{/if}
 			</div>
+			{#if event.paymentInstructions}<div class="panel mt-6 max-w-[620px]">
+					<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
+					<p class="text-sm whitespace-pre-line">{event.paymentInstructions}</p>
+				</div>{/if}
 			{#if cancelled}
 				<p class="mt-6 text-sm text-destructive">
 					<strong>Inställt.</strong> Eventet blir inte av.
@@ -165,7 +174,7 @@
 						{attendees.length} av {event.capacity} platser
 					</p>
 					{#if attendees.length}
-						<ParticipantTable people={attendees} sortable />
+						<ParticipantTable people={attendees} sortable eventId={event.id} paymentStatus />
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
 					{/if}

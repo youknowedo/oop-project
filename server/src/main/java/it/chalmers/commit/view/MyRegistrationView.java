@@ -12,7 +12,8 @@ import java.util.stream.Stream;
  * One of the current user's registrations. The status is {@code ATTENDING} or {@code QUEUED}, and
  * the queue position (starting at 1) is only set while queued.
  */
-public record MyRegistrationView(EventView event, String status, Integer queuePosition) {
+public record MyRegistrationView(
+    EventView event, String status, Integer queuePosition, TicketOptionView ticket, boolean paid) {
 
   /** The user's registration for the event, or empty if they have none. */
   public static Optional<MyRegistrationView> of(Event event, User user) {
@@ -27,6 +28,10 @@ public record MyRegistrationView(EventView event, String status, Integer queuePo
                     registration.getStatus().name(),
                     registration.getStatus() == RegistrationStatus.QUEUED
                         ? queue.indexOf(registration) + 1
-                        : null));
+                        : null,
+                    registration.getTicketOption() == null
+                        ? null
+                        : TicketOptionView.of(registration.getTicketOption()),
+                    registration.isPaid()));
   }
 }
