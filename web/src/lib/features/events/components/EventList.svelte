@@ -72,6 +72,9 @@
 			);
 			cards.forEach((card, i) => {
 				if (margins[i]) card.style.marginTop = `${margins[i]}px`;
+				// The action menu sits below the card's own banner, on the card itself.
+				const banner = card.querySelector<HTMLElement>('.countdown');
+				card.style.setProperty('--banner', `${banner?.offsetHeight ?? 0}px`);
 			});
 		}
 
@@ -102,7 +105,7 @@
 						<DropdownMenu.Trigger
 							class={cn(
 								buttonVariants({ variant: 'outline', size: 'icon' }),
-								'absolute top-2 right-2 z-10 bg-card'
+								'absolute top-[calc(var(--banner,0px)+--spacing(2))] right-2 z-10 bg-card'
 							)}
 							aria-label={`Åtgärder för ${event.title}`}
 						>
