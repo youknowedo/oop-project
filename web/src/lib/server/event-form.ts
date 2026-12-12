@@ -16,6 +16,7 @@ export function eventFormValues(event: StudentEvent) {
 		category: event.category,
 		organizer: event.organizer,
 		location: event.location,
+		dressCode: event.dressCode,
 		startsAt: localDateTime(event.startsAt),
 		endsAt: localDateTime(event.endsAt),
 		// Empty when sign-up closes at the start, so the deadline follows a new start time.
@@ -46,6 +47,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		category: field('category'),
 		organizer: field('organizer'),
 		location: field('location'),
+		dressCode: field('dressCode'),
 		startsAt: field('startsAt'),
 		endsAt: field('endsAt'),
 		signupDeadline: field('signupDeadline'),
@@ -62,6 +64,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			return invalid('Titel, arrangör och plats måste innehålla mellan 1 och 120 tecken vardera.');
 		}
 	}
+	if (values.dressCode.length > 120) return invalid('Klädkoden får vara högst 120 tecken.');
 	if (!values.summary || values.summary.length > 240 || values.description.length > 4000) {
 		return invalid(
 			'Skriv en kort sammanfattning på högst 240 tecken. Beskrivningen får vara högst 4 000 tecken.'
@@ -109,7 +112,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			price,
 			capacity,
 			signupDeadline: values.signupDeadline || null,
-			dressCode: original?.dressCode ?? 'Valfri',
+			dressCode: values.dressCode,
 			includesFood: values.includesFood
 		} satisfies EventBody,
 		banner,
