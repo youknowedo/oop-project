@@ -12,8 +12,8 @@
 	{@const name = `question-${question.id}`}
 	<fieldset class="grid gap-2">
 		<legend class="mb-1 text-sm font-medium">
-			{question.prompt}{#if !question.required}<span class="font-normal text-(--ui-muted)">
-					(valfritt)</span
+			{question.prompt}{#if !question.required}{' '}<span class="font-normal text-(--ui-muted)"
+					>(valfritt)</span
 				>{/if}
 		</legend>
 		{#if question.type === 'TEXT'}
