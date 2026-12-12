@@ -6,6 +6,22 @@ export interface User {
 	foodPreferences: string[];
 	/** Missing for users without a picture, such as the dev users. */
 	pictureUrl?: string | null;
+	/** False until the user has accepted how their data is handled. */
+	consented: boolean;
+}
+
+// Everything stored about the user, from GET /api/me/data.
+export interface MyData {
+	id: string;
+	name: string;
+	nick: string;
+	email: string | null;
+	pictureUrl: string | null;
+	role: User['role'];
+	foodPreferences: string[];
+	consentedAt: string | null;
+	registrations: { eventId: string; eventName: string; status: 'ATTENDING' | 'QUEUED' }[];
+	organizedEvents: { eventId: string; eventName: string; creator: boolean }[];
 }
 
 // A group the user is in according to Gamma.

@@ -42,7 +42,7 @@ public class Main {
     CurrentUser currentUser = new CurrentUser(cookies);
     new LogoutController(cookies).register(router);
     new EventController(currentUser, events, users).register(router);
-    new UserController(currentUser, users, events).register(router);
+    new UserController(currentUser, cookies, users, events).register(router);
     new AdminController(currentUser, events).register(router);
 
     Optional<GammaClient> gammaClient = settings.gamma().map(GammaClient::new);

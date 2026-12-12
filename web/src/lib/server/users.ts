@@ -1,6 +1,6 @@
 import type { Cookies } from '@sveltejs/kit';
-import type { Group, User } from '#lib/features/users/types.ts';
-import { api, ApiError } from './api.ts';
+import type { Group, MyData, User } from '#lib/features/users/types.ts';
+import { api, ApiError, sessionCookie } from './api.ts';
 
 export interface ProfileUpdate {
 	foodPreferences: string[];
@@ -18,4 +18,19 @@ export async function myGroups(cookies: Cookies): Promise<Group[] | null> {
 		if (!(error instanceof ApiError) || error.status !== 502) throw error;
 		return null;
 	}
+}
+
+export function giveConsent(cookies: Cookies): Promise<User> {
+	return api<User>(cookies, '/me/consent', { method: 'POST' });
+}
+
+export function myData(cookies: Cookies): Promise<MyData> {
+	return api<MyData>(cookies, '/me/data');
+}
+
+// Deletes the account and everything tied to it. The browser's session cookie is removed too, since
+// the API's own Set-Cookie only reaches the web server.
+export async function deleteAccount(cookies: Cookies) {
+	await api(cookies, '/me', { method: 'DELETE' });
+	cookies.delete(sessionCookie, { path: '/' });
 }

@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Objects;
@@ -60,6 +61,10 @@ public class User {
   // Null if there is no picture, as for the dev users.
   @Column(name = "picture_url", length = Length.LONG32)
   private String pictureUrl;
+
+  // Null until the user has accepted how their data is handled.
+  @Column(name = "consented_at")
+  private Instant consentedAt;
 
   /** For Hibernate, which fills in the fields itself. */
   protected User() {}
@@ -117,6 +122,23 @@ public class User {
 
   public boolean isAdmin() {
     return getRole() == UserRole.ADMIN;
+  }
+
+  /** Whether the user has accepted how their personal data is handled. */
+  public boolean hasConsented() {
+    return consentedAt != null;
+  }
+
+  /** When the user accepted, or empty if they have not. */
+  public Optional<Instant> getConsentedAt() {
+    return Optional.ofNullable(consentedAt);
+  }
+
+  /** Records that the user accepts. Accepting again keeps the first time. */
+  public void giveConsent(Instant now) {
+    if (consentedAt == null) {
+      this.consentedAt = Objects.requireNonNull(now, "Time is required");
+    }
   }
 
   /** The address of the user's profile picture, or null if there is none. */
