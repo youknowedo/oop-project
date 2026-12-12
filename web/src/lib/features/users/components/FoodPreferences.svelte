@@ -14,7 +14,7 @@
 
 <fieldset class="grid gap-3">
 	<legend class="mb-1 text-sm font-medium">
-		Matpreferenser <span class="ml-1 font-normal text-(--ui-muted)">(valfritt)</span>
+		Matpreferenser<span class="ml-1 font-normal text-(--ui-muted)">(valfritt)</span>
 	</legend>
 	<div class="grid">
 		{#each foodOptions as option (option)}
