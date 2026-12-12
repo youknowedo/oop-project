@@ -4,6 +4,8 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { maxTextAnswerLength, scaleValues, type SignUpQuestion } from '../types.ts';
 
+	import ScrambledInput from './ScrambledInput.svelte';
+
 	let { questions }: { questions: SignUpQuestion[] } = $props();
 </script>
 
@@ -23,6 +25,8 @@
 				required={question.required}
 				aria-label={question.prompt}
 			/>
+		{:else if question.type === 'SCRAMBLED'}
+			<ScrambledInput {name} required={question.required} label={question.prompt} />
 		{:else if question.type === 'SCALE'}
 			<div class="flex flex-wrap gap-2">
 				{#each scaleValues as value (value)}

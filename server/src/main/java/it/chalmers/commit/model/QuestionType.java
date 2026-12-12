@@ -9,7 +9,9 @@ public enum QuestionType {
   /** One or more of the question's options. */
   MULTIPLE_CHOICE,
   /** A whole number from 1 to 5. */
-  SCALE;
+  SCALE,
+  /** Free text that is put together one letter at a time from dropdowns, for fun. */
+  SCRAMBLED;
 
   boolean hasOptions() {
     return this == SINGLE_CHOICE || this == MULTIPLE_CHOICE;
