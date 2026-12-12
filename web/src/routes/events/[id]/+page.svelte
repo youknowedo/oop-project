@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import ParticipantTable from '#lib/features/events/components/ParticipantTable.svelte';
 	import { canEditEvent } from '#lib/features/events/types.ts';
+	import { fromQuery } from '#lib/features/events/manage.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Countdown from '#lib/features/events/components/Countdown.svelte';
 	import {
@@ -31,27 +32,28 @@
 	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={`${resolve('/')}#events`}
 		><Icon name="arrow-left" size={17} />Alla event</Button
 	>
-	{#if event.bannerUrl}
-		<!-- The countdown, when there is one, is joined to the bottom of the banner. -->
-		<div class="mb-8 overflow-hidden rounded-xl">
+	<!-- An event without a banner gets the same placeholder as its card. The countdown, when there is
+	one, is joined to the bottom of the banner. -->
+	<div class="mb-8 overflow-hidden rounded-xl">
+		{#if event.bannerUrl}
 			<img class="aspect-3/1 w-full object-cover" src={event.bannerUrl} alt="" />
-			{#if event.status === 'PUBLISHED'}
-				<Countdown
-					class="border-b-0"
-					startsAt={event.startsAt}
-					endsAt={event.endsAt}
-					signupDeadline={event.registrationDeadline}
-				/>
-			{/if}
-		</div>
-	{:else if event.status === 'PUBLISHED'}
-		<Countdown
-			class="mb-6 rounded-lg"
-			startsAt={event.startsAt}
-			endsAt={event.endsAt}
-			signupDeadline={event.registrationDeadline}
-		/>
-	{/if}
+		{:else}
+			<div
+				class="flex aspect-3/1 w-full items-center justify-center bg-muted text-muted-foreground"
+				aria-hidden="true"
+			>
+				<Icon name="ticket" size={40} />
+			</div>
+		{/if}
+		{#if event.status === 'PUBLISHED'}
+			<Countdown
+				class="border-b-0"
+				startsAt={event.startsAt}
+				endsAt={event.endsAt}
+				signupDeadline={event.registrationDeadline}
+			/>
+		{/if}
+	</div>
 	<div class="grid grid-cols-1 items-start gap-8">
 		<article>
 			<div class="mb-5 flex items-center gap-3.5">
@@ -106,6 +108,14 @@
 					{:else}<Button class="h-11" disabled
 							>{registrationLabels[event.registrationStatus]}</Button
 						>{/if}
+					{#if data.canManage && canEditEvent(event)}
+						<Button
+							variant="outline"
+							class="h-11"
+							href={resolve('/host/redigera/[id]', { id: event.id }) +
+								fromQuery(data.user?.role === 'ADMIN' ? 'admin' : 'host')}>Redigera event</Button
+						>
+					{/if}
 					<div class="text-xs text-(--ui-muted)">
 						<p class={[event.registrationStatus === 'open' && 'text-(--brand-dark)']}>
 							{registrationLabels[
