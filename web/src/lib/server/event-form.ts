@@ -24,7 +24,7 @@ export function eventFormValues(event: StudentEvent) {
 				? ''
 				: localDateTime(event.registrationDeadline),
 		capacity: String(event.capacity),
-		price: String(event.price),
+		price: event.price === null ? '' : String(event.price),
 		includesFood: event.includesFood,
 		bannerUrl: event.bannerUrl
 	};
@@ -86,15 +86,16 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	if (deadline && Date.parse(deadline) >= Date.parse(startsAt))
 		return invalid('Sista anmälan måste vara före att eventet börjar.');
 	const capacity = Number(values.capacity);
-	const price = Number(values.price);
+	// Empty means the price is not decided yet, which is not the same as 0 (free).
+	const price = values.price === '' ? null : Number(values.price);
 	// The API stores both as 32-bit integers.
 	const maxNumber = 2_147_483_647;
 	if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > maxNumber)
 		return invalid('Ange minst en plats.');
 	if (original && capacity < original.capacity - original.spotsLeft)
 		return invalid('Antalet platser måste rymma alla som redan är anmälda.');
-	if (!values.price || !Number.isSafeInteger(price) || price < 0 || price > maxNumber)
-		return invalid('Ange priset i hela kronor, minst 0.');
+	if (price !== null && (!Number.isSafeInteger(price) || price < 0 || price > maxNumber))
+		return invalid('Ange priset i hela kronor, minst 0, eller lämna fältet tomt.');
 
 	return {
 		body: {

@@ -224,9 +224,12 @@
 						class="h-11"
 						type="number"
 						min={0}
-						required
-						value={values?.price ?? '0'}
+						placeholder="Ej bestämt"
+						value={values?.price ?? ''}
 					/>
+					<span class="text-xs text-(--ui-muted)"
+						>Lämna tomt om priset inte är bestämt. 0 betyder gratis.</span
+					>
 				</div>
 				<Label class="sm:col-span-2"
 					><input
