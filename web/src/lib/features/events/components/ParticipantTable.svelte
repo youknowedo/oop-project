@@ -37,25 +37,28 @@
 	});
 </script>
 
-<Table.Root>
-	<Table.Header>
-		{#each table.getHeaderGroups() as group (group.id)}
-			<Table.Row>
-				{#each group.headers as header (header.id)}
-					<Table.Head
-						>{#if !header.isPlaceholder}<FlexRender {header} />{/if}</Table.Head
-					>
-				{/each}
-			</Table.Row>
-		{/each}
-	</Table.Header>
-	<Table.Body>
-		{#each table.getRowModel().rows as row (row.id)}
-			<Table.Row>
-				{#each row.getAllCells() as cell (cell.id)}
-					<Table.Cell><FlexRender {cell} /></Table.Cell>
-				{/each}
-			</Table.Row>
-		{/each}
-	</Table.Body>
-</Table.Root>
+<!-- The shadcn table is bare by itself. A bordered card and a tinted header make it read as a table. -->
+<div class="overflow-hidden rounded-lg border bg-card">
+	<Table.Root>
+		<Table.Header class="bg-muted/50">
+			{#each table.getHeaderGroups() as group (group.id)}
+				<Table.Row>
+					{#each group.headers as header (header.id)}
+						<Table.Head
+							>{#if !header.isPlaceholder}<FlexRender {header} />{/if}</Table.Head
+						>
+					{/each}
+				</Table.Row>
+			{/each}
+		</Table.Header>
+		<Table.Body>
+			{#each table.getRowModel().rows as row (row.id)}
+				<Table.Row>
+					{#each row.getAllCells() as cell (cell.id)}
+						<Table.Cell class="px-4 py-3"><FlexRender {cell} /></Table.Cell>
+					{/each}
+				</Table.Row>
+			{/each}
+		</Table.Body>
+	</Table.Root>
+</div>
