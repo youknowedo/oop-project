@@ -4,8 +4,8 @@
 
 	let {
 		ref = $bindable(null),
-		value = $bindable(''),
 		class: className,
+		value = $bindable(''),
 		...restProps
 	}: RadioGroupPrimitive.RootProps = $props();
 </script>
@@ -14,6 +14,6 @@
 	bind:ref
 	bind:value
 	data-slot="radio-group"
-	class={cn('grid gap-2', className)}
+	class={cn('grid w-full gap-2', className)}
 	{...restProps}
 />
