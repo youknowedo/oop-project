@@ -121,6 +121,15 @@
 									{/snippet}
 								</DropdownMenu.Item>
 							{/if}
+							<DropdownMenu.Item>
+								{#snippet child({ props })}
+									<a
+										{...props}
+										href={resolve('/host/arrangorer/[id]', { id: event.id }) + fromQuery(manage)}
+										>Arrangörer</a
+									>
+								{/snippet}
+							</DropdownMenu.Item>
 							{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
 								<form method="POST" action="?/closeSignUp">
 									<input type="hidden" name="id" value={event.id} />

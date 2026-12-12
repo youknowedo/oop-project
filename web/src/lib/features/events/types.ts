@@ -79,3 +79,12 @@ export interface SignUpList {
 	attendees: Participant[];
 	queue: Participant[];
 }
+
+// A user who can manage an event, or who can be added to it.
+export interface Organizer {
+	id: string;
+	name: string;
+	nick: string;
+	// The one who created the event. They cannot be removed.
+	creator: boolean;
+}
