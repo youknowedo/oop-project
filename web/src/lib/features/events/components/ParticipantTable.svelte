@@ -28,7 +28,13 @@
 	});
 	const nameColumns: ColumnDef<typeof features, Participant>[] = [
 		{ accessorKey: 'userName', header: 'Namn' },
-		{ accessorKey: 'userNick', header: 'Smeknamn' }
+		{ accessorKey: 'userNick', header: 'Smeknamn' },
+		{
+			id: 'foodPreferences',
+			header: 'Matpreferenser',
+			accessorFn: (person) => person.foodPreferences.join(', '),
+			cell: ({ row }) => row.original.foodPreferences.join(', ') || '–'
+		}
 	];
 	// A queue is numbered because the order is what matters there. Whether the table is a queue
 	// does not change while it is shown.
