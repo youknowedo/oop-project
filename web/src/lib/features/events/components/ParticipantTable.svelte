@@ -1,12 +1,31 @@
 <script lang="ts">
-	import { createTable, FlexRender, tableFeatures, type ColumnDef } from '@tanstack/svelte-table';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
+	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
+	import {
+		createSortedRowModel,
+		createTable,
+		FlexRender,
+		rowSortingFeature,
+		sortFn_text,
+		tableFeatures,
+		type ColumnDef
+	} from '@tanstack/svelte-table';
 	import * as Table from '#lib/components/ui/table/index.ts';
 	import type { Participant } from '../types.ts';
 
-	let { people, numbered = false }: { people: Participant[]; numbered?: boolean } = $props();
+	let {
+		people,
+		numbered = false,
+		sortable = false
+	}: { people: Participant[]; numbered?: boolean; sortable?: boolean } = $props();
 
-	// The table needs no features beyond the core ones: it only shows the rows in the order given.
-	const features = tableFeatures({});
+	// Sorting is switched on per table. A queue stays in the order people will get a spot.
+	const features = tableFeatures({
+		rowSortingFeature,
+		sortedRowModel: createSortedRowModel(),
+		sortFns: { text: sortFn_text }
+	});
 	const nameColumns: ColumnDef<typeof features, Participant>[] = [
 		{ accessorKey: 'userName', header: 'Namn' },
 		{ accessorKey: 'userNick', header: 'Smeknamn' }
@@ -27,13 +46,19 @@
 		...nameColumns
 	];
 
+	const ariaSort = (direction: false | 'asc' | 'desc') =>
+		direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none';
+
 	const table = createTable({
 		features,
 		columns,
 		get data() {
 			return people;
 		},
-		getRowId: (person) => person.userId
+		getRowId: (person) => person.userId,
+		get enableSorting() {
+			return sortable;
+		}
 	});
 </script>
 
@@ -44,8 +69,28 @@
 				<Table.Row>
 					{#each group.headers as header (header.id)}
 						<Table.Head
-							>{#if !header.isPlaceholder}<FlexRender {header} />{/if}</Table.Head
+							aria-sort={header.column.getCanSort()
+								? ariaSort(header.column.getIsSorted())
+								: undefined}
 						>
+							{#if !header.isPlaceholder}
+								{#if header.column.getCanSort()}
+									{@const sort = header.column.getIsSorted()}
+									<button
+										type="button"
+										class="flex cursor-pointer items-center gap-2 font-medium select-none"
+										onclick={header.column.getToggleSortingHandler()}
+									>
+										<FlexRender {header} />
+										{#if sort === 'asc'}<ArrowUp size={16} />
+										{:else if sort === 'desc'}<ArrowDown size={16} />
+										{:else}<ArrowUpDown size={16} class="opacity-40" />{/if}
+									</button>
+								{:else}
+									<FlexRender {header} />
+								{/if}
+							{/if}
+						</Table.Head>
 					{/each}
 				</Table.Row>
 			{/each}

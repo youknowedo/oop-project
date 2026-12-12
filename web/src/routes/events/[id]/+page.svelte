@@ -138,7 +138,7 @@
 						{attendees.length} av {event.capacity} platser
 					</p>
 					{#if attendees.length}
-						<ParticipantTable people={attendees} />
+						<ParticipantTable people={attendees} sortable />
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
 					{/if}
