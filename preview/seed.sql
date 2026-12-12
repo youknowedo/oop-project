@@ -123,3 +123,48 @@ join (values
     ('seed-kim', 'Hur taggad är du?', '3')
 ) as answer(user_id, prompt, value) on answer.user_id = r.user_id and answer.prompt = q.prompt
 where r.event_id = 'seed-sittning';
+
+-- An open event with room and no sign-ups, with one question of each type, required and optional,
+-- for trying the sign-up form. A draft with questions is there for trying the editor.
+insert into events (
+    id, poster_id, name, summary, description, category, location, organizer, price, dress_code,
+    includes_food, start_date, end_date, signup_deadline, capacity, status)
+select
+    id, 'organizer', name, 'Ett event med frågor att svara på vid anmälan.', 'Testa anmälan med egna frågor.',
+    'PUB', 'Hubben', 'P.R.I.T.', 0, '', false,
+    current_date + 14 + time '18:00', current_date + 14 + time '22:00',
+    current_date + 13 + time '23:59', 30, status
+from (values
+    ('seed-quiz', 'Frågekväll', 'PUBLISHED'),
+    ('seed-quiz-draft', 'Frågekväll (utkast)', 'DRAFT')
+) as event(id, name, status);
+
+insert into event_organizers (event_id, user_id) values
+    ('seed-quiz', 'organizer'),
+    ('seed-quiz-draft', 'organizer')
+on conflict do nothing;
+
+insert into signup_questions (event_id, position, prompt, type, required)
+select event.id, question.position, question.prompt, question.type, question.required
+from (values ('seed-quiz'), ('seed-quiz-draft')) as event(id)
+cross join (values
+    (0, 'Vad heter ditt lag?', 'TEXT', true),
+    (1, 'Något vi borde veta? (allergier, hörsel…)', 'TEXT', false),
+    (2, 'Vilken kategori är du bäst på?', 'SINGLE_CHOICE', true),
+    (3, 'Vilka dagar kan du hjälpa till att bygga upp?', 'MULTIPLE_CHOICE', false),
+    (4, 'Hur bra är du på frågesport?', 'SCALE', true)
+) as question(position, prompt, type, required);
+
+insert into signup_question_options (question_id, position, label)
+select q.id, option.position, option.label
+from signup_questions q
+join (values
+    ('Vilken kategori är du bäst på?', 0, 'Historia'),
+    ('Vilken kategori är du bäst på?', 1, 'Musik'),
+    ('Vilken kategori är du bäst på?', 2, 'Film'),
+    ('Vilken kategori är du bäst på?', 3, 'Data'),
+    ('Vilka dagar kan du hjälpa till att bygga upp?', 0, 'Måndag'),
+    ('Vilka dagar kan du hjälpa till att bygga upp?', 1, 'Tisdag'),
+    ('Vilka dagar kan du hjälpa till att bygga upp?', 2, 'Onsdag')
+) as option(prompt, position, label) on option.prompt = q.prompt
+where q.event_id in ('seed-quiz', 'seed-quiz-draft');
