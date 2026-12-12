@@ -62,9 +62,17 @@ public class User {
   @Column(name = "picture_url", length = Length.LONG32)
   private String pictureUrl;
 
-  // Null until the user has accepted how their data is handled.
+  // When the user accepted the privacy notice, and which version. Both null until they have.
   @Column(name = "consented_at")
   private Instant consentedAt;
+
+  @Column(name = "notice_version")
+  private Integer noticeVersion;
+
+  // When the user agreed to their food preferences being saved. Null if they have not, and then
+  // there are no preferences.
+  @Column(name = "food_consented_at")
+  private Instant foodConsentedAt;
 
   /** For Hibernate, which fills in the fields itself. */
   protected User() {}
@@ -79,6 +87,9 @@ public class User {
   }
 
   public void addFoodPreference(String foodPreference) {
+    if (foodConsentedAt == null) {
+      throw new IllegalArgumentException("Food preferences need the user's consent");
+    }
     foodPreferences.add(Objects.requireNonNull(foodPreference, "Food preference is required"));
   }
 
@@ -124,21 +135,37 @@ public class User {
     return getRole() == UserRole.ADMIN;
   }
 
-  /** Whether the user has accepted how their personal data is handled. */
-  public boolean hasConsented() {
-    return consentedAt != null;
+  /** Whether the user has accepted the current version of the privacy notice. */
+  public boolean hasAcceptedNotice() {
+    return noticeVersion != null && noticeVersion >= PrivacyNotice.VERSION;
   }
 
-  /** When the user accepted, or empty if they have not. */
+  /** When the user last accepted the privacy notice, or empty if they have not. */
   public Optional<Instant> getConsentedAt() {
     return Optional.ofNullable(consentedAt);
   }
 
-  /** Records that the user accepts. Accepting again keeps the first time. */
-  public void giveConsent(Instant now) {
-    if (consentedAt == null) {
-      this.consentedAt = Objects.requireNonNull(now, "Time is required");
+  /** Records that the user has read and accepts the current version of the privacy notice. */
+  public void acceptNotice(Instant now) {
+    this.consentedAt = Objects.requireNonNull(now, "Time is required");
+    this.noticeVersion = PrivacyNotice.VERSION;
+  }
+
+  public boolean hasFoodConsent() {
+    return foodConsentedAt != null;
+  }
+
+  /** Records that the user agrees to their food preferences being saved. */
+  public void giveFoodConsent(Instant now) {
+    if (foodConsentedAt == null) {
+      this.foodConsentedAt = Objects.requireNonNull(now, "Time is required");
     }
+  }
+
+  /** Takes the food consent back, which also removes the saved preferences. */
+  public void withdrawFoodConsent() {
+    this.foodConsentedAt = null;
+    foodPreferences.clear();
   }
 
   /** The address of the user's profile picture, or null if there is none. */

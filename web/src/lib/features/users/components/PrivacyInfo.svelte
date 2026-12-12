@@ -30,6 +30,28 @@
 			<strong>De som driver tjänsten</strong> kan läsa databasen där allt ovan ligger.
 		</li>
 	</ul>
+	<h2 id="basis-heading">Varför, och hur länge</h2>
+	<ul>
+		<li>
+			Namn, nick och anmälningar behövs för att du ska kunna anmäla dig till event och för att
+			arrangörerna ska kunna genomföra dem. Du behöver inte samtycka till det, men du behöver kunna
+			läsa den här informationen.
+		</li>
+		<li>
+			Matpreferenser sparas bara om du samtycker till det, i rutan där du anger dem. Du kan ta
+			tillbaka samtycket när som helst.
+		</li>
+		<li>
+			Uppgifterna sparas tills du tar bort ditt konto. <!-- TODO(team): bestäm en gallringstid för inaktiva konton -->
+		</li>
+		<li>
+			Personuppgiftsansvarig: IT-sektionen vid Chalmers. <!-- TODO(team): kontaktadress för frågor och klagomål -->
+		</li>
+	</ul>
+	<p>
+		Du har rätt att se, rätta och radera dina uppgifter, och att klaga hos
+		Integritetsskyddsmyndigheten.
+	</p>
 	<h2 id="delete-heading">Radera dina uppgifter</h2>
 	<p>
 		Du kan när som helst ta bort ditt konto från din profil. Då raderas dina uppgifter,

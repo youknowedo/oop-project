@@ -11,7 +11,8 @@ public record UserView(
     String role,
     List<String> foodPreferences,
     String pictureUrl,
-    boolean consented) {
+    boolean noticeAccepted,
+    boolean foodConsent) {
 
   public static UserView of(User user) {
     return new UserView(
@@ -21,6 +22,7 @@ public record UserView(
         user.getRole().name(),
         List.copyOf(user.getFoodPreferences()),
         user.getPictureUrl(),
-        user.hasConsented());
+        user.hasAcceptedNotice(),
+        user.hasFoodConsent());
   }
 }

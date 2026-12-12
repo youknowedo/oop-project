@@ -4,6 +4,7 @@ import { api, ApiError, sessionCookie } from './api.ts';
 
 export interface ProfileUpdate {
 	foodPreferences: string[];
+	foodConsent: boolean;
 }
 
 export function updateProfile(cookies: Cookies, update: ProfileUpdate): Promise<User> {

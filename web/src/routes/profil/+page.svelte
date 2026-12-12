@@ -10,6 +10,7 @@
 	let confirmingDelete = $state(false);
 	// After a failed save, keep what the user typed instead of the stored values.
 	let foodPreferences = $derived(form?.foodPreferences ?? data.profile.foodPreferences);
+	let foodConsent = $derived(form?.foodConsent ?? data.profile.foodConsent);
 
 	function submit() {
 		submitting = true;
@@ -51,7 +52,7 @@
 			</p>
 		</div>
 		<div class="field">
-			<FoodPreferences preferences={foodPreferences} />
+			<FoodPreferences preferences={foodPreferences} consent={foodConsent} />
 		</div>
 		<button class="button" type="submit" disabled={submitting}>
 			{submitting ? 'Sparar…' : 'Spara'}
@@ -82,7 +83,7 @@
 <section class="panel data" aria-labelledby="data-heading">
 	<h2 id="data-heading">Dina uppgifter</h2>
 	<p class="field-help">
-		Det här är allt vi har sparat om dig. <a href={resolve('/integritet')}
+		Det här är allt vi har sparat om dig. <a href={resolve('/privacy')}
 			>Läs mer om vem som kan se det.</a
 		>
 	</p>
@@ -99,7 +100,9 @@
 		<dd>{data.data.role}</dd>
 		<dt>Matpreferenser</dt>
 		<dd>{data.data.foodPreferences.join(', ') || 'Inga'}</dd>
-		<dt>Samtycke</dt>
+		<dt>Matpreferenser, samtycke</dt>
+		<dd>{data.data.foodConsent ? 'Ja' : 'Nej'}</dd>
+		<dt>Läst integritetsinformation</dt>
 		<dd>
 			{data.data.consentedAt ? new Date(data.data.consentedAt).toLocaleString('sv-SE') : 'Saknas'}
 		</dd>

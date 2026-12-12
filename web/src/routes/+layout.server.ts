@@ -5,13 +5,13 @@ import type { LayoutServerLoad } from './$types';
 
 // Pages a user who has not consented yet may still see: the consent page itself, the information
 // it links to, and the login page, which also logs out.
-const withoutConsent = ['/samtycke', '/integritet', '/login'];
+const withoutConsent = ['/consent', '/privacy', '/login'];
 
 export const load = (async ({ cookies, url }) => {
 	// If the API is down, render the header as logged out. The page shows its own error.
 	const user = await currentUser(cookies).catch(() => null);
-	if (user && !user.consented && !withoutConsent.includes(url.pathname)) {
-		redirect(303, resolve('/samtycke'));
+	if (user && !user.noticeAccepted && !withoutConsent.includes(url.pathname)) {
+		redirect(303, resolve('/consent'));
 	}
 	return { user };
 }) satisfies LayoutServerLoad;

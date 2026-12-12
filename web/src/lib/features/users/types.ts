@@ -7,7 +7,9 @@ export interface User {
 	/** Missing for users without a picture, such as the dev users. */
 	pictureUrl?: string | null;
 	/** False until the user has accepted how their data is handled. */
-	consented: boolean;
+	noticeAccepted: boolean;
+	/** Whether the user agreed to their food preferences being saved. */
+	foodConsent: boolean;
 }
 
 // Everything stored about the user, from GET /api/me/data.
@@ -20,6 +22,8 @@ export interface MyData {
 	role: User['role'];
 	foodPreferences: string[];
 	consentedAt: string | null;
+	noticeVersion: number;
+	foodConsent: boolean;
 	registrations: { eventId: string; eventName: string; status: 'ATTENDING' | 'QUEUED' }[];
 	organizedEvents: { eventId: string; eventName: string; creator: boolean }[];
 }

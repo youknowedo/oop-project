@@ -21,7 +21,7 @@ import java.util.List;
 public class UserController {
 
   /** The body of {@code PUT /api/me}. A field that is left out is not changed. */
-  record UpdateMe(List<String> foodPreferences) {}
+  record UpdateMe(List<String> foodPreferences, Boolean foodConsent) {}
 
   private final CurrentUser currentUser;
   private final SessionCookies cookies;
@@ -47,7 +47,7 @@ public class UserController {
           User user = currentUser.ofUnconsented(request);
           User saved =
               users
-                  .update(user.getId(), stored -> stored.giveConsent(Instant.now()))
+                  .update(user.getId(), stored -> stored.acceptNotice(Instant.now()))
                   .orElseThrow(() -> HttpException.unauthorized("Unknown user"));
           return Response.ok(UserView.of(saved));
         });
@@ -113,6 +113,15 @@ public class UserController {
   }
 
   private static void apply(UpdateMe update, User user) {
+    // The consent comes first, so preferences can be saved in the same request that agrees to it.
+    // Withdrawing it removes the preferences, and sending some together with it is refused.
+    if (update.foodConsent() != null) {
+      if (update.foodConsent()) {
+        user.giveFoodConsent(Instant.now());
+      } else {
+        user.withdrawFoodConsent();
+      }
+    }
     if (update.foodPreferences() != null) {
       for (String preference : new ArrayList<>(user.getFoodPreferences())) {
         user.removeFoodPreference(preference);

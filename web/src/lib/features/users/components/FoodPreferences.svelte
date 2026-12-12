@@ -4,7 +4,7 @@
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import { foodOptions, splitFoodPreferences } from '../food.ts';
 
-	let { preferences }: { preferences: string[] } = $props();
+	let { preferences, consent }: { preferences: string[]; consent: boolean } = $props();
 	// Only the starting values. After that the form is the one that knows what is ticked.
 	// svelte-ignore state_referenced_locally
 	const split = splitFoodPreferences(preferences);
@@ -42,5 +42,13 @@
 			/>
 		</div>
 	</div>
-	<p class="text-xs text-(--ui-muted)">Sparas till nästa gång.</p>
+	<Label class="flex items-start gap-2.5 font-normal">
+		<Checkbox name="foodConsent" value="on" checked={consent} class="mt-0.5" />
+		<span>
+			Jag samtycker till att mina matpreferenser sparas och visas för arrangörerna av event jag
+			anmäler mig till. Matpreferenser kan avslöja hälsa eller religion. Jag kan ta tillbaka
+			samtycket när som helst genom att avmarkera rutan och spara, då raderas de.
+		</span>
+	</Label>
+	<p class="text-xs text-(--ui-muted)">Sparas till nästa gång. Utan samtycke sparas inget.</p>
 </fieldset>

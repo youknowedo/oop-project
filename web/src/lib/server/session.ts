@@ -17,7 +17,7 @@ export async function requireUser(cookies: Cookies, url: URL): Promise<User> {
 	const user = await currentUser(cookies);
 	if (!user) redirect(303, loginPath(url.pathname));
 	// The API refuses everything else until the user has consented.
-	if (!user.consented) redirect(303, resolve('/samtycke'));
+	if (!user.noticeAccepted) redirect(303, resolve('/consent'));
 	return user;
 }
 

@@ -9,7 +9,7 @@ export const load = (async ({ cookies, url }) => {
 	const user = await currentUser(cookies);
 	if (!user) redirect(303, loginPath(url.pathname));
 	// Nothing to decide for someone who has already consented.
-	if (user.consented) redirect(303, resolve('/'));
+	if (user.noticeAccepted) redirect(303, resolve('/'));
 	return { user };
 }) satisfies PageServerLoad;
 

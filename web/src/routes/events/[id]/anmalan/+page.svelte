@@ -132,7 +132,10 @@
 							{form.message}
 						</div>{/if}
 					{#if event.includesFood}<div>
-							<FoodPreferences preferences={data.user?.foodPreferences ?? []} />
+							<FoodPreferences
+								preferences={data.user?.foodPreferences ?? []}
+								consent={data.user?.foodConsent ?? false}
+							/>
 						</div>{/if}
 					<div class={[event.includesFood ? 'mt-6' : 'mt-8', 'flex flex-wrap items-center gap-6']}>
 						<Button type="submit" class="h-11 px-5" disabled={submitting}

@@ -20,8 +20,8 @@ public class CurrentUser {
    */
   public User of(Request request) {
     User user = ofUnconsented(request);
-    if (!user.hasConsented()) {
-      throw HttpException.forbidden("The user has not consented to how their data is handled");
+    if (!user.hasAcceptedNotice()) {
+      throw HttpException.forbidden("The user has not accepted the privacy notice");
     }
     return user;
   }

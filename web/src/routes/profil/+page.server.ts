@@ -19,12 +19,12 @@ export const actions = {
 	},
 	default: async ({ cookies, request, url }) => {
 		const data = await request.formData();
-		const foodPreferences = foodPreferencesFrom(data);
+		const food = foodPreferencesFrom(data);
 		try {
-			await updateProfile(cookies, { foodPreferences });
+			await updateProfile(cookies, food);
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
-			return fail(status, { message: 'Det gick inte att spara profilen.', foodPreferences });
+			return fail(status, { message: 'Det gick inte att spara profilen.', ...food });
 		}
 		return { saved: true };
 	}

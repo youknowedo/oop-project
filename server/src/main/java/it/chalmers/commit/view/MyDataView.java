@@ -1,6 +1,7 @@
 package it.chalmers.commit.view;
 
 import it.chalmers.commit.model.Event;
+import it.chalmers.commit.model.PrivacyNotice;
 import it.chalmers.commit.model.RegistrationStatus;
 import it.chalmers.commit.model.User;
 import java.util.Comparator;
@@ -19,6 +20,8 @@ public record MyDataView(
     String role,
     List<String> foodPreferences,
     String consentedAt,
+    int noticeVersion,
+    boolean foodConsent,
     List<RegistrationEntry> registrations,
     List<EventEntry> organizedEvents) {
 
@@ -62,6 +65,8 @@ public record MyDataView(
         user.getRole().name(),
         List.copyOf(user.getFoodPreferences()),
         user.getConsentedAt().map(Object::toString).orElse(null),
+        PrivacyNotice.VERSION,
+        user.hasFoodConsent(),
         registrations,
         organized);
   }
