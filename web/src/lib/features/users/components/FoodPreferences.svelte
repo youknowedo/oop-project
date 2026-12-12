@@ -14,15 +14,15 @@
 
 <fieldset class="grid gap-3">
 	<legend class="mb-1 text-sm font-medium">Matpreferenser (valfritt)</legend>
-	<div class="grid gap-2.5">
+	<div class="grid">
 		{#each foodOptions as option (option)}
-			<Label class="flex items-center gap-2.5 font-normal">
+			<Label class="flex h-8 items-center gap-2.5 font-normal">
 				<Checkbox name="foodOption" value={option} checked={options.includes(option)} />
 				{option}
 			</Label>
 		{/each}
-		<!-- Övrigt is ticked by having something written next to it, so its box cannot be clicked. -->
-		<div class="flex items-center gap-2.5">
+		<!-- Every row is the same height, so the spacing is even. Övrigt is ticked by having something written next to it, so its box cannot be clicked. -->
+		<div class="flex h-8 items-center gap-2.5">
 			<Checkbox
 				disabled
 				checked={other.trim() !== ''}
