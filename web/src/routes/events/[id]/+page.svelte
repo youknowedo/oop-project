@@ -157,7 +157,7 @@
 				</div>{/if}
 		</article>
 		{#if data.signUps}
-			{@const { attendees, queue, foodPreferenceCounts } = data.signUps}
+			{@const { attendees, queue, foodPreferenceCounts, questions } = data.signUps}
 			<section id="anmalda" class="grid scroll-mt-6 gap-8">
 				<div>
 					<h2 class="text-xl tracking-tight">Deltagare</h2>
@@ -172,7 +172,7 @@
 						</ul>
 					{/if}
 					{#if attendees.length}
-						<ParticipantTable people={attendees} sortable />
+						<ParticipantTable people={attendees} {questions} sortable />
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
 					{/if}
@@ -184,7 +184,7 @@
 							nästa lediga plats.{/if}
 					</p>
 					{#if queue.length}
-						<ParticipantTable people={queue} numbered />
+						<ParticipantTable people={queue} {questions} numbered />
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Ingen står i kö.</p>
 					{/if}

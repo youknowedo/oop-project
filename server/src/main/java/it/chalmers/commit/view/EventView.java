@@ -25,7 +25,8 @@ public record EventView(
     boolean signupOpen,
     String status,
     List<String> organizerIds,
-    String bannerId) {
+    String bannerId,
+    List<QuestionView> questions) {
 
   public static EventView of(Event event) {
     return new EventView(
@@ -47,6 +48,7 @@ public record EventView(
         event.canSignup(),
         event.getStatus().name(),
         event.getOrganizers().stream().map(User::getId).sorted().toList(),
-        event.getBannerId());
+        event.getBannerId(),
+        event.getQuestions().stream().map(QuestionView::of).toList());
   }
 }
