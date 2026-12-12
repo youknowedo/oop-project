@@ -140,6 +140,12 @@ public class Events {
       parameters.put("finished", EventStatus.FINISHED);
       parameters.put("published", EventStatus.PUBLISHED);
       parameters.put("now", LocalDateTime.now());
+    } else if (page.hideFinished()) {
+      hql.append(
+          " and e.status <> :finished and not (e.status = :published and e.endDate <= :now)");
+      parameters.put("finished", EventStatus.FINISHED);
+      parameters.put("published", EventStatus.PUBLISHED);
+      parameters.put("now", LocalDateTime.now());
     }
 
     String order = " order by " + page.sort().order() + EVENT_ORDER_TIEBREAK;

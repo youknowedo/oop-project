@@ -2,9 +2,11 @@ package it.chalmers.commit.model;
 
 /**
  * Which part of a list of events to return, and in what order. A null limit returns everything from
- * the offset. With listedOnly, drafts, cancelled and finished events are left out.
+ * the offset. With listedOnly, drafts, cancelled and finished events are left out. With
+ * hideFinished, only the finished ones are, so an organizer still sees drafts and cancelled events.
  */
-public record EventPage(Sort sort, int offset, Integer limit, boolean listedOnly) {
+public record EventPage(
+    Sort sort, int offset, Integer limit, boolean listedOnly, boolean hideFinished) {
 
   private static final int MAX_LIMIT = 100;
 

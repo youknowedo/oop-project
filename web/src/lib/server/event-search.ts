@@ -18,17 +18,18 @@ function filtersFrom(params: URLSearchParams): EventFilters {
 }
 
 // One page of the events that the filters match. With listed, drafts, cancelled and finished
-// events are left out. One event more than the page is asked for, to tell whether there is a next page.
+// events are left out. With hideFinished, only the finished ones are. One event more than the page is asked for, to tell whether there is a next page.
 export async function eventPage(
 	params: URLSearchParams,
 	list: List,
-	{ listed = false, offset = 0 } = {}
+	{ listed = false, hideFinished = false, offset = 0 } = {}
 ) {
 	const query = new URLSearchParams({ offset: String(offset), limit: String(pageSize + 1) });
 	for (const [name, value] of Object.entries(filtersFrom(params))) {
 		if (value) query.set(name, value);
 	}
 	if (listed) query.set('listed', 'true');
+	if (hideFinished) query.set('hideFinished', 'true');
 	const events = await list(query);
 	return { events: events.slice(0, pageSize), hasMore: events.length > pageSize };
 }
@@ -36,7 +37,7 @@ export async function eventPage(
 export async function searchEvents(
 	params: URLSearchParams,
 	list: List,
-	options: { listed?: boolean } = {}
+	options: { listed?: boolean; hideFinished?: boolean } = {}
 ) {
 	const filters = filtersFrom(params);
 	const searching = Boolean(filters.q || filters.category || filters.from || filters.to);
