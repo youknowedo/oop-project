@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
+	import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { maxTextAnswerLength, scaleValues, type SignUpQuestion } from '../types.ts';
 
@@ -40,17 +41,13 @@
 			</div>
 			<span class="text-xs text-(--ui-muted)">1 är lägst och 5 är högst.</span>
 		{:else if question.type === 'SINGLE_CHOICE'}
-			{#each question.options as option (option)}
-				<Label class="flex h-8 items-center gap-2.5 font-normal"
-					><input
-						type="radio"
-						{name}
-						value={option}
-						required={question.required}
-						class="size-4 accent-primary"
-					/>{option}</Label
-				>
-			{/each}
+			<RadioGroup.Root {name} required={question.required}>
+				{#each question.options as option (option)}
+					<Label class="flex h-8 items-center gap-2.5 font-normal"
+						><RadioGroup.Item value={option} />{option}</Label
+					>
+				{/each}
+			</RadioGroup.Root>
 		{:else}
 			{#each question.options as option (option)}
 				<Label class="flex h-8 items-center gap-2.5 font-normal"

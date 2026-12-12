@@ -3,6 +3,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import SignUpQuestions from '#lib/features/events/components/SignUpQuestions.svelte';
 	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
+	import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -150,17 +151,15 @@
 					{#if event.ticketOptions.length}
 						<fieldset class="mb-6 grid gap-2">
 							<legend class="mb-1 text-sm font-medium">Välj biljett</legend>
-							{#each event.ticketOptions as option (option.id)}
-								<Label class="flex h-8 items-center gap-2.5 font-normal"
-									><input
-										type="radio"
-										name="ticket"
-										value={option.id}
-										required
-										class="size-4 accent-primary"
-									/>{option.name} — {formatPrice(option.price)}</Label
-								>
-							{/each}
+							<RadioGroup.Root name="ticket" required>
+								{#each event.ticketOptions as option (option.id)}
+									<Label class="flex h-8 items-center gap-2.5 font-normal"
+										><RadioGroup.Item value={String(option.id)} />{option.name} — {formatPrice(
+											option.price
+										)}</Label
+									>
+								{/each}
+							</RadioGroup.Root>
 						</fieldset>
 					{/if}
 					{#if event.includesFood}<div>
