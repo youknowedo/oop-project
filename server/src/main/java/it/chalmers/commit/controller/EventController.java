@@ -12,6 +12,8 @@ import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
+import it.chalmers.commit.model.QuestionType;
+import it.chalmers.commit.model.SignUpQuestion;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
@@ -19,7 +21,10 @@ import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.OrganizerView;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -54,6 +59,23 @@ public class EventController {
       return new EventInfo(summary, category, location, organizer, price, dressCode, includesFood);
     }
   }
+
+  /** One question in the body of {@code PUT /api/events/{id}/questions}. */
+  record QuestionBody(String prompt, QuestionType type, boolean required, List<String> options) {
+
+    SignUpQuestion question() {
+      return new SignUpQuestion(prompt, type, required, options);
+    }
+  }
+
+  /** The body of {@code PUT /api/events/{id}/questions}: all the questions, in order. */
+  record QuestionsBody(List<QuestionBody> questions) {}
+
+  /** One answer in the body of {@code POST /api/events/{id}/signups}. */
+  record AnswerBody(Long questionId, List<String> values) {}
+
+  /** The body of {@code POST /api/events/{id}/signups}. It may be left out for no answers. */
+  record SignUpBody(List<AnswerBody> answers) {}
 
   private final CurrentUser currentUser;
   private final Events events;
@@ -235,8 +257,31 @@ public class EventController {
         "/api/events/{id}/signups",
         request -> {
           User user = currentUser.of(request);
-          Event event = change(request, user, stored -> stored.signUp(user));
+          Map<Long, List<String>> answers = answers(request);
+          Event event = change(request, user, stored -> stored.signUp(user, answers));
           return Response.created(MyRegistrationView.of(event, user).orElseThrow());
+        });
+
+    // The questions are replaced as a whole, so the organizer's form can always send all of them.
+    router.put(
+        "/api/events/{id}/questions",
+        request -> {
+          User user = currentUser.of(request);
+          QuestionsBody body = request.body(QuestionsBody.class);
+          if (body.questions() == null || body.questions().contains(null)) {
+            throw HttpException.badRequest("Questions are required");
+          }
+          List<SignUpQuestion> questions =
+              body.questions().stream().map(QuestionBody::question).toList();
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.replaceQuestions(questions);
+                  });
+          return Response.ok(EventView.of(event));
         });
 
     router.delete(
@@ -255,6 +300,24 @@ public class EventController {
           requireManagerOf(event, user);
           return Response.ok(RegistrationsView.of(event));
         });
+  }
+
+  /** The answers in a sign-up request, by question ID. No body means no answers. */
+  private static Map<Long, List<String>> answers(Request request) {
+    if (request.body().length == 0) {
+      return Map.of();
+    }
+    SignUpBody body = request.body(SignUpBody.class);
+    Map<Long, List<String>> answers = new HashMap<>();
+    for (AnswerBody answer : body.answers() == null ? List.<AnswerBody>of() : body.answers()) {
+      if (answer == null || answer.questionId() == null || answer.values() == null) {
+        throw HttpException.badRequest("Each answer needs a questionId and values");
+      }
+      if (answers.put(answer.questionId(), answer.values()) != null) {
+        throw HttpException.badRequest("A question can only be answered once");
+      }
+    }
+    return answers;
   }
 
   static EventSearch eventSearch(Request request) {

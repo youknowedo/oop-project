@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import SignUpQuestions from '#lib/features/events/components/SignUpQuestions.svelte';
 	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { enhance } from '$app/forms';
@@ -123,7 +124,7 @@
 					action="?/signup"
 					use:enhance={submit}
 					aria-busy={submitting}
-					class={event.includesFood ? 'panel mt-6' : ''}
+					class={event.includesFood || event.questions.length ? 'panel mt-6' : ''}
 				>
 					{#if form?.message}<div
 							class="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-sm text-destructive"
@@ -134,7 +135,15 @@
 					{#if event.includesFood}<div>
 							<FoodPreferences preferences={data.user?.foodPreferences ?? []} />
 						</div>{/if}
-					<div class={[event.includesFood ? 'mt-6' : 'mt-8', 'flex flex-wrap items-center gap-6']}>
+					{#if event.questions.length}<div class={['grid gap-5', event.includesFood && 'mt-6']}>
+							<SignUpQuestions questions={event.questions} />
+						</div>{/if}
+					<div
+						class={[
+							event.includesFood || event.questions.length ? 'mt-6' : 'mt-8',
+							'flex flex-wrap items-center gap-6'
+						]}
+					>
 						<Button type="submit" class="h-11 px-5" disabled={submitting}
 							>{submitting ? 'Skickar…' : full ? 'Ställ mig i kö' : 'Anmäl mig'}<Icon
 								name="arrow"

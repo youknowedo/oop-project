@@ -15,9 +15,20 @@ export const actions = {
 		const event = await findEvent(cookies, params.id);
 		if (!event) error(404, 'Eventet kunde inte hittas.');
 		const data = await request.formData();
+		// Each question's values are in the fields named after its id. Empty ones are left out.
+		const answers = new Map<number, string[]>();
+		for (const question of event.questions) {
+			const values = data
+				.getAll(`question-${question.id}`)
+				.map((value) => String(value).trim())
+				.filter(Boolean);
+			if (values.length) answers.set(question.id!, values);
+			else if (question.required)
+				return fail(400, { message: `Svara på frågan "${question.prompt}".` });
+		}
 		try {
 			if (event.includesFood) await saveFoodPreferences(cookies, foodPreferencesFrom(data));
-			await signUp(cookies, event.id);
+			await signUp(cookies, event.id, answers);
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, { message: 'Det går inte att anmäla sig till detta event.' });

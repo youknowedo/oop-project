@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import { listPath, manageList } from '../manage';
 	import { bannerTypes, eventCategories, maxBannerBytes } from '#lib/features/events/types.ts';
+	import QuestionsEditor from './QuestionsEditor.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { EventFormValues } from '#lib/server/event-form.ts';
 	let {
@@ -236,6 +237,7 @@
 						checked={values?.includesFood}
 					/>Mat ingår</Label
 				>
+				<QuestionsEditor initial={values?.questions ?? []} locked={values?.hasSignUps ?? false} />
 				<Button type="submit" class="h-11 justify-self-start px-5 sm:col-span-2"
 					>{editing ? 'Spara ändringar' : 'Publicera event'} <Icon name="arrow" size={18} /></Button
 				>

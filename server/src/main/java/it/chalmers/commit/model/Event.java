@@ -18,8 +18,10 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.hibernate.Length;
@@ -97,6 +99,18 @@ public class Event {
       foreignKey = @ForeignKey(name = "registrations_event_id_fkey"))
   @OrderBy("id")
   private List<Registration> registrations = new ArrayList<>();
+
+  // What the organizer asks everyone who signs up, in the order they are shown. Loaded with the
+  // event like the registrations, and in a query of its own.
+  @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+  @Fetch(FetchMode.SELECT)
+  @JoinColumn(
+      name = "event_id",
+      nullable = false,
+      updatable = false,
+      foreignKey = @ForeignKey(name = "signup_questions_event_id_fkey"))
+  @OrderBy("position")
+  private List<SignUpQuestion> questions = new ArrayList<>();
 
   /** For Hibernate, which fills in the fields itself. */
   protected Event() {}
@@ -222,14 +236,57 @@ public class Event {
     return getStatus().canSignup(LocalDateTime.now(), signupDeadline);
   }
 
-  // Join the queue, then admit right away if there is a free spot.
-  public Registration signUp(User guest) {
+  /** The most questions an event can have. */
+  public static final int MAX_QUESTIONS = 20;
+
+  /**
+   * Replaces the questions people answer when they sign up. This is only possible while the event
+   * can be edited, and not once anyone has signed up, since their answers belong to the old
+   * questions. Giving the questions the event already has changes nothing, so a form that always
+   * sends them can be saved. Questions are given the position they have in the list.
+   */
+  public void replaceQuestions(List<SignUpQuestion> newQuestions) {
+    Objects.requireNonNull(newQuestions, "Questions are required");
+    getStatus().requireEditable(LocalDateTime.now(), date);
+    if (newQuestions.size() > MAX_QUESTIONS) {
+      throw new IllegalArgumentException(
+          "An event can have at most " + MAX_QUESTIONS + " questions");
+    }
+    if (sameQuestions(newQuestions)) {
+      return;
+    }
+    if (!registrations.isEmpty()) {
+      throw new IllegalStateException(
+          "The questions cannot change after people have signed up for the event");
+    }
+    questions.clear();
+    for (SignUpQuestion question : newQuestions) {
+      question.moveTo(questions.size());
+      questions.add(question);
+    }
+  }
+
+  private boolean sameQuestions(List<SignUpQuestion> others) {
+    if (others.size() != questions.size()) {
+      return false;
+    }
+    for (int i = 0; i < others.size(); i++) {
+      if (!questions.get(i).sameAs(others.get(i))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // Join the queue with the answers to the questions (question ID -> chosen values), then admit
+  // right away if there is a free spot.
+  public Registration signUp(User guest, Map<Long, List<String>> answers) {
     if (!canSignup()) {
       throw new IllegalStateException("Signups are closed for this event");
     }
 
     requireUserId(guest);
-    Registration registration = registrations().add(guest);
+    Registration registration = registrations().add(guest, validAnswers(answers));
     fillAvailableSpots();
     return registration;
   }
@@ -245,6 +302,46 @@ public class Event {
       throw new IllegalArgumentException("User is not registered or queued");
     }
     fillAvailableSpots();
+  }
+
+  // Checks the answers against the questions and turns them into what is stored.
+  private Set<SignUpAnswer> validAnswers(Map<Long, List<String>> answers) {
+    Objects.requireNonNull(answers, "Answers are required");
+    Set<Long> questionIds = new LinkedHashSet<>();
+    questions.forEach(question -> questionIds.add(question.getId()));
+    if (!questionIds.containsAll(answers.keySet())) {
+      throw new IllegalArgumentException("The answers include a question the event does not have");
+    }
+    Set<SignUpAnswer> valid = new LinkedHashSet<>();
+    for (SignUpQuestion question : questions) {
+      List<String> values =
+          answers.getOrDefault(question.getId(), List.of()).stream().map(String::strip).toList();
+      question.requireValid(values);
+      values.forEach(value -> valid.add(new SignUpAnswer(question.getId(), value)));
+    }
+    return valid;
+  }
+
+  /**
+   * What the registration's user answered, by question ID. Only the questions they answered are
+   * included, in the order of the questions, and a question's values are in the order of its
+   * options.
+   */
+  public Map<Long, List<String>> answersOf(Registration registration) {
+    Set<SignUpAnswer> stored = registration.getAnswers();
+    Map<Long, List<String>> answers = new LinkedHashMap<>();
+    for (SignUpQuestion question : questions) {
+      List<String> values =
+          stored.stream()
+              .filter(answer -> answer.questionId().equals(question.getId()))
+              .map(SignUpAnswer::value)
+              .sorted(java.util.Comparator.comparingInt(question.getOptions()::indexOf))
+              .toList();
+      if (!values.isEmpty()) {
+        answers.put(question.getId(), values);
+      }
+    }
+    return answers;
   }
 
   // Admit queued guests until all spots are filled or the queue is empty.
@@ -319,6 +416,10 @@ public class Event {
   public EventStatus getStatus() {
     this.status = this.status.atTime(LocalDateTime.now(), endDate);
     return this.status;
+  }
+
+  public List<SignUpQuestion> getQuestions() {
+    return List.copyOf(questions);
   }
 
   // Immutable snapshots keep callers from bypassing signup rules.

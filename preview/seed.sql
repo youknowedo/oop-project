@@ -90,3 +90,36 @@ insert into registrations (event_id, user_id, status) values
     ('seed-closed', 'seed-charlie', 'ATTENDING'),
     ('seed-finished', 'student', 'ATTENDING'),
     ('seed-finished', 'seed-kim', 'ATTENDING');
+
+-- Questions on the sittning, and answers from two of its attendees.
+insert into signup_questions (event_id, position, prompt, type, required) values
+    ('seed-sittning', 0, 'Vem vill du sitta bredvid?', 'TEXT', false),
+    ('seed-sittning', 1, 'Vad vill du dricka?', 'SINGLE_CHOICE', true),
+    ('seed-sittning', 2, 'Vilka sånger vill du sjunga?', 'MULTIPLE_CHOICE', false),
+    ('seed-sittning', 3, 'Hur taggad är du?', 'SCALE', true);
+
+insert into signup_question_options (question_id, position, label)
+select id, option.position, option.label
+from signup_questions
+cross join lateral (values (0, 'Öl'), (1, 'Vin'), (2, 'Alkoholfritt')) as option(position, label)
+where event_id = 'seed-sittning' and prompt = 'Vad vill du dricka?'
+union all
+select id, option.position, option.label
+from signup_questions
+cross join lateral (values (0, 'Helan går'), (1, 'Snapsvisor'), (2, 'Spexlåtar')) as option(position, label)
+where event_id = 'seed-sittning' and prompt = 'Vilka sånger vill du sjunga?';
+
+insert into signup_answers (registration_id, question_id, value)
+select r.id, q.id, answer.value
+from registrations r
+join signup_questions q on q.event_id = r.event_id
+join (values
+    ('seed-alex', 'Vem vill du sitta bredvid?', 'Kim'),
+    ('seed-alex', 'Vad vill du dricka?', 'Öl'),
+    ('seed-alex', 'Vilka sånger vill du sjunga?', 'Helan går'),
+    ('seed-alex', 'Vilka sånger vill du sjunga?', 'Spexlåtar'),
+    ('seed-alex', 'Hur taggad är du?', '5'),
+    ('seed-kim', 'Vad vill du dricka?', 'Alkoholfritt'),
+    ('seed-kim', 'Hur taggad är du?', '3')
+) as answer(user_id, prompt, value) on answer.user_id = r.user_id and answer.prompt = q.prompt
+where r.event_id = 'seed-sittning';
