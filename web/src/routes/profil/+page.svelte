@@ -2,14 +2,13 @@
 	const roles = { STUDENT: 'Student', ORGANIZER: 'Arrangör', ADMIN: 'Administratör' };
 	import { enhance } from '$app/forms';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	let submitting = $state(false);
 	// After a failed save, keep what the user typed instead of the stored values.
-	let foodPreferences = $derived(
-		(form?.foodPreferences ?? data.profile.foodPreferences).join('\n')
-	);
+	let foodPreferences = $derived(form?.foodPreferences ?? data.profile.foodPreferences);
 
 	function submit() {
 		submitting = true;
@@ -47,15 +46,8 @@
 			</p>
 		</div>
 		<div class="field">
-			<label for="foodPreferences">Matpreferenser (valfritt)</label>
-			<textarea
-				id="foodPreferences"
-				name="foodPreferences"
-				rows="4"
-				maxlength="500"
-				placeholder="Till exempel vegetarisk kost eller glutenfritt"
-				value={foodPreferences}></textarea>
-			<p class="field-help">En per rad. Används när du anmäler dig till event med mat.</p>
+			<FoodPreferences preferences={foodPreferences} />
+			<p class="field-help">Används när du anmäler dig till event med mat.</p>
 		</div>
 		<p class="role">
 			Roll: <strong>{roles[data.profile.role]}</strong>
@@ -117,22 +109,9 @@
 		gap: 8px;
 		margin-bottom: 24px;
 	}
-	label,
 	.label {
 		font-size: 14px;
 		font-weight: 550;
-	}
-	textarea {
-		width: 100%;
-		padding: 12px 14px;
-		border: 1px solid #bcc9c5;
-		border-radius: 5px;
-		background: var(--surface);
-		font-size: 14px;
-	}
-	textarea {
-		resize: vertical;
-		line-height: 1.6;
 	}
 	.field-help {
 		color: var(--ui-muted);

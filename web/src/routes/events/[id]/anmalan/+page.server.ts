@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import { cancelSignUp, findEvent, saveFoodPreferences, signUp } from '#lib/server/events.ts';
 import { actionError } from '#lib/server/api.ts';
+import { foodPreferencesFrom } from '#lib/server/food.ts';
 import { requireUser } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -15,12 +16,7 @@ export const actions = {
 		if (!event) error(404, 'Eventet kunde inte hittas.');
 		const data = await request.formData();
 		try {
-			const preferences = data.get('foodPreferences');
-			if (event.includesFood && typeof preferences === 'string') {
-				// One preference per line.
-				const list = preferences.split('\n').map((line) => line.trim());
-				await saveFoodPreferences(cookies, list.filter(Boolean));
-			}
+			if (event.includesFood) await saveFoodPreferences(cookies, foodPreferencesFrom(data));
 			await signUp(cookies, event.id);
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
