@@ -3,6 +3,7 @@ package it.chalmers.commit.model;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Everyone who has signed up, in order of arrival. Each registration is either queued or attending,
@@ -19,12 +20,12 @@ public class Registrations {
     this.strategy = strategy;
   }
 
-  /** Queues the user. Rejects a user who is already registered. */
-  public Registration add(User user) {
+  /** Queues the user with their answers. Rejects a user who is already registered. */
+  public Registration add(User user, Set<SignUpAnswer> answers) {
     if (find(user).isPresent()) {
       throw new IllegalArgumentException("User is already registered or queued");
     }
-    Registration registration = new Registration(user);
+    Registration registration = new Registration(user, answers);
     registrations.add(registration);
     return registration;
   }

@@ -34,6 +34,32 @@ export function canEditEvent(event: StudentEvent): boolean {
 export const bannerTypes = ['image/jpeg', 'image/png', 'image/webp'];
 export const maxBannerBytes = 2 * 1024 * 1024;
 
+export const questionTypeLabels = {
+	TEXT: 'Fritext',
+	SINGLE_CHOICE: 'Ett alternativ',
+	MULTIPLE_CHOICE: 'Flera alternativ',
+	SCALE: 'Skala 1–5'
+} as const;
+export type QuestionType = keyof typeof questionTypeLabels;
+
+// Mirrors SignUpQuestion in the server's model.
+export const maxQuestions = 20;
+export const maxPromptLength = 200;
+export const maxOptionLength = 100;
+export const maxOptions = 20;
+export const maxTextAnswerLength = 1000;
+export const scaleValues = ['1', '2', '3', '4', '5'];
+
+// A question the organizer asks when people sign up. Only choice questions have options. The id is
+// not set for a question that is not saved yet.
+export interface SignUpQuestion {
+	id?: number;
+	prompt: string;
+	type: QuestionType;
+	required: boolean;
+	options: string[];
+}
+
 export interface StudentEvent {
 	id: string;
 	status: EventStatus;
@@ -53,6 +79,7 @@ export interface StudentEvent {
 	dressCode: string;
 	includesFood: boolean;
 	bannerUrl?: string;
+	questions: SignUpQuestion[];
 }
 
 // The current user's own sign-up. The queue position is only set while queued.
@@ -73,6 +100,8 @@ export interface Participant {
 	userName: string;
 	userNick: string;
 	foodPreferences: string[];
+	// The values they gave, by question id. A question they did not answer is left out.
+	answers: Record<string, string[]>;
 }
 
 // How many of the attendees have a food preference.
@@ -86,6 +115,7 @@ export interface SignUpList {
 	attendees: Participant[];
 	queue: Participant[];
 	foodPreferenceCounts: FoodPreferenceCount[];
+	questions: SignUpQuestion[];
 }
 
 // A user who can manage an event, or who can be added to it.

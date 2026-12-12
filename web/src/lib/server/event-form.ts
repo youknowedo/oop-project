@@ -3,10 +3,58 @@ import {
 	bannerTypes,
 	eventCategories,
 	maxBannerBytes,
+	maxOptionLength,
+	maxOptions,
+	maxPromptLength,
+	maxQuestions,
+	questionTypeLabels,
+	type QuestionType,
+	type SignUpQuestion,
 	type StudentEvent
 } from '#lib/features/events/types.ts';
 import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
 import { categoryCode, type EventBody } from './events.ts';
+
+// The questions come as JSON in one form field, from the questions editor. Returns undefined if
+// they are not valid. Mirrors SignUpQuestion in the server's model, which checks them again.
+function parseQuestions(raw: string): SignUpQuestion[] | undefined {
+	let list: unknown;
+	try {
+		list = JSON.parse(raw || '[]');
+	} catch {
+		return undefined;
+	}
+	if (!Array.isArray(list) || list.length > maxQuestions) return undefined;
+	const questions: SignUpQuestion[] = [];
+	for (const item of list) {
+		if (typeof item !== 'object' || item === null) return undefined;
+		const { prompt, type, required, options } = item as Record<string, unknown>;
+		if (typeof prompt !== 'string' || !prompt.trim() || prompt.trim().length > maxPromptLength)
+			return undefined;
+		if (typeof type !== 'string' || !(type in questionTypeLabels)) return undefined;
+		const choices = type === 'SINGLE_CHOICE' || type === 'MULTIPLE_CHOICE';
+		const labels = choices
+			? (Array.isArray(options) ? options : []).map((option) =>
+					typeof option === 'string' ? option.trim() : ''
+				)
+			: [];
+		if (
+			choices &&
+			(labels.length < 2 ||
+				labels.length > maxOptions ||
+				new Set(labels).size !== labels.length ||
+				labels.some((label) => !label || label.length > maxOptionLength))
+		)
+			return undefined;
+		questions.push({
+			prompt: prompt.trim(),
+			type: type as QuestionType,
+			required: required === true,
+			options: labels
+		});
+	}
+	return questions;
+}
 
 export function eventFormValues(event: StudentEvent) {
 	return {
@@ -26,7 +74,10 @@ export function eventFormValues(event: StudentEvent) {
 		capacity: String(event.capacity),
 		price: String(event.price),
 		includesFood: event.includesFood,
-		bannerUrl: event.bannerUrl
+		bannerUrl: event.bannerUrl,
+		questions: event.questions,
+		// Questions cannot change once someone has signed up.
+		hasSignUps: event.capacity - event.spotsLeft > 0
 	};
 }
 
@@ -39,6 +90,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		const value = data.get(name);
 		return typeof value === 'string' ? value.trim() : '';
 	};
+	const questions = parseQuestions(field('questions'));
 	const values = {
 		title: field('title'),
 		summary: field('summary'),
@@ -52,7 +104,9 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		capacity: field('capacity'),
 		price: field('price'),
 		includesFood: data.get('includesFood') === 'on',
-		bannerUrl: original?.bannerUrl
+		bannerUrl: original?.bannerUrl,
+		questions: questions ?? original?.questions ?? [],
+		hasSignUps: original ? original.capacity - original.spotsLeft > 0 : false
 	};
 	const invalid = (message: string) => fail(400, { message, values });
 	const category = eventCategories.find((item) => item === values.category);
@@ -67,6 +121,10 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			'Skriv en kort sammanfattning på högst 240 tecken. Beskrivningen får vara högst 4 000 tecken.'
 		);
 	}
+	if (!questions)
+		return invalid(
+			`Kontrollera frågorna: varje fråga behöver en text, och val-frågor behöver 2–${maxOptions} olika alternativ. Högst ${maxQuestions} frågor.`
+		);
 	// A file input that was left empty still sends an empty file.
 	const upload = data.get('banner');
 	const file = upload instanceof File && upload.size > 0 ? upload : undefined;
@@ -113,6 +171,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			includesFood: values.includesFood
 		} satisfies EventBody,
 		banner,
+		questions,
 		values
 	};
 }
