@@ -152,7 +152,8 @@ cross join (values
     (1, 'Något vi borde veta? (allergier, hörsel…)', 'TEXT', false),
     (2, 'Vilken kategori är du bäst på?', 'SINGLE_CHOICE', true),
     (3, 'Vilka dagar kan du hjälpa till att bygga upp?', 'MULTIPLE_CHOICE', false),
-    (4, 'Hur bra är du på frågesport?', 'SCALE', true)
+    (4, 'Hur bra är du på frågesport?', 'SCALE', true),
+    (5, 'Skriv ditt lags hemliga lösenord', 'SCRAMBLED', true)
 ) as question(position, prompt, type, required);
 
 insert into signup_question_options (question_id, position, label)
