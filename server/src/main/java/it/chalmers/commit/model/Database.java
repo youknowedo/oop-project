@@ -22,6 +22,7 @@ public class Database implements AutoCloseable {
           LoginSession.class,
           Event.class,
           Registration.class,
+          TicketOption.class,
           EventBanner.class,
           SignUpQuestion.class);
 

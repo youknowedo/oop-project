@@ -47,6 +47,17 @@ public class Registration {
   @Column(nullable = false)
   private RegistrationStatus status = RegistrationStatus.QUEUED;
 
+  // Null when the event has no ticket options.
+  @ManyToOne
+  @JoinColumn(
+      name = "ticket_option_id",
+      foreignKey = @ForeignKey(name = "registrations_ticket_option_id_fkey"))
+  private TicketOption ticketOption;
+
+  // Set by an organizer, who is the one who sees the payment come in.
+  @Column(nullable = false)
+  private boolean paid;
+
   // The user's answers to the event's questions. Loaded with the registration, so they can be read
   // after the transaction has ended, and in a query of its own that is shared by all registrations
   // loaded at once.
@@ -62,13 +73,26 @@ public class Registration {
   /** For Hibernate, which fills in the fields itself. */
   protected Registration() {}
 
-  Registration(User user, Set<SignUpAnswer> answers) {
+  Registration(User user, TicketOption ticketOption, Set<SignUpAnswer> answers) {
     this.user = user;
+    this.ticketOption = ticketOption;
     this.answers.addAll(answers);
   }
 
   public User getUser() {
     return user;
+  }
+
+  public TicketOption getTicketOption() {
+    return ticketOption;
+  }
+
+  public boolean isPaid() {
+    return paid;
+  }
+
+  void setPaid(boolean paid) {
+    this.paid = paid;
   }
 
   public RegistrationStatus getStatus() {

@@ -13,7 +13,9 @@ import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.QuestionType;
+import it.chalmers.commit.model.Registration;
 import it.chalmers.commit.model.SignUpQuestion;
+import it.chalmers.commit.model.TicketOptionChange;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
@@ -28,6 +30,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * The event endpoints, including signing up. The rules (capacity, queue, deadlines) live in {@link
@@ -50,13 +53,31 @@ public class EventController {
       Integer price,
       String dressCode,
       boolean includesFood,
+      String paymentInstructions,
+      List<TicketOptionBody> ticketOptions,
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
       LocalDateTime signupDeadline) {
 
     EventInfo info() {
-      return new EventInfo(summary, category, location, organizer, price, dressCode, includesFood);
+      return new EventInfo(
+          summary,
+          category,
+          location,
+          organizer,
+          price,
+          dressCode,
+          includesFood,
+          paymentInstructions);
+    }
+
+    List<TicketOptionChange> ticketOptionChanges() {
+      return ticketOptions == null
+          ? List.of()
+          : ticketOptions.stream()
+              .map(option -> new TicketOptionChange(option.id(), option.name(), option.price()))
+              .toList();
     }
   }
 
@@ -74,8 +95,17 @@ public class EventController {
   /** One answer in the body of {@code POST /api/events/{id}/signups}. */
   record AnswerBody(Long questionId, List<String> values) {}
 
-  /** The body of {@code POST /api/events/{id}/signups}. It may be left out for no answers. */
-  record SignUpBody(List<AnswerBody> answers) {}
+  /**
+   * The body of {@code POST /api/events/{id}/signups}. It may be left out for no answers, and the
+   * ticket option is only given for an event that has ticket options.
+   */
+  record SignUpBody(List<AnswerBody> answers, Long ticketOptionId) {}
+
+  /** One of the ticket options in an {@link EventBody}. The ID is only set for existing ones. */
+  record TicketOptionBody(Long id, String name, int price) {}
+
+  /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
+  record PaidBody(boolean paid) {}
 
   private final CurrentUser currentUser;
   private final Events events;
@@ -111,6 +141,7 @@ public class EventController {
                   body.name(),
                   body.description(),
                   body.info(),
+                  body.ticketOptionChanges(),
                   body.date(),
                   body.endDate(),
                   body.capacity(),
@@ -141,6 +172,7 @@ public class EventController {
                         body.name(),
                         body.description(),
                         body.info(),
+                        body.ticketOptionChanges(),
                         body.date(),
                         body.endDate(),
                         body.capacity(),
@@ -257,8 +289,10 @@ public class EventController {
         "/api/events/{id}/signups",
         request -> {
           User user = currentUser.of(request);
-          Map<Long, List<String>> answers = answers(request);
-          Event event = change(request, user, stored -> stored.signUp(user, answers));
+          SignUpBody body = signUpBody(request);
+          Map<Long, List<String>> answers = answers(body);
+          Event event =
+              change(request, user, stored -> stored.signUp(user, body.ticketOptionId(), answers));
           return Response.created(MyRegistrationView.of(event, user).orElseThrow());
         });
 
@@ -292,6 +326,31 @@ public class EventController {
           return Response.ok(EventView.of(event));
         });
 
+    // Marks whether a guest has paid. The guest is found among the event's registrations, so the
+    // user list is not exposed to anyone who only manages this event.
+    router.put(
+        "/api/events/{id}/signups/{userId}/paid",
+        request -> {
+          User user = currentUser.of(request);
+          PaidBody body = request.body(PaidBody.class);
+          String guestId = request.pathParam("userId");
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    User guest =
+                        Stream.concat(stored.getAttendees().stream(), stored.getQueue().stream())
+                            .map(Registration::getUser)
+                            .filter(registered -> registered.getId().equals(guestId))
+                            .findFirst()
+                            .orElseThrow(() -> HttpException.notFound("Registration not found"));
+                    stored.markPaid(guest, body.paid());
+                  });
+          return Response.ok(RegistrationsView.of(event));
+        });
+
     router.get(
         "/api/events/{id}/signups",
         request -> {
@@ -303,11 +362,11 @@ public class EventController {
   }
 
   /** The answers in a sign-up request, by question ID. No body means no answers. */
-  private static Map<Long, List<String>> answers(Request request) {
-    if (request.body().length == 0) {
-      return Map.of();
-    }
-    SignUpBody body = request.body(SignUpBody.class);
+  private static SignUpBody signUpBody(Request request) {
+    return request.body().length == 0 ? new SignUpBody(null, null) : request.body(SignUpBody.class);
+  }
+
+  private static Map<Long, List<String>> answers(SignUpBody body) {
     Map<Long, List<String>> answers = new HashMap<>();
     for (AnswerBody answer : body.answers() == null ? List.<AnswerBody>of() : body.answers()) {
       if (answer == null || answer.questionId() == null || answer.values() == null) {

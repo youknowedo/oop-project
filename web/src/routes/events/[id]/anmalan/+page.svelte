@@ -3,7 +3,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import SignUpQuestions from '#lib/features/events/components/SignUpQuestions.svelte';
 	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
-	import { Textarea } from '#lib/components/ui/textarea/index.ts';
+	import { Label } from '#lib/components/ui/label/index.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -75,6 +75,17 @@
 							? 'Din plats är bokad.'
 							: `Din köplats är ${registration.queuePosition}. Du får en plats om någon framför dig avanmäler sig.`}
 					</p>
+					{#if registration.ticket}<p>
+							Biljett: <strong class="font-medium">{registration.ticket.name}</strong>,
+							{formatPrice(registration.ticket.price)}.
+							{#if registration.paid}Betalningen är registrerad.{/if}
+						</p>{/if}
+					{#if event.paymentInstructions && !registration.paid}
+						<div class="panel w-full text-left">
+							<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
+							<p class="text-sm whitespace-pre-line">{event.paymentInstructions}</p>
+						</div>
+					{/if}
 					{#if form?.message}<p class="text-destructive" role="alert">{form.message}</p>{/if}
 					<Button class="h-11 px-5" href={`${resolve('/')}#events`}
 						>Upptäck fler event <Icon name="arrow" size={18} /></Button
@@ -132,6 +143,22 @@
 						>
 							{form.message}
 						</div>{/if}
+					{#if event.ticketOptions.length}
+						<fieldset class="panel mt-6 grid gap-3">
+							<legend class="mb-1 text-sm font-medium">Välj biljett</legend>
+							{#each event.ticketOptions as option (option.id)}
+								<Label
+									><input
+										type="radio"
+										name="ticket"
+										value={option.id}
+										required
+										class="size-4 accent-primary"
+									/>{option.name} — {formatPrice(option.price)}</Label
+								>
+							{/each}
+						</fieldset>
+					{/if}
 					{#if event.includesFood}<div>
 							<FoodPreferences preferences={data.user?.foodPreferences ?? []} />
 						</div>{/if}
