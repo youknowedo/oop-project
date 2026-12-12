@@ -69,6 +69,7 @@
 				<Table.Row>
 					{#each group.headers as header (header.id)}
 						<Table.Head
+							class="px-4"
 							aria-sort={header.column.getCanSort()
 								? ariaSort(header.column.getIsSorted())
 								: undefined}
@@ -99,7 +100,7 @@
 			{#each table.getRowModel().rows as row (row.id)}
 				<Table.Row>
 					{#each row.getAllCells() as cell (cell.id)}
-						<Table.Cell><FlexRender {cell} /></Table.Cell>
+						<Table.Cell class="px-4"><FlexRender {cell} /></Table.Cell>
 					{/each}
 				</Table.Row>
 			{/each}
