@@ -26,6 +26,12 @@ export function eventFormValues(event: StudentEvent) {
 		capacity: String(event.capacity),
 		price: event.price === null ? '' : String(event.price),
 		includesFood: event.includesFood,
+		paymentInstructions: event.paymentInstructions ?? '',
+		ticketOptions: event.ticketOptions.map(({ id, name, price }) => ({
+			id: String(id),
+			name,
+			price: String(price)
+		})),
 		bannerUrl: event.bannerUrl
 	};
 }
@@ -33,6 +39,20 @@ export function eventFormValues(event: StudentEvent) {
 export type EventFormValues = Omit<ReturnType<typeof eventFormValues>, 'category'> & {
 	category: string;
 };
+
+// A row of ticket fields, as typed. The ID is empty for a new ticket option.
+export interface TicketRow {
+	id: string;
+	name: string;
+	price: string;
+}
+
+// The ticket fields come in as parallel lists, one entry per row.
+function ticketRows(data: FormData): TicketRow[] {
+	const list = (name: string) => data.getAll(name).map((value) => String(value).trim());
+	const [ids, names, prices] = [list('ticketId'), list('ticketName'), list('ticketPrice')];
+	return names.map((name, index) => ({ id: ids[index] ?? '', name, price: prices[index] ?? '' }));
+}
 
 export function validateEventForm(data: FormData, original?: StudentEvent) {
 	const field = (name: string) => {
@@ -52,6 +72,8 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		capacity: field('capacity'),
 		price: field('price'),
 		includesFood: data.get('includesFood') === 'on',
+		paymentInstructions: field('paymentInstructions'),
+		ticketOptions: ticketRows(data),
 		bannerUrl: original?.bannerUrl
 	};
 	const invalid = (message: string) => fail(400, { message, values });
@@ -97,6 +119,20 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	if (price !== null && (!Number.isSafeInteger(price) || price < 0 || price > maxNumber))
 		return invalid('Ange priset i hela kronor, minst 0, eller lämna fältet tomt.');
 
+	// A row left completely empty is ignored.
+	const tickets = values.ticketOptions.filter((row) => row.name || row.price);
+	if (tickets.some((row) => !row.name || row.name.length > 120))
+		return invalid('Varje biljett behöver ett namn på högst 120 tecken.');
+	if (
+		tickets.some((row) => {
+			const value = Number(row.price);
+			return row.price === '' || !Number.isSafeInteger(value) || value < 0 || value > maxNumber;
+		})
+	)
+		return invalid('Ange biljettpriset i hela kronor, minst 0.');
+	if (values.paymentInstructions.length > 1000)
+		return invalid('Betalningsinformationen får vara högst 1 000 tecken.');
+
 	return {
 		body: {
 			name: values.title,
@@ -111,7 +147,13 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			capacity,
 			signupDeadline: values.signupDeadline || null,
 			dressCode: original?.dressCode ?? 'Valfri',
-			includesFood: values.includesFood
+			includesFood: values.includesFood,
+			paymentInstructions: values.paymentInstructions || null,
+			ticketOptions: tickets.map((row) => ({
+				id: row.id ? Number(row.id) : undefined,
+				name: row.name,
+				price: Number(row.price)
+			}))
 		} satisfies EventBody,
 		banner,
 		values

@@ -98,6 +98,18 @@ public class Event {
   @OrderBy("id")
   private List<Registration> registrations = new ArrayList<>();
 
+  // The tickets guests choose between, in the order they were added. Empty means the event has one
+  // price, in info. Loaded with the event, like the registrations.
+  @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+  @Fetch(FetchMode.SELECT)
+  @JoinColumn(
+      name = "event_id",
+      nullable = false,
+      updatable = false,
+      foreignKey = @ForeignKey(name = "ticket_options_event_id_fkey"))
+  @OrderBy("id")
+  private List<TicketOption> ticketOptions = new ArrayList<>();
+
   /** For Hibernate, which fills in the fields itself. */
   protected Event() {}
 
@@ -107,6 +119,7 @@ public class Event {
       String name,
       String description,
       EventInfo info,
+      List<TicketOptionChange> ticketOptions,
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
@@ -114,7 +127,8 @@ public class Event {
     this.id = requireText(id, "ID");
     this.poster = Objects.requireNonNull(poster, "Poster is required");
     this.organizers.add(poster);
-    this.updateEvent(name, description, info, date, endDate, capacity, signupDeadline);
+    this.updateEvent(
+        name, description, info, ticketOptions, date, endDate, capacity, signupDeadline);
   }
 
   public void cancelEvent() {
@@ -128,6 +142,7 @@ public class Event {
       String name,
       String description,
       EventInfo info,
+      List<TicketOptionChange> ticketOptions,
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
@@ -159,14 +174,61 @@ public class Event {
 
     currentStatus.validateNewStartDate(now, date);
 
+    changeTicketOptions(ticketOptions);
     this.name = name;
     this.description = description;
-    this.info = info;
+    // With ticket options, the event's price is the lowest of them, so "from X kr" can be shown.
+    this.info =
+        ticketOptions.isEmpty()
+            ? info
+            : info.withPrice(
+                this.ticketOptions.stream().mapToInt(TicketOption::getPrice).min().getAsInt());
     this.date = date;
     this.endDate = endDate;
     this.capacity = capacity;
     this.signupDeadline = deadline;
     fillAvailableSpots();
+  }
+
+  // Existing options are matched by ID and changed in place, so the guests who chose them keep
+  // their choice. An option that is left out can only go if nobody has chosen it. Nothing is
+  // changed if any option is rejected.
+  private void changeTicketOptions(List<TicketOptionChange> changes) {
+    Objects.requireNonNull(changes, "Ticket options are required");
+    List<TicketOption> kept = new ArrayList<>();
+    for (TicketOptionChange change : changes) {
+      if (change.id() == null) {
+        continue;
+      }
+      kept.add(
+          ticketOptions.stream()
+              .filter(option -> change.id().equals(option.getId()))
+              .findFirst()
+              .orElseThrow(() -> new IllegalArgumentException("Unknown ticket option")));
+    }
+    for (TicketOption option : ticketOptions) {
+      boolean chosen = registrations.stream().anyMatch(r -> option.equals(r.getTicketOption()));
+      if (!kept.contains(option) && chosen) {
+        throw new IllegalArgumentException(
+            "The ticket \"" + option.getName() + "\" has been chosen, so it cannot be removed");
+      }
+    }
+    // Throws for a blank name or a negative price, before anything is changed.
+    for (TicketOptionChange change : changes) {
+      new TicketOption(change.name(), change.price());
+    }
+
+    ticketOptions.removeIf(option -> !kept.contains(option));
+    for (TicketOptionChange change : changes) {
+      if (change.id() == null) {
+        TicketOption added = new TicketOption(change.name(), change.price());
+        ticketOptions.add(added);
+      } else {
+        TicketOption existing =
+            kept.stream().filter(option -> change.id().equals(option.getId())).findFirst().get();
+        existing.change(change.name(), change.price());
+      }
+    }
   }
 
   // Events stores and removes the image the ID belongs to. Null removes the banner.
@@ -223,15 +285,45 @@ public class Event {
   }
 
   // Join the queue, then admit right away if there is a free spot.
-  public Registration signUp(User guest) {
+  // The ticket option is the ID of one of the event's options, or null if it has none.
+  public Registration signUp(User guest, Long ticketOptionId) {
     if (!canSignup()) {
       throw new IllegalStateException("Signups are closed for this event");
     }
 
     requireUserId(guest);
-    Registration registration = registrations().add(guest);
+    Registration registration = registrations().add(guest, chooseTicketOption(ticketOptionId));
     fillAvailableSpots();
     return registration;
+  }
+
+  private TicketOption chooseTicketOption(Long ticketOptionId) {
+    if (ticketOptions.isEmpty()) {
+      if (ticketOptionId != null) {
+        throw new IllegalArgumentException("The event has no ticket options");
+      }
+      return null;
+    }
+    if (ticketOptionId == null) {
+      throw new IllegalArgumentException("Choose a ticket");
+    }
+    return ticketOptions.stream()
+        .filter(option -> ticketOptionId.equals(option.getId()))
+        .findFirst()
+        .orElseThrow(() -> new IllegalArgumentException("Unknown ticket option"));
+  }
+
+  /** Marks whether an attending guest has paid. Guests in the queue have nothing to pay yet. */
+  public void markPaid(User guest, boolean paid) {
+    requireUserId(guest);
+    Registration registration =
+        registrations()
+            .find(guest)
+            .orElseThrow(() -> new IllegalArgumentException("User is not registered"));
+    if (registration.getStatus() != RegistrationStatus.ATTENDING) {
+      throw new IllegalArgumentException("Only attending guests can be marked as paid");
+    }
+    registration.setPaid(paid);
   }
 
   // Remove the guest's registration and give any freed spot to the next in the queue.
@@ -294,6 +386,10 @@ public class Event {
 
   public EventInfo getInfo() {
     return info;
+  }
+
+  public List<TicketOption> getTicketOptions() {
+    return List.copyOf(ticketOptions);
   }
 
   public LocalDateTime getDate() {

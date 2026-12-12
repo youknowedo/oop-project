@@ -12,6 +12,8 @@ import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
+import it.chalmers.commit.model.Registration;
+import it.chalmers.commit.model.TicketOptionChange;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
@@ -19,10 +21,12 @@ import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.OrganizerView;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 /**
  * The event endpoints, including signing up. The rules (capacity, queue, deadlines) live in {@link
@@ -45,15 +49,44 @@ public class EventController {
       Integer price,
       String dressCode,
       boolean includesFood,
+      String paymentInstructions,
+      List<TicketOptionBody> ticketOptions,
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
       LocalDateTime signupDeadline) {
 
     EventInfo info() {
-      return new EventInfo(summary, category, location, organizer, price, dressCode, includesFood);
+      return new EventInfo(
+          summary,
+          category,
+          location,
+          organizer,
+          price,
+          dressCode,
+          includesFood,
+          paymentInstructions);
+    }
+
+    List<TicketOptionChange> ticketOptionChanges() {
+      return ticketOptions == null
+          ? List.of()
+          : ticketOptions.stream()
+              .map(option -> new TicketOptionChange(option.id(), option.name(), option.price()))
+              .toList();
     }
   }
+
+  /** One of the ticket options in an {@link EventBody}. The ID is only set for existing ones. */
+  record TicketOptionBody(Long id, String name, int price) {}
+
+  /**
+   * The body of {@code POST /api/events/{id}/signups}. It is left out for an event without tickets.
+   */
+  record SignupBody(Long ticketOptionId) {}
+
+  /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
+  record PaidBody(boolean paid) {}
 
   private final CurrentUser currentUser;
   private final Events events;
@@ -89,6 +122,7 @@ public class EventController {
                   body.name(),
                   body.description(),
                   body.info(),
+                  body.ticketOptionChanges(),
                   body.date(),
                   body.endDate(),
                   body.capacity(),
@@ -119,6 +153,7 @@ public class EventController {
                         body.name(),
                         body.description(),
                         body.info(),
+                        body.ticketOptionChanges(),
                         body.date(),
                         body.endDate(),
                         body.capacity(),
@@ -235,7 +270,10 @@ public class EventController {
         "/api/events/{id}/signups",
         request -> {
           User user = currentUser.of(request);
-          Event event = change(request, user, stored -> stored.signUp(user));
+          // The body is optional: an event without ticket options needs none.
+          Long ticketOptionId =
+              request.body().length == 0 ? null : request.body(SignupBody.class).ticketOptionId();
+          Event event = change(request, user, stored -> stored.signUp(user, ticketOptionId));
           return Response.created(MyRegistrationView.of(event, user).orElseThrow());
         });
 
@@ -245,6 +283,31 @@ public class EventController {
           User user = currentUser.of(request);
           Event event = change(request, user, stored -> stored.cancelSignup(user));
           return Response.ok(EventView.of(event));
+        });
+
+    // Marks whether a guest has paid. The guest is found among the event's registrations, so the
+    // user list is not exposed to anyone who only manages this event.
+    router.put(
+        "/api/events/{id}/signups/{userId}/paid",
+        request -> {
+          User user = currentUser.of(request);
+          PaidBody body = request.body(PaidBody.class);
+          String guestId = request.pathParam("userId");
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    User guest =
+                        Stream.concat(stored.getAttendees().stream(), stored.getQueue().stream())
+                            .map(Registration::getUser)
+                            .filter(registered -> registered.getId().equals(guestId))
+                            .findFirst()
+                            .orElseThrow(() -> HttpException.notFound("Registration not found"));
+                    stored.markPaid(guest, body.paid());
+                  });
+          return Response.ok(RegistrationsView.of(event));
         });
 
     router.get(

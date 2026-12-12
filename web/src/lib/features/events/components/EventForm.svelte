@@ -34,6 +34,10 @@
 	}
 	let earliestEnd = $derived(shift(startsAt, 1));
 	let latestDeadline = $derived(shift(startsAt, -1));
+	// The ticket rows being edited. The ID is empty for a new one, and kept for an existing one so
+	// that the people who chose it keep their choice.
+	// svelte-ignore state_referenced_locally
+	let tickets = $state(values?.ticketOptions.map((row) => ({ ...row })) ?? []);
 	// A preview of the chosen file, before it is uploaded.
 	let chosen = $state<string>();
 	let removeBanner = $state(false);
@@ -230,6 +234,62 @@
 					<span class="text-xs text-(--ui-muted)"
 						>Lämna tomt om priset inte är bestämt. 0 betyder gratis.</span
 					>
+				</div>
+				<fieldset class="grid gap-3 sm:col-span-2">
+					<legend class="mb-1 text-sm font-medium">Biljetter (valfritt)</legend>
+					<p class="text-xs text-(--ui-muted)">
+						Lägg till flera biljetter, till exempel med och utan alkohol, så väljer gästen en när de
+						anmäler sig. Priset ovan används då inte, utan det lägsta biljettpriset visas som pris.
+					</p>
+					{#each tickets as ticket, index (index)}
+						<div class="flex flex-wrap items-end gap-3">
+							<input type="hidden" name="ticketId" value={ticket.id} />
+							<div class="grid min-w-40 flex-1 gap-1.5">
+								<Label for={`ticket-name-${index}`}>Namn</Label>
+								<Input
+									id={`ticket-name-${index}`}
+									name="ticketName"
+									class="h-11"
+									maxlength={120}
+									bind:value={ticket.name}
+								/>
+							</div>
+							<div class="grid w-32 gap-1.5">
+								<Label for={`ticket-price-${index}`}>Pris i kronor</Label>
+								<Input
+									id={`ticket-price-${index}`}
+									name="ticketPrice"
+									class="h-11"
+									type="number"
+									min={0}
+									bind:value={ticket.price}
+								/>
+							</div>
+							<Button
+								type="button"
+								variant="outline"
+								class="h-11"
+								onclick={() => tickets.splice(index, 1)}>Ta bort</Button
+							>
+						</div>
+					{/each}
+					<Button
+						type="button"
+						variant="outline"
+						class="h-11 justify-self-start"
+						onclick={() => tickets.push({ id: '', name: '', price: '' })}>Lägg till biljett</Button
+					>
+				</fieldset>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="paymentInstructions">Så betalar man (valfritt)</Label>
+					<Textarea
+						id="paymentInstructions"
+						name="paymentInstructions"
+						rows={3}
+						maxlength={1000}
+						placeholder="Till exempel: Swisha till 123 456 78 90 och skriv ditt namn."
+						value={values?.paymentInstructions ?? ''}
+					/>
 				</div>
 				<Label class="sm:col-span-2"
 					><input

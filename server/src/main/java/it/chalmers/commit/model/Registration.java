@@ -39,15 +39,39 @@ public class Registration {
   @Column(nullable = false)
   private RegistrationStatus status = RegistrationStatus.QUEUED;
 
+  // Null when the event has no ticket options.
+  @ManyToOne
+  @JoinColumn(
+      name = "ticket_option_id",
+      foreignKey = @ForeignKey(name = "registrations_ticket_option_id_fkey"))
+  private TicketOption ticketOption;
+
+  // Set by an organizer, who is the one who sees the payment come in.
+  @Column(nullable = false)
+  private boolean paid;
+
   /** For Hibernate, which fills in the fields itself. */
   protected Registration() {}
 
-  Registration(User user) {
+  Registration(User user, TicketOption ticketOption) {
     this.user = user;
+    this.ticketOption = ticketOption;
   }
 
   public User getUser() {
     return user;
+  }
+
+  public TicketOption getTicketOption() {
+    return ticketOption;
+  }
+
+  public boolean isPaid() {
+    return paid;
+  }
+
+  void setPaid(boolean paid) {
+    this.paid = paid;
   }
 
   public RegistrationStatus getStatus() {

@@ -15,9 +15,14 @@ export const actions = {
 		const event = await findEvent(cookies, params.id);
 		if (!event) error(404, 'Eventet kunde inte hittas.');
 		const data = await request.formData();
+		// An event with ticket options needs a chosen one. The API checks that it is one of them.
+		const choice = data.get('ticket');
+		const ticketOptionId = typeof choice === 'string' && choice ? Number(choice) : undefined;
+		if (event.ticketOptions.length && !Number.isSafeInteger(ticketOptionId))
+			return fail(400, { message: 'Välj en biljett.' });
 		try {
 			if (event.includesFood) await saveFoodPreferences(cookies, foodPreferencesFrom(data));
-			await signUp(cookies, event.id);
+			await signUp(cookies, event.id, ticketOptionId);
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, { message: 'Det går inte att anmäla sig till detta event.' });

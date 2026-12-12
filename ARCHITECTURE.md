@@ -247,7 +247,8 @@ Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANC
 
 - **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. No endpoint or page gives out the role: set it in the database with `update users set role = 'ADMIN' where id = '<gamma id>';`. A Gamma login leaves it as it is.
 - **An event can have several organizers.** They are users with the `ORGANIZER` or `ADMIN` role, kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is only the label guests see and has nothing to do with access.
-- **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price (empty until decided), dress code and whether food is included. None of it affects signing up.
+- **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price (empty until decided), dress code, whether food is included and optional payment instructions (for example a Swish number). None of it affects signing up.
+- **TicketOption** is one kind of ticket (name and price) that an event can offer. With ticket options, a guest picks one when signing up and the event's price is the lowest of them. Each registration keeps the chosen ticket and whether an organizer has marked it as paid.
 - **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, now)`.
 - **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
 - **Registration** is one user's sign-up for one event. The attendee list and the queue are both registrations, told apart by `status`.
@@ -446,9 +447,10 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | GET | `/events/{id}/banner` | The event's banner image | Anyone, no login |
 | PUT | `/events/{id}/banner` | Add or replace the banner. The body is the image file | Event's organizer or admin |
 | DELETE | `/events/{id}/banner` | Remove the banner | Event's organizer or admin |
-| POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full | Any user |
+| POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full. The body `{"ticketOptionId"}` is required when the event has ticket options | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
-| GET | `/events/{id}/signups` | See attendees and queue | Event's organizer or admin |
+| GET | `/events/{id}/signups` | See attendees and queue, with their tickets and whether they have paid | Event's organizer or admin |
+| PUT | `/events/{id}/signups/{userId}/paid` | Mark an attending guest as paid or not paid, body `{"paid"}` | Event's organizer or admin |
 | GET | `/events/{id}/organizers` | The users who can manage the event | Event's organizer or admin |
 | PUT | `/events/{id}/organizers/{userId}` | Let another organizer manage the event. 400 if the user is a student | Event's organizer or admin |
 | DELETE | `/events/{id}/organizers/{userId}` | Take the access away. 400 for the creator | Event's organizer or admin |
