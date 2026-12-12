@@ -3,17 +3,42 @@ package it.chalmers.commit.view;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Registration;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
-/** Everyone registered for an event: the attendees and the queue in the order of admission. */
-public record RegistrationsView(List<RegistrationView> attendees, List<RegistrationView> queue) {
+/**
+ * Everyone registered for an event: the attendees and the queue in the order of admission, and how
+ * many of the attendees have each food preference.
+ */
+public record RegistrationsView(
+    List<RegistrationView> attendees,
+    List<RegistrationView> queue,
+    List<FoodPreferenceCount> foodPreferenceCounts) {
+
+  /** How many attendees have one food preference. */
+  public record FoodPreferenceCount(String foodPreference, int count) {}
 
   public static RegistrationsView of(Event event) {
-    return new RegistrationsView(views(event.getAttendees()), views(event.getQueue()));
+    List<RegistrationView> attendees = views(event.getAttendees());
+    return new RegistrationsView(attendees, views(event.getQueue()), counts(attendees));
   }
 
   private static List<RegistrationView> views(List<Registration> registrations) {
     return registrations.stream()
         .map(registration -> RegistrationView.of(registration.getUser()))
+        .toList();
+  }
+
+  // Only the attendees count, since the queue does not get food. Sorted by the preference text.
+  private static List<FoodPreferenceCount> counts(List<RegistrationView> attendees) {
+    Map<String, Integer> totals = new TreeMap<>();
+    attendees.forEach(
+        attendee ->
+            attendee
+                .foodPreferences()
+                .forEach(preference -> totals.merge(preference, 1, Integer::sum)));
+    return totals.entrySet().stream()
+        .map(entry -> new FoodPreferenceCount(entry.getKey(), entry.getValue()))
         .toList();
   }
 }

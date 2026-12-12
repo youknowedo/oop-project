@@ -72,12 +72,20 @@ export interface Participant {
 	userId: string;
 	userName: string;
 	userNick: string;
+	foodPreferences: string[];
+}
+
+// How many of the attendees have a food preference.
+export interface FoodPreferenceCount {
+	foodPreference: string;
+	count: number;
 }
 
 // The queue is in the order people will get a spot.
 export interface SignUpList {
 	attendees: Participant[];
 	queue: Participant[];
+	foodPreferenceCounts: FoodPreferenceCount[];
 }
 
 // A user who can manage an event, or who can be added to it.
