@@ -47,7 +47,6 @@
 		</div>
 		<div class="field">
 			<FoodPreferences preferences={foodPreferences} />
-			<p class="field-help">Används när du anmäler dig till event med mat.</p>
 		</div>
 		<p class="role">
 			Roll: <strong>{roles[data.profile.role]}</strong>
