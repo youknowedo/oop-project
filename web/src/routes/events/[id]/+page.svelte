@@ -11,7 +11,7 @@
 		formatDate,
 		formatDay,
 		formatMonth,
-		formatPrice,
+		formatPriceRange,
 		formatTime,
 		registrationLabels
 	} from '#lib/features/events/format.ts';
@@ -90,13 +90,8 @@
 				</p>
 				<p class="flex items-center gap-2.5"><Icon name="pin" size={18} />{event.location}</p>
 				<p class="flex items-center gap-2.5">
-					<Icon name="ticket" size={18} />{formatPrice(event.price)}
+					<Icon name="ticket" size={18} />{formatPriceRange(event.price, event.ticketOptions)}
 				</p>
-				{#if event.ticketOptions.length}<p class="flex flex-wrap items-center gap-x-4 gap-y-1">
-						{#each event.ticketOptions as option (option.id)}<span
-								>{option.name}: {formatPrice(option.price)}</span
-							>{/each}
-					</p>{/if}
 				{#if event.dressCode.trim()}<p class="flex items-center gap-2.5">
 						<Icon name="shirt" size={18} />{event.dressCode}
 					</p>{/if}
