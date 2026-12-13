@@ -171,7 +171,7 @@
 		{#if data.signUps}
 			{@const { attendees, queue, foodPreferenceCounts, questions } = data.signUps}
 			<section id="anmalda" class="grid scroll-mt-6 gap-8">
-				<div>
+				<div class="min-w-0">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<h2 class="text-xl tracking-tight">Deltagare</h2>
 						<!-- Attendees and queue, for a spreadsheet. The file name comes from the server. -->
@@ -201,7 +201,7 @@
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
 					{/if}
 				</div>
-				<div>
+				<div class="min-w-0">
 					<h2 class="text-xl tracking-tight">Kö</h2>
 					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
 						{queue.length} i kön{#if queue.length && canEditEvent(event)}. Den som står först får
