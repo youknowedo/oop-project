@@ -3,7 +3,13 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Countdown from './Countdown.svelte';
-	import { formatDay, formatMonth, formatTime, formatPrice, registrationLabels } from '../format';
+	import {
+		formatDay,
+		formatMonth,
+		formatTime,
+		formatPriceRange,
+		registrationLabels
+	} from '../format';
 	import type { StudentEvent } from '../types';
 	import { fromQuery, type ManageList } from '../manage';
 	// list is where the edit page of a draft leads back to.
@@ -61,7 +67,9 @@
 				<span class="inline-flex items-center gap-1.5"
 					><Icon name="pin" size={15} />{event.location}</span
 				>
-				<span class="font-semibold whitespace-nowrap text-(--ink)">{formatPrice(event.price)}</span>
+				<span class="font-semibold whitespace-nowrap text-(--ink)"
+					>{formatPriceRange(event.price, event.ticketOptions)}</span
+				>
 				{#if event.status === 'CANCELLED'}
 					<span class="ml-auto font-semibold text-destructive">Inställt</span>
 				{:else}

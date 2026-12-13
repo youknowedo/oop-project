@@ -1,14 +1,17 @@
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import SignUpQuestions from '#lib/features/events/components/SignUpQuestions.svelte';
 	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
-	import { Textarea } from '#lib/components/ui/textarea/index.ts';
+	import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
+	import { Label } from '#lib/components/ui/label/index.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import {
 		formatShortDate,
 		formatPrice,
+		formatPriceRange,
 		formatTime,
 		registrationLabels
 	} from '#lib/features/events/format.ts';
@@ -18,6 +21,10 @@
 	let registration = $derived(data.registration);
 	let full = $derived(event.registrationStatus === 'full');
 	let submitting = $state(false);
+	// Whether the form has anything besides the button, which then gets a panel of its own.
+	let boxed = $derived(
+		event.includesFood || event.questions.length > 0 || event.ticketOptions.length > 0
+	);
 
 	function submit() {
 		submitting = true;
@@ -74,6 +81,17 @@
 							? 'Din plats är bokad.'
 							: `Din köplats är ${registration.queuePosition}. Du får en plats om någon framför dig avanmäler sig.`}
 					</p>
+					{#if registration.ticket}<p>
+							Biljett: <strong class="font-medium">{registration.ticket.name}</strong>,
+							{formatPrice(registration.ticket.price)}.
+							{#if registration.paid}Betalningen är registrerad.{/if}
+						</p>{/if}
+					{#if event.paymentInstructions && !registration.paid}
+						<div class="panel w-full text-left">
+							<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
+							<p class="text-sm whitespace-pre-line">{event.paymentInstructions}</p>
+						</div>
+					{/if}
 					{#if form?.message}<p class="text-destructive" role="alert">{form.message}</p>{/if}
 					<Button class="h-11 px-5" href={`${resolve('/')}#events`}
 						>Upptäck fler event <Icon name="arrow" size={18} /></Button
@@ -112,7 +130,7 @@
 					</p>
 					<p class="flex items-center gap-2"><Icon name="pin" size={16} />{event.location}</p>
 					<p class="flex items-center gap-2">
-						<Icon name="ticket" size={16} />{formatPrice(event.price)}
+						<Icon name="ticket" size={16} />{formatPriceRange(event.price, event.ticketOptions)}
 					</p>
 					<p class="flex items-center gap-2">
 						<Icon name="user" size={16} />{event.spotsLeft} platser kvar
@@ -123,7 +141,7 @@
 					action="?/signup"
 					use:enhance={submit}
 					aria-busy={submitting}
-					class={event.includesFood ? 'panel mt-6' : ''}
+					class={boxed ? 'panel mt-6' : ''}
 				>
 					{#if form?.message}<div
 							class="mt-5 rounded-lg border border-destructive/30 bg-destructive/5 p-3.5 text-sm text-destructive"
@@ -131,13 +149,30 @@
 						>
 							{form.message}
 						</div>{/if}
+					{#if event.ticketOptions.length}
+						<fieldset class="mb-6 grid gap-3">
+							<legend class="mb-1 text-sm font-medium">Välj biljett</legend>
+							<RadioGroup.Root name="ticket" required class="gap-0">
+								{#each event.ticketOptions as option (option.id)}
+									<Label class="flex h-8 items-center gap-2.5 font-normal"
+										><RadioGroup.Item value={String(option.id)} />{option.name} — {formatPrice(
+											option.price
+										)}</Label
+									>
+								{/each}
+							</RadioGroup.Root>
+						</fieldset>
+					{/if}
 					{#if event.includesFood}<div>
 							<FoodPreferences
 								preferences={data.user?.foodPreferences ?? []}
 								consent={data.user?.foodConsent ?? false}
 							/>
 						</div>{/if}
-					<div class={[event.includesFood ? 'mt-6' : 'mt-8', 'flex flex-wrap items-center gap-6']}>
+					{#if event.questions.length}<div class={['grid gap-5', event.includesFood && 'mt-6']}>
+							<SignUpQuestions questions={event.questions} />
+						</div>{/if}
+					<div class={[boxed ? 'mt-6' : 'mt-8', 'flex flex-wrap items-center gap-6']}>
 						<Button type="submit" class="h-11 px-5" disabled={submitting}
 							>{submitting ? 'Skickar…' : full ? 'Ställ mig i kö' : 'Anmäl mig'}<Icon
 								name="arrow"

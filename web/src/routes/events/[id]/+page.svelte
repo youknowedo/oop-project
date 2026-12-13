@@ -11,7 +11,7 @@
 		formatDate,
 		formatDay,
 		formatMonth,
-		formatPrice,
+		formatPriceRange,
 		formatTime,
 		registrationLabels
 	} from '#lib/features/events/format.ts';
@@ -90,7 +90,7 @@
 				</p>
 				<p class="flex items-center gap-2.5"><Icon name="pin" size={18} />{event.location}</p>
 				<p class="flex items-center gap-2.5">
-					<Icon name="ticket" size={18} />{formatPrice(event.price)}
+					<Icon name="ticket" size={18} />{formatPriceRange(event.price, event.ticketOptions)}
 				</p>
 				{#if event.dressCode.trim()}<p class="flex items-center gap-2.5">
 						<Icon name="shirt" size={18} />{event.dressCode}
@@ -149,6 +149,12 @@
 					</div>
 				</div>
 			{/if}
+			{#if event.paymentInstructions}<div class="mt-10">
+					<h2 class="mb-4 text-xl tracking-tight">Så betalar du</h2>
+					<p class="my-3.5 text-[15px] whitespace-pre-line text-(--ui-muted)">
+						{event.paymentInstructions}
+					</p>
+				</div>{/if}
 			{#if event.description.length}<div class="mt-10">
 					<h2 class="mb-4 text-xl tracking-tight">Det här händer</h2>
 					{#each event.description as paragraph}<p class="my-3.5 text-[15px] text-(--ui-muted)">
@@ -157,15 +163,28 @@
 				</div>{/if}
 		</article>
 		{#if data.signUps}
-			{@const { attendees, queue } = data.signUps}
+			{@const { attendees, queue, foodPreferenceCounts, questions } = data.signUps}
 			<section id="anmalda" class="grid scroll-mt-6 gap-8">
 				<div>
 					<h2 class="text-xl tracking-tight">Deltagare</h2>
 					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
 						{attendees.length} av {event.capacity} platser
 					</p>
+					{#if foodPreferenceCounts.length}
+						<ul class="mb-4 flex flex-wrap gap-2 text-sm">
+							{#each foodPreferenceCounts as { foodPreference, count } (foodPreference)}
+								<li class="rounded-full border px-3 py-1">{foodPreference}: {count}</li>
+							{/each}
+						</ul>
+					{/if}
 					{#if attendees.length}
-						<ParticipantTable people={attendees} sortable />
+						<ParticipantTable
+							people={attendees}
+							{questions}
+							sortable
+							eventId={event.id}
+							paymentStatus
+						/>
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
 					{/if}
@@ -177,7 +196,7 @@
 							nästa lediga plats.{/if}
 					</p>
 					{#if queue.length}
-						<ParticipantTable people={queue} numbered />
+						<ParticipantTable people={queue} {questions} numbered />
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Ingen står i kö.</p>
 					{/if}

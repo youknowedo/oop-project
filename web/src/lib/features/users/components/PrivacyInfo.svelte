@@ -7,7 +7,10 @@
 			Bilden ligger kvar hos Gamma, vi sparar bara adressen till den.
 		</li>
 		<li><strong>Matpreferenser</strong> om du har sparat några på din profil.</li>
-		<li><strong>Anmälningar och köplatser</strong> till events.</li>
+		<li>
+			<strong>Anmälningar och köplatser</strong> till events, med dina svar på eventens frågor, vald biljett
+			och om du har betalat.
+		</li>
 		<li><strong>Din roll</strong> i appen (student, arrangör eller admin) och när du samtyckte.</li>
 		<li>
 			<strong>Inloggningar</strong> som en hashad nyckel med utgångstid. Dina grupper i Gamma sparas inte,

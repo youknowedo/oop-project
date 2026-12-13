@@ -1,5 +1,11 @@
 import { fail, redirect, type Cookies } from '@sveltejs/kit';
-import { requireChangeableEvent, saveBanner, updateEvent } from '#lib/server/events.ts';
+import { resolve } from '$app/paths';
+import {
+	requireChangeableEvent,
+	saveBanner,
+	saveQuestions,
+	updateEvent
+} from '#lib/server/events.ts';
 import { eventFormValues, validateEventForm } from '#lib/server/event-form.ts';
 import { listPath, manageList } from '#lib/features/events/manage.ts';
 import { actionError } from '#lib/server/api.ts';
@@ -36,6 +42,22 @@ export const actions = {
 				values: result.values
 			});
 		}
-		redirect(303, `${listPath(manageList(url))}#event-${event.id}`);
+		try {
+			await saveQuestions(cookies, event.id, result.questions);
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, {
+				message:
+					'Eventet sparades, men inte frågorna. Frågorna kan inte ändras efter att någon har anmält sig.',
+				values: result.values
+			});
+		}
+		// A draft has no public page yet, so it goes back to the list.
+		redirect(
+			303,
+			event.status === 'DRAFT'
+				? `${listPath(manageList(url))}#event-${event.id}`
+				: resolve('/events/[id]', { id: event.id })
+		);
 	}
 } satisfies Actions;

@@ -14,9 +14,11 @@ public record EventView(
     String category,
     String location,
     String organizer,
-    int price,
+    Integer price,
     String dressCode,
     boolean includesFood,
+    String paymentInstructions,
+    List<TicketOptionView> ticketOptions,
     LocalDateTime date,
     LocalDateTime endDate,
     LocalDateTime signupDeadline,
@@ -25,7 +27,8 @@ public record EventView(
     boolean signupOpen,
     String status,
     List<String> organizerIds,
-    String bannerId) {
+    String bannerId,
+    List<QuestionView> questions) {
 
   public static EventView of(Event event) {
     return new EventView(
@@ -39,6 +42,8 @@ public record EventView(
         event.getInfo().price(),
         event.getInfo().dressCode(),
         event.getInfo().includesFood(),
+        event.getInfo().paymentInstructions(),
+        event.getTicketOptions().stream().map(TicketOptionView::of).toList(),
         event.getDate(),
         event.getEndDate(),
         event.getSignupDeadline(),
@@ -47,6 +52,7 @@ public record EventView(
         event.canSignup(),
         event.getStatus().name(),
         event.getOrganizers().stream().map(User::getId).sorted().toList(),
-        event.getBannerId());
+        event.getBannerId(),
+        event.getQuestions().stream().map(QuestionView::of).toList());
   }
 }
