@@ -104,10 +104,6 @@
 						<Icon name="utensils" size={18} />Mat ingår
 					</p>{/if}
 			</div>
-			{#if event.paymentInstructions}<div class="panel mt-6 max-w-[620px]">
-					<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
-					<p class="text-sm whitespace-pre-line">{event.paymentInstructions}</p>
-				</div>{/if}
 			{#if cancelled}
 				<p class="mt-6 text-sm text-destructive">
 					<strong>Inställt.</strong> Eventet blir inte av.
@@ -158,6 +154,12 @@
 					</div>
 				</div>
 			{/if}
+			{#if event.paymentInstructions}<div class="mt-10">
+					<h2 class="mb-4 text-xl tracking-tight">Så betalar du</h2>
+					<p class="my-3.5 text-[15px] whitespace-pre-line text-(--ui-muted)">
+						{event.paymentInstructions}
+					</p>
+				</div>{/if}
 			{#if event.description.length}<div class="mt-10">
 					<h2 class="mb-4 text-xl tracking-tight">Det här händer</h2>
 					{#each event.description as paragraph}<p class="my-3.5 text-[15px] text-(--ui-muted)">
