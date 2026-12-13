@@ -11,6 +11,7 @@
 	import {
 		formatShortDate,
 		formatPrice,
+		formatPriceRange,
 		formatTime,
 		registrationLabels
 	} from '#lib/features/events/format.ts';
@@ -129,7 +130,7 @@
 					</p>
 					<p class="flex items-center gap-2"><Icon name="pin" size={16} />{event.location}</p>
 					<p class="flex items-center gap-2">
-						<Icon name="ticket" size={16} />{formatPrice(event.price)}
+						<Icon name="ticket" size={16} />{formatPriceRange(event.price, event.ticketOptions)}
 					</p>
 					<p class="flex items-center gap-2">
 						<Icon name="user" size={16} />{event.spotsLeft} platser kvar
