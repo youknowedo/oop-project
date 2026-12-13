@@ -2,6 +2,8 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
+	import Check from '@lucide/svelte/icons/check';
+	import X from '@lucide/svelte/icons/x';
 	import {
 		createSortedRowModel,
 		createTable,
@@ -152,12 +154,13 @@
 								>
 									<input type="hidden" name="userId" value={row.original.userId} />
 									<input type="hidden" name="paid" value={String(!row.original.paid)} />
-									<Button
-										type="submit"
-										size="sm"
-										variant={row.original.paid ? 'secondary' : 'outline'}
-										>{row.original.paid ? 'Betalt' : 'Ej betalt'}</Button
-									>
+									<Button type="submit" size="sm" variant="outline">
+										{#if row.original.paid}
+											<Check class="text-green-600" /> Betalt
+										{:else}
+											<X class="text-red-600" /> Ej betalt
+										{/if}
+									</Button>
 								</form>
 							{:else}
 								<FlexRender {cell} />
