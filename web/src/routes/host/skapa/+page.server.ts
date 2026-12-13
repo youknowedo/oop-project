@@ -24,6 +24,6 @@ export const actions = {
 				values: result.values
 			});
 		}
-		redirect(303, `${resolve('/host')}#event-${id}`);
+		redirect(303, resolve('/events/[id]', { id }));
 	}
 } satisfies Actions;
