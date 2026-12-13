@@ -104,11 +104,15 @@
 				</Card.Content>
 			</Card.Root>
 		</section>
-	{:else if event.registrationStatus === 'closed'}
+	{:else if event.registrationStatus === 'closed' || event.registrationStatus === 'upcoming'}
 		<Card.Root class="mx-auto max-w-[620px]">
 			<Card.Content class="grid justify-items-start gap-5 p-4">
 				<h1 class="page-title">{registrationLabels[event.registrationStatus]}</h1>
-				<p>Det går inte att anmäla sig till det här eventet. Kika gärna på vad mer som händer.</p>
+				<p>
+					{event.registrationStatus === 'upcoming'
+						? 'Anmälan har inte öppnat än. Titta in på eventsidan när den öppnar.'
+						: 'Det går inte att anmäla sig till det här eventet. Kika gärna på vad mer som händer.'}
+				</p>
 				<Button class="h-11 px-5" href={`${resolve('/')}#events`}
 					>Se andra event <Icon name="arrow" size={18} /></Button
 				>

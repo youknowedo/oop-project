@@ -33,8 +33,20 @@
 			? undefined
 			: new Date(time + minutes * 60_000).toISOString().slice(0, 16);
 	}
+	// svelte-ignore state_referenced_locally
+	let signupOpens = $state(values?.signupOpens ?? '');
+	// svelte-ignore state_referenced_locally
+	let signupDeadline = $state(values?.signupDeadline ?? '');
+	// The current time in Sweden, in the format of a datetime-local value.
+	const earliestStart = new Date()
+		.toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm' })
+		.slice(0, 16)
+		.replace(' ', 'T');
 	let earliestEnd = $derived(shift(startsAt, 1));
 	let latestDeadline = $derived(shift(startsAt, -1));
+	// Sign-up must open before it closes, and before the event starts.
+	let latestOpens = $derived(shift(signupDeadline, -1) ?? latestDeadline);
+	let earliestDeadline = $derived(shift(signupOpens, 1));
 	// The ticket rows being edited. The ID is empty for a new one, and kept for an existing one so
 	// that the people who chose it keep their choice.
 	// svelte-ignore state_referenced_locally
@@ -189,6 +201,7 @@
 						class="h-11"
 						type="datetime-local"
 						required
+						min={earliestStart}
 						bind:value={startsAt}
 					/>
 				</div>
@@ -205,6 +218,22 @@
 					/>
 				</div>
 				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="signupOpens">Anmälan öppnar (svensk tid, valfritt)</Label>
+					<Input
+						id="signupOpens"
+						name="signupOpens"
+						class="h-11"
+						type="datetime-local"
+						aria-describedby="opens-hint"
+						max={latestOpens}
+						bind:value={signupOpens}
+					/>
+					<span class="text-xs text-(--ui-muted)" id="opens-hint"
+						>Lämna tomt för att öppna anmälan när eventet publiceras. Eventsidan räknar ner till
+						dess.</span
+					>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="signupDeadline">Sista anmälan (svensk tid, valfritt)</Label>
 					<Input
 						id="signupDeadline"
@@ -212,8 +241,9 @@
 						class="h-11"
 						type="datetime-local"
 						aria-describedby="deadline-hint"
+						min={earliestDeadline}
 						max={latestDeadline}
-						value={values?.signupDeadline ?? ''}
+						bind:value={signupDeadline}
 					/>
 					<span class="text-xs text-(--ui-muted)" id="deadline-hint"
 						>Lämna tomt för att hålla anmälan öppen tills eventet börjar.</span

@@ -34,21 +34,24 @@ export interface EventBody {
 	date: string;
 	endDate: string;
 	capacity: number;
+	signupOpens: string | null;
 	signupDeadline: string | null;
 }
 
 // An event as the API returns it.
 interface ApiEvent extends Omit<
 	EventBody,
-	'signupDeadline' | 'paymentInstructions' | 'ticketOptions'
+	'signupOpens' | 'signupDeadline' | 'paymentInstructions' | 'ticketOptions'
 > {
 	paymentInstructions: string | null;
 	ticketOptions: (TicketOption & { id: number })[];
 	id: string;
 	status: EventStatus;
+	signupOpens: string | null;
 	signupDeadline: string;
 	availableSpots: number;
 	signupOpen: boolean;
+	signupUpcoming: boolean;
 	bannerId?: string;
 	questions: (SignUpQuestion & { id: number })[];
 }
@@ -77,9 +80,16 @@ function toEvent(event: ApiEvent): StudentEvent {
 		location: event.location,
 		organizer: event.organizer,
 		price: event.price,
-		registrationStatus: !event.signupOpen ? 'closed' : event.availableSpots > 0 ? 'open' : 'full',
+		registrationStatus: event.signupUpcoming
+			? 'upcoming'
+			: !event.signupOpen
+				? 'closed'
+				: event.availableSpots > 0
+					? 'open'
+					: 'full',
 		capacity: event.capacity,
 		spotsLeft: event.availableSpots,
+		registrationOpens: event.signupOpens ? instant(event.signupOpens) : null,
 		registrationDeadline: instant(event.signupDeadline),
 		dressCode: event.dressCode,
 		includesFood: event.includesFood,
@@ -219,6 +229,8 @@ export async function closeSignUp(cookies: Cookies, id: string) {
 		date: event.date,
 		endDate: event.endDate,
 		capacity: event.capacity,
+		// Closing sign-up now also drops an opening time that has not come yet.
+		signupOpens: null,
 		signupDeadline: localDateTime(new Date().toISOString())
 	};
 	await api(cookies, eventPath(id), { method: 'PUT', body });
