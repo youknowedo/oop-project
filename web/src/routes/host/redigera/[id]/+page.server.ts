@@ -1,4 +1,5 @@
 import { fail, redirect, type Cookies } from '@sveltejs/kit';
+import { resolve } from '$app/paths';
 import {
 	requireChangeableEvent,
 	saveBanner,
@@ -51,6 +52,12 @@ export const actions = {
 				values: result.values
 			});
 		}
-		redirect(303, `${listPath(manageList(url))}#event-${event.id}`);
+		// A draft has no public page yet, so it goes back to the list.
+		redirect(
+			303,
+			event.status === 'DRAFT'
+				? `${listPath(manageList(url))}#event-${event.id}`
+				: resolve('/events/[id]', { id: event.id })
+		);
 	}
 } satisfies Actions;
