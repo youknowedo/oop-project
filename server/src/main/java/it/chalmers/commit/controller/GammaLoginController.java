@@ -57,9 +57,17 @@ public class GammaLoginController {
         request -> {
           String state = randomToken();
           String verifier = randomToken();
+          // The page to come back to is kept with the state, since Gamma only returns the state.
+          String next =
+              Base64.getUrlEncoder()
+                  .withoutPadding()
+                  .encodeToString(
+                      returnPath(request.queryParam("next").orElse(null))
+                          .getBytes(StandardCharsets.UTF_8));
           return Response.redirect(gamma.authorizeUrl(state, challenge(verifier)))
               .withHeader(
-                  "Set-Cookie", loginCookie(request, state + "." + verifier, COOKIE_LIFETIME));
+                  "Set-Cookie",
+                  loginCookie(request, state + "." + verifier + "." + next, COOKIE_LIFETIME));
         });
 
     router.get("/api/login/gamma/callback", this::callback);
@@ -73,8 +81,8 @@ public class GammaLoginController {
     String[] started =
         request
             .cookie(COOKIE)
-            .map(value -> value.split("\\.", 2))
-            .filter(parts -> parts.length == 2)
+            .map(value -> value.split("\\.", 3))
+            .filter(parts -> parts.length == 3)
             .orElseThrow(
                 () -> HttpException.badRequest("No Gamma login was started in this browser"));
     String state = request.queryParam("state").orElse("");
@@ -110,10 +118,20 @@ public class GammaLoginController {
                   stored.updatePictureUrl(gammaUser.pictureUrl());
                 })
             .orElseThrow(() -> new IllegalStateException("The Gamma user was not stored"));
+    String next =
+        returnPath(new String(Base64.getUrlDecoder().decode(started[2]), StandardCharsets.UTF_8));
     Response response =
-        Response.redirect(webOrigin + "/")
+        Response.redirect(webOrigin + next)
             .withHeader("Set-Cookie", loginCookie(request, "", Duration.ZERO));
     return cookies.logIn(request, user, response);
+  }
+
+  /**
+   * Only paths on this site are followed, so a crafted link cannot send someone elsewhere after
+   * login. Anything else goes to the start page.
+   */
+  private static String returnPath(String next) {
+    return next != null && next.matches("/(?![/\\\\])[\\w\\-./%]*") ? next : "/";
   }
 
   /** Back to the web app's login page, which tells the user the login did not work. */
