@@ -113,7 +113,7 @@
 					{#each group.headers as header (header.id)}
 						<Table.Head
 							class={header.column.id === 'paid'
-								? 'sticky right-0 bg-muted px-3 shadow-[-1px_0_0_var(--border,#e5e5e5)]'
+								? 'sticky right-0 border-l bg-muted px-3'
 								: 'px-3'}
 							aria-sort={header.column.getCanSort()
 								? ariaSort(header.column.getIsSorted())
@@ -147,7 +147,7 @@
 					{#each row.getAllCells() as cell (cell.id)}
 						<Table.Cell
 							class={cell.column.id === 'paid'
-								? 'sticky right-0 bg-background px-3 shadow-[-1px_0_0_var(--border,#e5e5e5)]'
+								? 'sticky right-0 border-l px-3'
 								: 'px-3'}
 						>
 							{#if cell.column.id === 'paid'}
