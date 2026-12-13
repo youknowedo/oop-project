@@ -58,6 +58,7 @@ public class EventController {
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
+      LocalDateTime signupOpens,
       LocalDateTime signupDeadline) {
 
     EventInfo info() {
@@ -145,6 +146,7 @@ public class EventController {
                   body.date(),
                   body.endDate(),
                   body.capacity(),
+                  body.signupOpens(),
                   body.signupDeadline());
           events.add(event);
           return Response.created(EventView.of(event));
@@ -176,6 +178,7 @@ public class EventController {
                         body.date(),
                         body.endDate(),
                         body.capacity(),
+                        body.signupOpens(),
                         body.signupDeadline());
                   });
           return Response.ok(EventView.of(event));

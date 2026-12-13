@@ -19,7 +19,8 @@ export interface EventFilters {
 }
 
 // 'full' means that new sign-ups join the queue.
-export type RegistrationStatus = 'open' | 'full' | 'closed';
+// 'upcoming' means that sign-up has not opened yet.
+export type RegistrationStatus = 'upcoming' | 'open' | 'full' | 'closed';
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'FINISHED';
 
 // Mirrors EventStatus.canEdit in the server's model.
@@ -84,6 +85,8 @@ export interface StudentEvent {
 	registrationStatus: RegistrationStatus;
 	capacity: number;
 	spotsLeft: number;
+	// Null when sign-up opens as soon as the event is published.
+	registrationOpens: string | null;
 	registrationDeadline: string;
 	dressCode: string;
 	includesFood: boolean;

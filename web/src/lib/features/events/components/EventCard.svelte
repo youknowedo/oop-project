@@ -28,6 +28,7 @@
 			<Countdown
 				startsAt={event.startsAt}
 				endsAt={event.endsAt}
+				signupOpens={event.registrationOpens}
 				signupDeadline={event.registrationDeadline}
 			/>
 		{/if}

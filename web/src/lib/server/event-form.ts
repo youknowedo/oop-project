@@ -68,6 +68,7 @@ export function eventFormValues(event: StudentEvent) {
 		startsAt: localDateTime(event.startsAt),
 		endsAt: localDateTime(event.endsAt),
 		// Empty when sign-up closes at the start, so the deadline follows a new start time.
+		signupOpens: event.registrationOpens ? localDateTime(event.registrationOpens) : '',
 		signupDeadline:
 			event.registrationDeadline === event.startsAt
 				? ''
@@ -122,6 +123,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		dressCode: field('dressCode'),
 		startsAt: field('startsAt'),
 		endsAt: field('endsAt'),
+		signupOpens: field('signupOpens'),
 		signupDeadline: field('signupDeadline'),
 		capacity: field('capacity'),
 		price: field('price'),
@@ -161,13 +163,17 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	if (!startsAt || !endsAt || startsAt >= endsAt) {
 		return invalid('Ange giltiga tider i svensk tid. Eventet måste sluta efter att det börjar.');
 	}
-	if (original?.status !== 'DRAFT' && Date.parse(startsAt) <= Date.now())
-		return invalid('Välj en starttid i framtiden.');
+	if (Date.parse(startsAt) <= Date.now()) return invalid('Välj en starttid i framtiden.');
 	// Empty keeps sign-up open until the event starts. A past time closes it right away.
 	const deadline = values.signupDeadline ? stockholmTime(values.signupDeadline) : undefined;
 	if (values.signupDeadline && !deadline) return invalid('Ange en giltig tid för sista anmälan.');
 	if (deadline && Date.parse(deadline) >= Date.parse(startsAt))
 		return invalid('Sista anmälan måste vara före att eventet börjar.');
+	// Empty opens sign-up as soon as the event is published.
+	const opens = values.signupOpens ? stockholmTime(values.signupOpens) : undefined;
+	if (values.signupOpens && !opens) return invalid('Ange en giltig tid för när anmälan öppnar.');
+	if (opens && Date.parse(opens) >= Date.parse(deadline ?? startsAt))
+		return invalid('Anmälan måste öppna före sista anmälan.');
 	const capacity = Number(values.capacity);
 	// Empty means the price is not decided yet, which is not the same as 0 (free).
 	const price = values.price === '' ? null : Number(values.price);
@@ -206,6 +212,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			location: values.location,
 			price,
 			capacity,
+			signupOpens: values.signupOpens || null,
 			signupDeadline: values.signupDeadline || null,
 			dressCode: values.dressCode,
 			includesFood: values.includesFood,

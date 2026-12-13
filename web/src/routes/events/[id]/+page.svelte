@@ -52,6 +52,7 @@
 				class="border-t border-b-0"
 				startsAt={event.startsAt}
 				endsAt={event.endsAt}
+				signupOpens={event.registrationOpens}
 				signupDeadline={event.registrationDeadline}
 			/>
 		{/if}
@@ -117,7 +118,7 @@
 								>
 							</form>
 						{/if}
-					{:else if event.registrationStatus !== 'closed'}
+					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
 						<Button class="h-11" href={resolve('/events/[id]/anmalan', { id: event.id })}
 							>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
 							<Icon name="arrow" size={18} /></Button
@@ -141,6 +142,11 @@
 									· {event.spotsLeft} platser kvar</span
 								>{/if}
 						</p>
+						{#if event.registrationStatus === 'upcoming' && event.registrationOpens}<p>
+								Anmälan öppnar: {formatDate(event.registrationOpens)} kl. {formatTime(
+									event.registrationOpens
+								)}.
+							</p>{/if}
 						<p>
 							Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
 								event.registrationDeadline

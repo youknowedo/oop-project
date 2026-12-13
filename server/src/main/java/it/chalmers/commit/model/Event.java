@@ -76,6 +76,10 @@ public class Event {
   @Column(name = "signup_deadline", nullable = false)
   private LocalDateTime signupDeadline;
 
+  // When signups open. Null means they open as soon as the event is published.
+  @Column(name = "signup_opens")
+  private LocalDateTime signupOpens;
+
   @Column(nullable = false)
   private int capacity;
 
@@ -137,12 +141,21 @@ public class Event {
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
+      LocalDateTime signupOpens,
       LocalDateTime signupDeadline) {
     this.id = requireText(id, "ID");
     this.poster = Objects.requireNonNull(poster, "Poster is required");
     this.organizers.add(poster);
     this.updateEvent(
-        name, description, info, ticketOptions, date, endDate, capacity, signupDeadline);
+        name,
+        description,
+        info,
+        ticketOptions,
+        date,
+        endDate,
+        capacity,
+        signupOpens,
+        signupDeadline);
   }
 
   public void cancelEvent() {
@@ -150,7 +163,8 @@ public class Event {
   }
 
   // Apply the new capacity before promoting waiting guests into available spots.
-  // A null deadline means signups remain open until the event starts.
+  // A null deadline means signups remain open until the event starts. A null opening time means
+  // they open when the event is published.
   // dependent on queue
   public void updateEvent(
       String name,
@@ -160,6 +174,7 @@ public class Event {
       LocalDateTime date,
       LocalDateTime endDate,
       int capacity,
+      LocalDateTime signupOpens,
       LocalDateTime signupDeadline) {
     EventStatus currentStatus = getStatus();
     LocalDateTime now = LocalDateTime.now();
@@ -182,6 +197,10 @@ public class Event {
       throw new IllegalArgumentException("Signup deadline cannot be after the event starts");
     }
 
+    if (signupOpens != null && !signupOpens.isBefore(deadline)) {
+      throw new IllegalArgumentException("Signups must open before the signup deadline");
+    }
+
     if (capacity <= 0 || capacity < registrations().attendees().size()) {
       throw new IllegalArgumentException("Capacity must be positive and fit all attendees");
     }
@@ -200,6 +219,7 @@ public class Event {
     this.date = date;
     this.endDate = endDate;
     this.capacity = capacity;
+    this.signupOpens = signupOpens;
     this.signupDeadline = deadline;
     fillAvailableSpots();
   }
@@ -295,7 +315,14 @@ public class Event {
   }
 
   public boolean canSignup() {
-    return getStatus().canSignup(LocalDateTime.now(), signupDeadline);
+    return getStatus().canSignup(LocalDateTime.now(), signupOpens, signupDeadline);
+  }
+
+  /** Whether signups have not opened yet, so guests can be told when they will. */
+  public boolean isSignupUpcoming() {
+    return getStatus() == EventStatus.PUBLISHED
+        && signupOpens != null
+        && LocalDateTime.now().isBefore(signupOpens);
   }
 
   /** The most questions an event can have. */
@@ -496,6 +523,10 @@ public class Event {
 
   public LocalDateTime getEndDate() {
     return endDate;
+  }
+
+  public LocalDateTime getSignupOpens() {
+    return signupOpens;
   }
 
   public LocalDateTime getSignupDeadline() {
