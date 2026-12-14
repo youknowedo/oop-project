@@ -16,6 +16,7 @@ import it.chalmers.commit.controller.http.Server;
 import it.chalmers.commit.model.Database;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.LoginSessions;
+import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.notification.EmailNotifier;
 import it.chalmers.commit.notification.NotificationSystem;
@@ -30,7 +31,8 @@ public class Main {
   static final Class<?>[] PERSISTENCE_ENTITIES = {NotificationSubscriptionEntity.class};
 
   public static void main(String[] args) throws IOException {
-    // Event times are Swedish wall-clock times without a zone, so "now" has to be Swedish time too,
+    // Event times are Swedish wall-clock times without a zone, so "now" has to be
+    // Swedish time too,
     // also when the machine runs on UTC.
     TimeZone.setDefault(TimeZone.getTimeZone("Europe/Stockholm"));
     Settings settings = Settings.fromEnvironment();
@@ -57,22 +59,24 @@ public class Main {
             System.out.println(notification.type() + " -> " + notification.recipientUserId()));
     String sender = System.getenv("SMTP_USERNAME");
     String appPassword = System.getenv("SMTP_APP_PASSWORD");
-    String studentEmail = System.getenv("DEV_STUDENT_EMAIL");
+    String devStudentEmail = System.getenv("DEV_STUDENT_EMAIL");
 
-    if (settings.devLogin()
-        && sender != null
-        && !sender.isBlank()
-        && appPassword != null
-        && !appPassword.isBlank()
-        && studentEmail != null
-        && !studentEmail.isBlank()) {
+    if (sender != null && !sender.isBlank() && appPassword != null && !appPassword.isBlank()) {
       notifications.addObserver(
           new EmailNotifier(
               sender,
               appPassword.replace(" ", ""),
-              userId -> "student".equals(userId) ? Optional.of(studentEmail) : Optional.empty()));
-    }
+              userId -> {
+                if (settings.devLogin()
+                    && "student".equals(userId)
+                    && devStudentEmail != null
+                    && !devStudentEmail.isBlank()) {
+                  return Optional.of(devStudentEmail.strip());
+                }
 
+                return users.find(userId).flatMap(User::getEmail);
+              }));
+    }
     new EventController(currentUser, users, events, subscriptions, notifications).register(router);
     new UserController(currentUser, users, events, subscriptions).register(router);
     new AdminController(currentUser, events).register(router);

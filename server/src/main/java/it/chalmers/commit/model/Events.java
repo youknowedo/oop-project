@@ -61,17 +61,6 @@ public class Events {
         });
   }
 
-  /** Deletes a stored draft and its banner. A missing event is ignored. */
-  public void remove(Event event) {
-    deleteOrCancel(
-        event.getId(),
-        stored -> {
-          if (stored.getStatus() != EventStatus.DRAFT) {
-            throw new IllegalStateException("Only draft events can be deleted");
-          }
-        });
-  }
-
   public Optional<Event> find(String id) {
     return database.inTransaction(
         session ->
