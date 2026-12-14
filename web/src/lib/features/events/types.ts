@@ -34,6 +34,9 @@ export function canEditEvent(event: StudentEvent): boolean {
 // Mirrors EventBanner in the server's model.
 export const bannerTypes = ['image/jpeg', 'image/png', 'image/webp'];
 export const maxBannerBytes = 2 * 1024 * 1024;
+// Both the event page and the event cards display a 3:1 banner.
+export const bannerWidth = 1200;
+export const bannerHeight = 400;
 
 // One kind of ticket. The ID is only set once the server has stored it.
 export interface TicketOption {

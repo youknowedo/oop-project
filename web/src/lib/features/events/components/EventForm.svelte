@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount, tick } from 'svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
@@ -7,7 +8,10 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { page } from '$app/state';
 	import { listPath, manageList } from '../manage';
-	import { bannerTypes, eventCategories, maxBannerBytes } from '#lib/features/events/types.ts';
+	import { eventCategories } from '#lib/features/events/types.ts';
+	import BannerField from './BannerField.svelte';
+	import EventField from './EventField.svelte';
+	import { eventFieldErrors } from '../eventFormValidation.ts';
 	import QuestionsEditor from './QuestionsEditor.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { EventFormValues } from '#lib/server/event-form.ts';
@@ -51,19 +55,34 @@
 	// that the people who chose it keep their choice.
 	// svelte-ignore state_referenced_locally
 	let tickets = $state(values?.ticketOptions.map((row) => ({ ...row })) ?? []);
-	// A preview of the chosen file, before it is uploaded.
-	let chosen = $state<string>();
-	let removeBanner = $state(false);
-	let preview = $derived(chosen ?? (removeBanner ? undefined : values?.bannerUrl));
+	let eventForm: HTMLFormElement;
+	let errors = $state<Record<string, string>>({});
+	let submitted = false;
 
-	function choose(input: HTMLInputElement) {
-		const file = input.files?.[0];
-		const tooLarge = file !== undefined && file.size > maxBannerBytes;
-		// Stops the form from being sent, with this message by the field.
-		input.setCustomValidity(tooLarge ? 'Bilden får vara högst 2 MB.' : '');
-		input.reportValidity();
-		if (chosen) URL.revokeObjectURL(chosen);
-		chosen = file && !tooLarge ? URL.createObjectURL(file) : undefined;
+	// Keep native validation without JavaScript. Once mounted we show all errors together.
+	onMount(() => {
+		eventForm.noValidate = true;
+	});
+
+	async function validate(event: SubmitEvent) {
+		submitted = true;
+		errors = eventFieldErrors(eventForm);
+		const first = Object.keys(errors)[0];
+		if (!first) {
+			// Other controls, such as the optional price and banner, keep their native checks.
+			if (!eventForm.reportValidity()) event.preventDefault();
+			return;
+		}
+		event.preventDefault();
+		await tick();
+		document.getElementById(first)?.focus();
+	}
+
+	async function revalidate() {
+		if (!submitted) return;
+		// Let Svelte update dependent fields such as the end time and ticket price first.
+		await tick();
+		errors = eventFieldErrors(eventForm);
 	}
 </script>
 
@@ -85,6 +104,9 @@
 	<Card.Root class="mt-7 max-w-[720px]">
 		<Card.Content class="p-4">
 			<form
+				bind:this={eventForm}
+				onsubmit={validate}
+				oninput={revalidate}
 				class="grid grid-cols-1 gap-5 sm:grid-cols-2"
 				method="POST"
 				enctype="multipart/form-data"
@@ -92,76 +114,74 @@
 				{#if form?.message}<p class="text-destructive sm:col-span-2" role="alert">
 						{form.message}
 					</p>{/if}
-				<div class="grid gap-2.5 sm:col-span-2">
-					<Label for="banner">Banner (valfri, JPEG, PNG eller WebP, högst 2 MB)</Label>
-					<Input
-						id="banner"
-						type="file"
-						name="banner"
-						class="h-11"
-						accept={bannerTypes.join(',')}
-						onchange={(event) => choose(event.currentTarget as HTMLInputElement)}
-					/>
-					{#if preview}<img
-							class="aspect-3/1 w-full rounded-md object-cover"
-							src={preview}
-							alt="Förhandsvisning av bannern"
-						/>{/if}
-					{#if values?.bannerUrl}<Label
-							><input
-								type="checkbox"
-								name="removeBanner"
-								class="size-4 accent-primary"
-								bind:checked={removeBanner}
-							/>Ta bort bannern</Label
-						>{/if}
-				</div>
-				<div class="grid content-start gap-2 sm:col-span-2">
-					<Label for="title">Titel</Label>
-					<Input
-						id="title"
-						name="title"
-						class="h-11"
-						required
-						maxlength={120}
-						value={values?.title ?? ''}
-					/>
-				</div>
-				<div class="grid content-start gap-2">
-					<Label for="organizer">Arrangör</Label>
-					<Input
-						id="organizer"
-						name="organizer"
-						class="h-11"
-						required
-						maxlength={120}
-						value={values?.organizer ?? ''}
-					/>
-				</div>
-				<div class="grid content-start gap-2">
-					<Label for="category">Kategori</Label>
-					<NativeSelect.Root
-						id="category"
-						name="category"
-						class="w-full [&>select]:h-11"
-						value={values?.category ?? eventCategories[0]}
-					>
-						{#each eventCategories as category}<NativeSelect.Option value={category}
-								>{category}</NativeSelect.Option
-							>{/each}
-					</NativeSelect.Root>
-				</div>
-				<div class="grid content-start gap-2 sm:col-span-2">
-					<Label for="summary">Kort sammanfattning</Label>
-					<Textarea
-						id="summary"
-						name="summary"
-						required
-						maxlength={240}
-						rows={2}
-						value={values?.summary ?? ''}
-					/>
-				</div>
+				<p class="text-sm text-(--ui-muted) sm:col-span-2">
+					Fält markerade med <span class="font-semibold text-destructive">*</span> är obligatoriska.
+				</p>
+				<BannerField existing={values?.bannerUrl} />
+				<EventField
+					id="title"
+					label="Titel"
+					missing="Skriv ett namn på eventet."
+					{errors}
+					class="sm:col-span-2"
+				>
+					{#snippet children(field)}
+						<Input
+							{...field}
+							name="title"
+							class="h-11"
+							maxlength={120}
+							value={values?.title ?? ''}
+						/>
+					{/snippet}
+				</EventField>
+				<EventField
+					id="organizer"
+					label="Arrangör"
+					missing="Ange vem som arrangerar eventet."
+					{errors}
+				>
+					{#snippet children(field)}
+						<Input
+							{...field}
+							name="organizer"
+							class="h-11"
+							maxlength={120}
+							value={values?.organizer ?? ''}
+						/>
+					{/snippet}
+				</EventField>
+				<EventField id="category" label="Kategori" missing="Välj en kategori för eventet." {errors}>
+					{#snippet children(field)}
+						<NativeSelect.Root
+							{...field}
+							name="category"
+							class="w-full [&>select]:h-11"
+							value={values?.category ?? eventCategories[0]}
+						>
+							{#each eventCategories as category}<NativeSelect.Option value={category}
+									>{category}</NativeSelect.Option
+								>{/each}
+						</NativeSelect.Root>
+					{/snippet}
+				</EventField>
+				<EventField
+					id="summary"
+					label="Kort sammanfattning"
+					missing="Beskriv kort vad eventet handlar om."
+					{errors}
+					class="sm:col-span-2"
+				>
+					{#snippet children(field)}
+						<Textarea
+							{...field}
+							name="summary"
+							maxlength={240}
+							rows={2}
+							value={values?.summary ?? ''}
+						/>
+					{/snippet}
+				</EventField>
 				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="description">Mer om eventet (valfritt)</Label>
 					<Textarea
@@ -172,17 +192,17 @@
 						value={values?.description ?? ''}
 					/>
 				</div>
-				<div class="grid content-start gap-2">
-					<Label for="location">Plats</Label>
-					<Input
-						id="location"
-						name="location"
-						class="h-11"
-						required
-						maxlength={120}
-						value={values?.location ?? ''}
-					/>
-				</div>
+				<EventField id="location" label="Plats" missing="Ange var eventet hålls." {errors}>
+					{#snippet children(field)}
+						<Input
+							{...field}
+							name="location"
+							class="h-11"
+							maxlength={120}
+							value={values?.location ?? ''}
+						/>
+					{/snippet}
+				</EventField>
 				<div class="grid content-start gap-2">
 					<Label for="dressCode">Klädkod (valfritt)</Label>
 					<Input
@@ -193,30 +213,40 @@
 						value={values?.dressCode ?? ''}
 					/>
 				</div>
-				<div class="grid content-start gap-2">
-					<Label for="startsAt">Start (svensk tid)</Label>
-					<Input
-						id="startsAt"
-						name="startsAt"
-						class="h-11"
-						type="datetime-local"
-						required
-						min={earliestStart}
-						bind:value={startsAt}
-					/>
-				</div>
-				<div class="grid content-start gap-2">
-					<Label for="endsAt">Slut (svensk tid)</Label>
-					<Input
-						id="endsAt"
-						name="endsAt"
-						class="h-11"
-						type="datetime-local"
-						required
-						min={earliestEnd}
-						value={values?.endsAt ?? ''}
-					/>
-				</div>
+				<EventField
+					id="startsAt"
+					label="Start (svensk tid)"
+					missing="Ange datum och klockslag för start."
+					{errors}
+				>
+					{#snippet children(field)}
+						<Input
+							{...field}
+							name="startsAt"
+							class="h-11"
+							type="datetime-local"
+							min={earliestStart}
+							bind:value={startsAt}
+						/>
+					{/snippet}
+				</EventField>
+				<EventField
+					id="endsAt"
+					label="Slut (svensk tid)"
+					missing="Ange datum och klockslag för slut."
+					{errors}
+				>
+					{#snippet children(field)}
+						<Input
+							{...field}
+							name="endsAt"
+							class="h-11"
+							type="datetime-local"
+							min={earliestEnd}
+							value={values?.endsAt ?? ''}
+						/>
+					{/snippet}
+				</EventField>
 				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="signupOpens">Anmälan öppnar (svensk tid, valfritt)</Label>
 					<Input
@@ -249,21 +279,26 @@
 						>Lämna tomt för att hålla anmälan öppen tills eventet börjar.</span
 					>
 				</div>
-				<div class="grid content-start gap-2">
-					<Label for="capacity">Antal platser</Label>
-					<Input
-						id="capacity"
-						name="capacity"
-						class="h-11"
-						type="number"
-						min={1}
-						required
-						value={values?.capacity ?? ''}
-					/>
-				</div>
+				<EventField
+					id="capacity"
+					label="Antal platser"
+					missing="Ange hur många som kan delta."
+					{errors}
+				>
+					{#snippet children(field)}
+						<Input
+							{...field}
+							name="capacity"
+							class="h-11"
+							type="number"
+							min={1}
+							value={values?.capacity ?? ''}
+						/>
+					{/snippet}
+				</EventField>
 				{#if !tickets.length}
 					<div class="grid content-start gap-2">
-						<Label for="price">Pris i kronor</Label>
+						<Label for="price">Pris i kronor (valfritt)</Label>
 						<Input
 							id="price"
 							name="price"
@@ -283,34 +318,54 @@
 						eventets pris.
 					</p>
 					{#each tickets as ticket, index (index)}
-						<div class="flex flex-wrap items-end gap-3">
+						{@const started = !!ticket.name.trim() || (ticket.price != null && ticket.price !== '')}
+						<div class="flex flex-wrap items-start gap-3">
 							<input type="hidden" name="ticketId" value={ticket.id} />
-							<div class="grid min-w-40 flex-1 gap-1.5">
-								<Label for={`ticket-name-${index}`}>Namn</Label>
-								<Input
-									id={`ticket-name-${index}`}
-									name="ticketName"
-									class="h-11"
-									maxlength={120}
-									bind:value={ticket.name}
-								/>
-							</div>
-							<div class="grid w-32 gap-1.5">
-								<Label for={`ticket-price-${index}`}>Pris i kronor</Label>
-								<Input
-									id={`ticket-price-${index}`}
-									name="ticketPrice"
-									class="h-11"
-									type="number"
-									min={0}
-									bind:value={ticket.price}
-								/>
-							</div>
+							<EventField
+								id={`ticket-name-${index}`}
+								label="Namn"
+								missing="Skriv ett namn på biljetten."
+								{errors}
+								class="min-w-40 flex-1"
+								required={started}
+							>
+								{#snippet children(field)}
+									<Input
+										{...field}
+										name="ticketName"
+										class="h-11"
+										maxlength={120}
+										bind:value={ticket.name}
+									/>
+								{/snippet}
+							</EventField>
+							<EventField
+								id={`ticket-price-${index}`}
+								label="Pris i kronor"
+								missing="Ange priset. Skriv 0 för gratis."
+								{errors}
+								class="w-32"
+								required={started}
+							>
+								{#snippet children(field)}
+									<Input
+										{...field}
+										name="ticketPrice"
+										class="h-11"
+										type="number"
+										min={0}
+										bind:value={ticket.price}
+									/>
+								{/snippet}
+							</EventField>
 							<Button
 								type="button"
 								variant="outline"
-								class="h-11"
-								onclick={() => tickets.splice(index, 1)}>Ta bort</Button
+								class="mt-6 h-11"
+								onclick={() => {
+									tickets.splice(index, 1);
+									revalidate();
+								}}>Ta bort</Button
 							>
 						</div>
 					{/each}
@@ -340,7 +395,11 @@
 						checked={values?.includesFood}
 					/>Mat ingår</Label
 				>
-				<QuestionsEditor initial={values?.questions ?? []} locked={values?.hasSignUps ?? false} />
+				<QuestionsEditor
+					{errors}
+					initial={values?.questions ?? []}
+					locked={values?.hasSignUps ?? false}
+				/>
 				<Button type="submit" class="h-11 justify-self-start px-5 sm:col-span-2"
 					>{editing ? 'Spara ändringar' : 'Publicera event'} <Icon name="arrow" size={18} /></Button
 				>
