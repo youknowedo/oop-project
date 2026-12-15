@@ -42,7 +42,7 @@ export const actions = {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, { message: 'Det går inte att anmäla sig till detta event.' });
 		}
-		redirect(303, resolve('/events/[id]/anmalan', { id: event.id }));
+		redirect(303, resolve('/events/[id]/signup', { id: event.id }));
 	},
 	cancel: async ({ params, cookies, url }) => {
 		try {

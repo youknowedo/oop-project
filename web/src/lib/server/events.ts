@@ -56,6 +56,7 @@ interface ApiEvent extends Omit<
 	signupUpcoming: boolean;
 	bannerId?: string;
 	questions: (SignUpQuestion & { id: number })[];
+	organizerIds: string[];
 }
 
 export function categoryCode(label: EventCategory) {
@@ -99,7 +100,8 @@ function toEvent(event: ApiEvent): StudentEvent {
 		paymentInstructions: event.paymentInstructions ?? undefined,
 		swishNumber: event.swishNumber ?? undefined,
 		bannerUrl: event.bannerId ? bannerUrl(dev, event.id, event.bannerId) : undefined,
-		questions: event.questions
+		questions: event.questions,
+		organizerIds: event.organizerIds
 	};
 }
 
@@ -252,6 +254,17 @@ export async function listMySignUps(cookies: Cookies): Promise<MySignUp[]> {
 		event: toEvent(event),
 		registration: { status, queuePosition, ticket, paid }
 	}));
+}
+
+// The current user's sign-ups by event id, for the tags on the event cards. Empty for a guest,
+// since the API only answers a logged in user.
+export async function mySignUpsById(cookies: Cookies): Promise<Record<string, Registration>> {
+	try {
+		const signUps = await listMySignUps(cookies);
+		return Object.fromEntries(signUps.map(({ event, registration }) => [event.id, registration]));
+	} catch {
+		return {};
+	}
 }
 
 export async function findRegistration(

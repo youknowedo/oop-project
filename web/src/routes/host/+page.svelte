@@ -15,7 +15,8 @@
 		<div>
 			<h1 class="page-title" id="events-heading">Mina event</h1>
 		</div>
-		<a class="button" href={resolve('/host/skapa')}><Icon name="plus" size={18} />Lägg upp event</a>
+		<a class="button" href={resolve('/host/create')}><Icon name="plus" size={18} />Lägg upp event</a
+		>
 	</header>
 	{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}
 	<EventFilters filters={data.filters} error={data.filterError} action={resolve('/host')} />
@@ -23,6 +24,7 @@
 		{#if data.events.length || data.searching}
 			<EventList
 				events={data.events}
+				signUps={data.signUps}
 				searching={data.searching}
 				manage="host"
 				hasMore={data.hasMore}
