@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
 	import type { PageProps } from './$types';
@@ -10,7 +11,6 @@
 	let confirmingDelete = $state(false);
 	// After a failed save, keep what the user typed instead of the stored values.
 	let foodPreferences = $derived(form?.foodPreferences ?? data.profile.foodPreferences);
-	let foodConsent = $derived(form?.foodConsent ?? data.profile.foodConsent);
 
 	function submit() {
 		submitting = true;
@@ -29,7 +29,7 @@
 <section class="page-container container" aria-labelledby="profile-heading">
 	<h1 class="page-title" id="profile-heading">Profil</h1>
 
-	<form class="panel" method="POST" use:enhance={submit} aria-busy={submitting}>
+	<form class="panel" method="POST" action="?/save" use:enhance={submit} aria-busy={submitting}>
 		{#if form?.message}
 			<p class="form-errors" role="alert">{form.message}</p>
 		{:else if form?.saved}
@@ -52,7 +52,7 @@
 			</p>
 		</div>
 		<div class="field">
-			<FoodPreferences preferences={foodPreferences} consent={foodConsent} />
+			<FoodPreferences preferences={foodPreferences} />
 		</div>
 		<button class="button" type="submit" disabled={submitting}>
 			{submitting ? 'Sparar…' : 'Spara'}
@@ -78,75 +78,56 @@
 			{/if}
 		</section>
 	{/if}
-</section>
 
-<section class="panel data" aria-labelledby="data-heading">
-	<h2 id="data-heading">Dina uppgifter</h2>
-	<p class="field-help">
-		Det här är allt vi har sparat om dig. <a href={resolve('/privacy')}
-			>Läs mer om vem som kan se det.</a
-		>
-	</p>
-	<dl>
-		<dt>Namn</dt>
-		<dd>{data.data.name}</dd>
-		<dt>Nick</dt>
-		<dd>{data.data.nick}</dd>
-		<dt>E-post</dt>
-		<dd>{data.data.email ?? 'Ingen'}</dd>
-		<dt>Profilbild</dt>
-		<dd>{data.data.pictureUrl ?? 'Ingen'}</dd>
-		<dt>Roll</dt>
-		<dd>{data.data.role}</dd>
-		<dt>Matpreferenser</dt>
-		<dd>{data.data.foodPreferences.join(', ') || 'Inga'}</dd>
-		<dt>Matpreferenser, samtycke</dt>
-		<dd>{data.data.foodConsent ? 'Ja' : 'Nej'}</dd>
-		<dt>Läst integritetsinformation</dt>
-		<dd>
-			{data.data.consentedAt ? new Date(data.data.consentedAt).toLocaleString('sv-SE') : 'Saknas'}
-		</dd>
-		<dt>Anmälningar</dt>
-		<dd>
-			{#each data.data.registrations as registration (registration.eventId)}
-				<div>
-					{registration.eventName} ({registration.status === 'ATTENDING' ? 'anmäld' : 'i kö'})
-				</div>
-			{:else}
-				Inga
-			{/each}
-		</dd>
-		<dt>Events du arrangerar</dt>
-		<dd>
-			{#each data.data.organizedEvents as event (event.eventId)}
-				<div>{event.eventName}{event.creator ? ' (skapare)' : ''}</div>
-			{:else}
-				Inga
-			{/each}
-		</dd>
-	</dl>
-</section>
-
-<section class="panel danger" aria-labelledby="delete-heading">
-	<h2 id="delete-heading">Ta bort kontot</h2>
-	<p class="field-help">
-		Raderar dina uppgifter, matpreferenser, inloggningar, anmälningar och köplatser. Events du har
-		skapat finns kvar utan skapare. Det går inte att ångra.
-	</p>
-	{#if confirmingDelete}
-		<form method="POST" action="?/deleteAccount">
-			<button class="button danger-button">Ja, ta bort mitt konto</button>
-			<button
-				class="button button-secondary"
-				type="button"
-				onclick={() => (confirmingDelete = false)}>Avbryt</button
+	<section class="panel data" aria-labelledby="data-heading">
+		<h2 id="data-heading">Dina uppgifter</h2>
+		<p class="field-help">
+			Det här är dina uppgifter från Gamma och din profil. <a href={resolve('/privacy')}
+				>Läs mer om vem som kan se det.</a
 			>
-		</form>
-	{:else}
-		<button class="button button-secondary" type="button" onclick={() => (confirmingDelete = true)}
-			>Ta bort mitt konto</button
-		>
-	{/if}
+		</p>
+		<dl>
+			<dt>Namn</dt>
+			<dd>{data.data.name}</dd>
+			<dt>Nick</dt>
+			<dd>{data.data.nick}</dd>
+			<dt>E-post</dt>
+			<dd>{data.data.email ?? 'Ingen'}</dd>
+			<dt>Profilbild</dt>
+			<dd>{data.data.pictureUrl ?? 'Ingen'}</dd>
+			<dt>Roll</dt>
+			<dd>{data.data.role}</dd>
+			<dt>Matpreferenser</dt>
+			<dd>{data.data.foodPreferences.join(', ') || 'Inga'}</dd>
+			<dt>Matpreferenser, samtycke</dt>
+			<dd>{data.data.foodConsent ? 'Ja' : 'Nej'}</dd>
+			<dt>Läst integritetsinformation</dt>
+			<dd>
+				{data.data.consentedAt ? new Date(data.data.consentedAt).toLocaleString('sv-SE') : 'Saknas'}
+			</dd>
+		</dl>
+	</section>
+
+	<section class="panel danger" aria-labelledby="delete-heading">
+		<h2 id="delete-heading">Ta bort kontot</h2>
+		<p class="field-help">
+			Raderar dina uppgifter, matpreferenser, inloggningar, anmälningar och köplatser. Events du har
+			skapat finns kvar utan skapare. Det går inte att ångra.
+		</p>
+		{#if confirmingDelete}
+			<form method="POST" action="?/deleteAccount">
+				<Button type="submit" variant="destructive" class="h-11 px-5">Ja, ta bort mitt konto</Button
+				>
+				<Button variant="outline" class="h-11 px-5" onclick={() => (confirmingDelete = false)}
+					>Avbryt</Button
+				>
+			</form>
+		{:else}
+			<Button variant="destructive" class="h-11 px-5" onclick={() => (confirmingDelete = true)}
+				>Ta bort mitt konto</Button
+			>
+		{/if}
+	</section>
 </section>
 
 <style>
@@ -183,8 +164,8 @@
 	dd {
 		margin: 0;
 	}
-	.danger-button {
-		background: var(--danger);
+	.danger .field-help {
+		margin-bottom: 20px;
 	}
 	h2 {
 		margin-bottom: 16px;

@@ -17,7 +17,7 @@ export const actions = {
 		await deleteAccount(cookies);
 		redirect(303, resolve('/'));
 	},
-	default: async ({ cookies, request, url }) => {
+	save: async ({ cookies, request, url }) => {
 		const data = await request.formData();
 		const food = foodPreferencesFrom(data);
 		try {

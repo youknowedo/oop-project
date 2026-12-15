@@ -182,10 +182,7 @@
 						</fieldset>
 					{/if}
 					{#if event.includesFood}<div>
-							<FoodPreferences
-								preferences={data.user?.foodPreferences ?? []}
-								consent={data.user?.foodConsent ?? false}
-							/>
+							<FoodPreferences preferences={data.user?.foodPreferences ?? []} />
 						</div>{/if}
 					{#if event.questions.length}<div class={['grid gap-5', event.includesFood && 'mt-6']}>
 							<SignUpQuestions questions={event.questions} />

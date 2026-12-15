@@ -36,24 +36,44 @@
 	<h2 id="basis-heading">Varför, och hur länge</h2>
 	<ul>
 		<li>
-			Namn, nick och anmälningar behövs för att du ska kunna anmäla dig till event och för att
-			arrangörerna ska kunna genomföra dem. Du behöver inte samtycka till det, men du behöver kunna
-			läsa den här informationen.
+			Namn, nick, e-postadress och anmälningar behandlas för att du ska kunna anmäla dig till event
+			och för att arrangörerna ska kunna genomföra dem. Rättslig grund: berättigat intresse (artikel
+			6.1 f), eftersom sektionen behöver kunna ordna sina event. Du behöver inte samtycka till det,
+			men du behöver kunna läsa den här informationen.
 		</li>
 		<li>
-			Matpreferenser sparas bara om du samtycker till det, i rutan där du anger dem. Du kan ta
-			tillbaka samtycket när som helst.
+			Matpreferenser kan avslöja uppgifter om hälsa eller religion. De sparas därför bara om du
+			samtycker till det (artikel 9.2 a), genom att fylla i dem och spara. Arrangörerna av event du
+			är anmäld till, även event du anmälde dig till tidigare, kan se dem. Du kan ta tillbaka
+			samtycket när som helst genom att ta bort alla val och spara på din profil, utan att ta bort
+			kontot. Då raderas de.
 		</li>
 		<li>
-			Uppgifterna sparas tills du tar bort ditt konto. <!-- TODO(team): bestäm en gallringstid för inaktiva konton -->
+			Uppgifterna sparas tills du tar bort ditt konto.
+			<!-- TODO(team): bestäm gallringstid för anmälningar efter eventet (förslag 12 månader) och för inaktiva konton (förslag 24 månader, med varning 30 dagar innan). Texten måste stämma med vad servern faktiskt gör. -->
 		</li>
 		<li>
-			Personuppgiftsansvarig: IT-sektionen vid Chalmers. <!-- TODO(team): kontaktadress för frågor och klagomål -->
+			Uppgifterna delas inte med någon utanför tjänsten, förutom att vi hämtar dina uppgifter från
+			Gamma vid inloggning.
+			<!-- TODO(team): ange hostingleverantör (personuppgiftsbiträde) och om Swish ska nämnas -->
+		</li>
+		<li>
+			Personuppgiftsansvarig: IT-sektionen vid Chalmers.
+			<!-- TODO(team): kontaktadress för frågor och klagomål, t.ex. dataskydd@chalmers.it -->
 		</li>
 	</ul>
+	<h2 id="rights-heading">Dina rättigheter</h2>
+	<p>Du har rätt att</p>
+	<ul>
+		<li>se vilka uppgifter vi har om dig, på din profil,</li>
+		<li>rätta dem (namn och e-post hämtas från Gamma och ändras där),</li>
+		<li>radera dem, genom att ta bort kontot (se nedan),</li>
+		<li>invända mot behandlingen som bygger på berättigat intresse,</li>
+		<li>begära att behandlingen begränsas.</li>
+	</ul>
 	<p>
-		Du har rätt att se, rätta och radera dina uppgifter, och att klaga hos
-		Integritetsskyddsmyndigheten.
+		Du kan också klaga hos Integritetsskyddsmyndigheten (imy.se).
+		<!-- TODO(team): lägg till "Skriv till <kontaktadress> så svarar vi inom en månad" och ev. dataexport när det finns -->
 	</p>
 	<h2 id="delete-heading">Radera dina uppgifter</h2>
 	<p>
