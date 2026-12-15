@@ -99,7 +99,7 @@
 		// svelte-ignore state_referenced_locally
 		...(removable ? [{ id: 'actions', header: () => '', enableSorting: false }] : [])
 	];
-	// The paid and menu columns stay in view when the table is wider than the page. The menu is
+	// The name, paid and menu columns stay in view when the table is wider than the page. The menu is
 	// on the far right, and the paid column sits next to it.
 	const stickyClass = (id: string) => {
 		const shadow = ' shadow-[inset_1px_0_0_var(--border)]';
@@ -108,6 +108,8 @@
 		// svelte-ignore state_referenced_locally
 		if (id === 'paid')
 			return `sticky ${removable ? 'right-14' : 'right-0'} w-px bg-inherit px-3` + shadow;
+		// The name stays on the left, so you can tell who a row is about when the table scrolls.
+		if (id === 'userName') return 'sticky left-0 px-3 shadow-[inset_-1px_0_0_var(--border)]';
 		return 'px-3';
 	};
 
