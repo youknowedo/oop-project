@@ -248,7 +248,14 @@
 							nästa lediga plats.{/if}
 					</p>
 					{#if queue.length}
-						<ParticipantTable people={queue} {questions} numbered removable eventId={event.id} />
+						<ParticipantTable
+							people={queue}
+							{questions}
+							numbered
+							removable
+							list="queue"
+							eventId={event.id}
+						/>
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Ingen står i kö.</p>
 					{/if}

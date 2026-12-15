@@ -431,19 +431,6 @@ public class Event {
   }
 
   /**
-   * Removes a guest on behalf of the event's organizers, whether they attend or are queued. Unlike
-   * {@link #cancelSignup} it works until the event is over, since the guest has not asked for it. A
-   * freed spot goes to the next in the queue.
-   */
-  public void removeGuest(User guest) {
-    requireUserId(guest);
-    if (!registrations().remove(guest)) {
-      throw new IllegalArgumentException("User is not registered or queued");
-    }
-    fillAvailableSpots();
-  }
-
-  /**
    * Removes everything that ties the user to the event: their registration, queued or attending,
    * their access as an organizer and being its creator. Used when the user's account is deleted, so
    * unlike {@link #cancelSignup} it works whatever the event's status is. A freed spot goes to the
