@@ -55,6 +55,7 @@ public class EventController {
       String dressCode,
       boolean includesFood,
       String paymentInstructions,
+      String swishNumber,
       List<TicketOptionBody> ticketOptions,
       LocalDateTime date,
       LocalDateTime endDate,
@@ -71,7 +72,8 @@ public class EventController {
           price,
           dressCode,
           includesFood,
-          paymentInstructions);
+          paymentInstructions,
+          swishNumber);
     }
 
     List<TicketOptionChange> ticketOptionChanges() {

@@ -322,6 +322,21 @@
 					>
 				</fieldset>
 				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="swishNumber">Swish-nummer (valfritt)</Label>
+					<Input
+						id="swishNumber"
+						name="swishNumber"
+						type="tel"
+						inputmode="tel"
+						maxlength={20}
+						placeholder="123 456 78 90"
+						value={values?.swishNumber ?? ''}
+					/>
+					<p class="text-sm text-(--ui-muted)">
+						Med ett nummer får gästerna en Swish-länk med belopp och meddelande ifyllt.
+					</p>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="paymentInstructions">Så betalar man (valfritt)</Label>
 					<Textarea
 						id="paymentInstructions"

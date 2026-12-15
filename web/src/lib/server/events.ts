@@ -30,6 +30,7 @@ export interface EventBody {
 	dressCode: string;
 	includesFood: boolean;
 	paymentInstructions: string | null;
+	swishNumber: string | null;
 	ticketOptions: TicketOption[];
 	date: string;
 	endDate: string;
@@ -41,9 +42,10 @@ export interface EventBody {
 // An event as the API returns it.
 interface ApiEvent extends Omit<
 	EventBody,
-	'signupOpens' | 'signupDeadline' | 'paymentInstructions' | 'ticketOptions'
+	'signupOpens' | 'signupDeadline' | 'paymentInstructions' | 'swishNumber' | 'ticketOptions'
 > {
 	paymentInstructions: string | null;
+	swishNumber: string | null;
 	ticketOptions: (TicketOption & { id: number })[];
 	id: string;
 	status: EventStatus;
@@ -95,6 +97,7 @@ function toEvent(event: ApiEvent): StudentEvent {
 		includesFood: event.includesFood,
 		ticketOptions: event.ticketOptions,
 		paymentInstructions: event.paymentInstructions ?? undefined,
+		swishNumber: event.swishNumber ?? undefined,
 		bannerUrl: event.bannerId ? bannerUrl(dev, event.id, event.bannerId) : undefined,
 		questions: event.questions
 	};
@@ -225,6 +228,7 @@ export async function closeSignUp(cookies: Cookies, id: string) {
 		dressCode: event.dressCode,
 		includesFood: event.includesFood,
 		paymentInstructions: event.paymentInstructions,
+		swishNumber: event.swishNumber ?? null,
 		ticketOptions: event.ticketOptions,
 		date: event.date,
 		endDate: event.endDate,

@@ -13,7 +13,8 @@
 		formatPrice,
 		formatPriceRange,
 		formatTime,
-		registrationLabels
+		registrationLabels,
+		swishLink
 	} from '#lib/features/events/format.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -21,6 +22,8 @@
 	let registration = $derived(data.registration);
 	let full = $derived(event.registrationStatus === 'full');
 	let submitting = $state(false);
+	// The ticket the guest chose, or the event's single price.
+	let amountToPay = $derived(registration?.ticket?.price ?? event.price);
 	// Whether the form has anything besides the button, which then gets a panel of its own.
 	let boxed = $derived(
 		event.includesFood || event.questions.length > 0 || event.ticketOptions.length > 0
@@ -86,10 +89,19 @@
 							{formatPrice(registration.ticket.price)}.
 							{#if registration.paid}Betalningen är registrerad.{/if}
 						</p>{/if}
-					{#if event.paymentInstructions && !registration.paid}
-						<div class="panel w-full text-left">
-							<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
-							<p class="text-sm whitespace-pre-line">{event.paymentInstructions}</p>
+					{#if (event.paymentInstructions || (event.swishNumber && amountToPay)) && !registration.paid}
+						<div class="panel grid w-full gap-3 text-left">
+							<h2 class="text-sm font-medium">Så betalar du</h2>
+							{#if event.paymentInstructions}<p class="text-sm whitespace-pre-line">
+									{event.paymentInstructions}
+								</p>{/if}
+							{#if event.swishNumber && amountToPay}
+								<Button
+									class="h-11 justify-self-start px-5"
+									href={swishLink(event.swishNumber, amountToPay, event.title)}
+									>Betala {formatPrice(amountToPay)} med Swish</Button
+								>
+							{/if}
 						</div>
 					{/if}
 					{#if form?.message}<p class="text-destructive" role="alert">{form.message}</p>{/if}
