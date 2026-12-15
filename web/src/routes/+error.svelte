@@ -7,7 +7,7 @@
 
 <svelte:head><title>{page.status} — commit</title></svelte:head>
 
-<div class="page-container container">
+<div class="page-container container-narrow container">
 	<section class="panel error-panel">
 		<h1 class="page-title">
 			{page.status === 409
@@ -37,8 +37,7 @@
 
 <style>
 	.error-panel {
-		max-width: 600px;
-		margin: 32px auto;
+		margin-block: 32px;
 		text-align: center;
 		padding-block: 48px;
 	}

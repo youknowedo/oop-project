@@ -13,7 +13,7 @@
 
 <svelte:head><title>Arrangörer för {event.title} — commit</title></svelte:head>
 
-<div class="page-container container">
+<div class="page-container container-narrow container">
 	<a class="text-link back-link" href={`${listPath(list)}#event-${event.id}`}
 		><Icon name="arrow-left" size={17} />Till eventlistan</a
 	>
@@ -83,9 +83,6 @@
 
 <style>
 	header,
-	section {
-		max-width: 620px;
-	}
 	header {
 		margin-bottom: 28px;
 	}
@@ -116,7 +113,6 @@
 		margin-top: 16px;
 	}
 	.error {
-		max-width: 620px;
 		margin-bottom: 20px;
 		color: var(--danger);
 	}
