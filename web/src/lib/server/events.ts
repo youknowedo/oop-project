@@ -303,6 +303,13 @@ export async function setPaid(cookies: Cookies, eventId: string, userId: string,
 	});
 }
 
+// Removes a guest from the event. The API only lets the event's organizers do it.
+export async function removeGuest(cookies: Cookies, eventId: string, userId: string) {
+	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}`, {
+		method: 'DELETE'
+	});
+}
+
 export async function cancelSignUp(cookies: Cookies, eventId: string) {
 	await api(cookies, `${eventPath(eventId)}/signups/me`, { method: 'DELETE' });
 }

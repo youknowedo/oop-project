@@ -357,6 +357,30 @@ public class EventController {
           return Response.ok(RegistrationsView.of(event));
         });
 
+    // An organizer removes a guest. The guest is found among the event's registrations, as for
+    // paid.
+    router.delete(
+        "/api/events/{id}/signups/{userId}",
+        request -> {
+          User user = currentUser.of(request);
+          String guestId = request.pathParam("userId");
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    User guest =
+                        Stream.concat(stored.getAttendees().stream(), stored.getQueue().stream())
+                            .map(Registration::getUser)
+                            .filter(registered -> registered.getId().equals(guestId))
+                            .findFirst()
+                            .orElseThrow(() -> HttpException.notFound("Registration not found"));
+                    stored.removeGuest(guest);
+                  });
+          return Response.ok(RegistrationsView.of(event));
+        });
+
     router.get(
         "/api/events/{id}/signups",
         request -> {
