@@ -89,30 +89,32 @@
 							{formatPrice(registration.ticket.price)}.
 							{#if registration.paid}Betalningen är registrerad.{/if}
 						</p>{/if}
-					{#if (event.paymentInstructions || (event.swishNumber && amountToPay)) && !registration.paid}
-						<div class="panel grid w-full gap-3 text-left">
-							<h2 class="text-sm font-medium">Så betalar du</h2>
-							{#if event.paymentInstructions}<p class="text-sm whitespace-pre-line">
-									{event.paymentInstructions}
-								</p>{/if}
-							{#if event.swishNumber && amountToPay}
-								<Button
-									class="h-11 justify-self-start px-5"
-									href={swishLink(event.swishNumber, amountToPay, event.title)}
-									>Betala {formatPrice(amountToPay)} med Swish</Button
-								>
-							{/if}
+					{#if event.swishNumber && amountToPay && !registration.paid}
+						<Button class="h-11 px-5" href={swishLink(event.swishNumber, amountToPay, event.title)}
+							>Betala {formatPrice(amountToPay)} med Swish</Button
+						>
+					{:else if event.paymentInstructions && !registration.paid}
+						<div class="panel w-full text-left">
+							<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
+							<p class="text-sm whitespace-pre-line">{event.paymentInstructions}</p>
 						</div>
 					{/if}
 					{#if form?.message}<p class="text-destructive" role="alert">{form.message}</p>{/if}
-					<Button class="h-11 px-5" href={`${resolve('/')}#events`}
-						>Upptäck fler event <Icon name="arrow" size={18} /></Button
-					>
 					<form method="POST" action="?/cancel" use:enhance={submit}>
-						<Button type="submit" variant="outline" class="h-11 px-5" disabled={submitting}
+						<Button
+							type="submit"
+							variant="outline"
+							class="h-11 px-5 text-destructive"
+							disabled={submitting}
 							>{registration.status === 'ATTENDING' ? 'Avanmäl mig' : 'Lämna kön'}</Button
 						>
 					</form>
+					<Button
+						variant="link"
+						class="h-auto px-0 text-(--ui-muted)"
+						href={resolve('/events/[id]', { id: event.id })}
+						><Icon name="arrow-left" size={17} />Tillbaka till eventet</Button
+					>
 				</Card.Content>
 			</Card.Root>
 		</section>
