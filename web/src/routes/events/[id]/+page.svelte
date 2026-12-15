@@ -3,6 +3,7 @@
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import { cn } from '#lib/utils.ts';
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import ParticipantTable from '#lib/features/events/components/ParticipantTable.svelte';
 	import { canEditEvent } from '#lib/features/events/types.ts';
@@ -147,8 +148,7 @@
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="start" class="min-w-56">
 								{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
-									<form method="POST" action={`${resolve('/host')}?/closeSignUp`}>
-										<input type="hidden" name="id" value={event.id} />
+									<form method="POST" action="?/closeSignUp" use:enhance>
 										<DropdownMenu.Item class="w-full">
 											{#snippet child({ props })}
 												<button {...props} type="submit">Stäng anmälan</button>

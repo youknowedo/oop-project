@@ -1,7 +1,7 @@
 import { dev } from '$app/env';
 import { fail } from '@sveltejs/kit';
 import { ApiError, actionError, signUpsCsvUrl } from '#lib/server/api.ts';
-import { listSignUps, removeGuest, setPaid } from '#lib/server/events.ts';
+import { closeSignUp, listSignUps, removeGuest, setPaid } from '#lib/server/events.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // The sign-up list is for the people who run the event. The API answers 403 or 404 for everyone
@@ -36,6 +36,16 @@ export const actions = {
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, { message: 'Det gick inte att ändra betalningsstatusen.' });
+		}
+	},
+	// Closes the sign-up and stays on the event page. The lists have their own version that goes back
+	// to the list.
+	closeSignUp: async ({ params, cookies, url }) => {
+		try {
+			await closeSignUp(cookies, params.id);
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, { message: 'Anmälan kunde inte stängas. Försök igen.' });
 		}
 	},
 	// Takes a guest off the list, or out of the queue. A freed spot goes to the next in the queue.
