@@ -108,11 +108,9 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
-		max-width: 720px;
 		margin-bottom: 16px;
 	}
 	section {
-		max-width: 720px;
 	}
 	.empty {
 		color: var(--ui-muted);
