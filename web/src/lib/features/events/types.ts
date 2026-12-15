@@ -93,6 +93,8 @@ export interface StudentEvent {
 	// When there are ticket options, the price above is the lowest of them.
 	ticketOptions: (TicketOption & { id: number })[];
 	paymentInstructions?: string;
+	// Digits only. Lets guests open Swish with the amount and message filled in.
+	swishNumber?: string;
 	bannerUrl?: string;
 	questions: SignUpQuestion[];
 }

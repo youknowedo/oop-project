@@ -77,6 +77,7 @@ export function eventFormValues(event: StudentEvent) {
 		price: event.price === null ? '' : String(event.price),
 		includesFood: event.includesFood,
 		paymentInstructions: event.paymentInstructions ?? '',
+		swishNumber: event.swishNumber ?? '',
 		ticketOptions: event.ticketOptions.map(({ id, name, price }) => ({
 			id: String(id),
 			name,
@@ -129,6 +130,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		price: field('price'),
 		includesFood: data.get('includesFood') === 'on',
 		paymentInstructions: field('paymentInstructions'),
+		swishNumber: field('swishNumber'),
 		ticketOptions: ticketRows(data),
 		bannerUrl: original?.bannerUrl,
 		questions: questions ?? original?.questions ?? [],
@@ -197,6 +199,8 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		})
 	)
 		return invalid('Ange biljettpriset i hela kronor, minst 0.');
+	if (values.swishNumber && !/^\+?[\d\s-]{7,20}$/.test(values.swishNumber))
+		return invalid('Swish-numret får bara innehålla siffror, mellanslag och bindestreck.');
 	if (values.paymentInstructions.length > 1000)
 		return invalid('Betalningsinformationen får vara högst 1 000 tecken.');
 
@@ -217,6 +221,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			dressCode: values.dressCode,
 			includesFood: values.includesFood,
 			paymentInstructions: values.paymentInstructions || null,
+			swishNumber: values.swishNumber || null,
 			ticketOptions: tickets.map((row) => ({
 				id: row.id ? Number(row.id) : undefined,
 				name: row.name,
