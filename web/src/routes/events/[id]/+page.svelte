@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Badge } from '#lib/components/ui/badge/index.ts';
-	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+	import { cn } from '#lib/utils.ts';
 	import { resolve } from '$app/paths';
 	import ParticipantTable from '#lib/features/events/components/ParticipantTable.svelte';
 	import { canEditEvent } from '#lib/features/events/types.ts';
@@ -133,6 +135,50 @@
 							href={resolve('/host/edit/[id]', { id: event.id }) +
 								fromQuery(data.user?.role === 'ADMIN' ? 'admin' : 'host')}>Redigera event</Button
 						>
+					{/if}
+					{#if data.canManage}
+						{@const list = data.user?.role === 'ADMIN' ? 'admin' : 'host'}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger
+								class={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'size-11')}
+								aria-label="Fler åtgärder"
+							>
+								<Icon name="ellipsis-vertical" size={18} />
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="min-w-56">
+								{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
+									<form method="POST" action={`${resolve('/host')}?/closeSignUp`}>
+										<input type="hidden" name="id" value={event.id} />
+										<DropdownMenu.Item class="w-full">
+											{#snippet child({ props })}
+												<button {...props} type="submit">Stäng anmälan</button>
+											{/snippet}
+										</DropdownMenu.Item>
+									</form>
+								{/if}
+								<DropdownMenu.Item>
+									{#snippet child({ props })}
+										<a
+											{...props}
+											href={resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list)}
+											>Arrangörer</a
+										>
+									{/snippet}
+								</DropdownMenu.Item>
+								{#if canEditEvent(event)}
+									<DropdownMenu.Separator />
+									<DropdownMenu.Item variant="destructive">
+										{#snippet child({ props })}
+											<a
+												{...props}
+												href={resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list)}
+												>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
+											>
+										{/snippet}
+									</DropdownMenu.Item>
+								{/if}
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
 					{/if}
 					<div class="text-xs text-(--ui-muted)">
 						<p class={[event.registrationStatus === 'open' && 'text-(--brand-dark)']}>
