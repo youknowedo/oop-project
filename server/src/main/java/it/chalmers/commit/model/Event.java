@@ -29,7 +29,7 @@ import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
 
-/** An event with lifecycle rules, attendee signups and a FIFO waiting queue. */
+/** An event with lifecycle rules, attendee signups and a waiting queue. */
 @Entity
 @Table(name = "events")
 public class Event {
@@ -409,12 +409,20 @@ public class Event {
     registration.setPaid(paid);
   }
 
+  private void requireEditableSignups() {
+    if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
+      throw new IllegalStateException("Signups can only be changed before the event starts");
+    }
+  }
+
+  public void reorderQueue(List<Long> expectedOrder, List<Long> newOrder) {
+    requireEditableSignups();
+    registrations().reorderQueue(expectedOrder, newOrder);
+  }
+
   // Remove the guest's registration and give any freed spot to the next in the queue.
   public void cancelSignup(User guest) {
-    if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
-      throw new IllegalStateException("Signups can only be cancelled before the event starts");
-    }
-
+    requireEditableSignups();
     requireUserId(guest);
     if (!registrations().remove(guest)) {
       throw new IllegalArgumentException("User is not registered or queued");
