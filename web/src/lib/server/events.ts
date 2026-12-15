@@ -303,9 +303,15 @@ export async function setPaid(cookies: Cookies, eventId: string, userId: string,
 	});
 }
 
-// Removes a guest from the event. The API only lets the event's organizers do it.
-export async function removeGuest(cookies: Cookies, eventId: string, userId: string) {
-	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}`, {
+// Removes a guest, found by the ID of their registration, from the attendees or from the queue.
+// The API only lets the event's organizers do it.
+export async function removeGuest(
+	cookies: Cookies,
+	eventId: string,
+	list: 'attendees' | 'queue',
+	registrationId: string
+) {
+	await api(cookies, `${eventPath(eventId)}/${list}/${encodeURIComponent(registrationId)}`, {
 		method: 'DELETE'
 	});
 }

@@ -50,10 +50,17 @@ export const actions = {
 	},
 	// Takes a guest off the list, or out of the queue. A freed spot goes to the next in the queue.
 	removeGuest: async ({ params, cookies, request, url }) => {
-		const userId = (await request.formData()).get('userId');
-		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
+		const data = await request.formData();
+		const registrationId = data.get('registrationId');
+		const list = data.get('list');
+		if (
+			typeof registrationId !== 'string' ||
+			!registrationId ||
+			(list !== 'attendees' && list !== 'queue')
+		)
+			return fail(400, { message: 'Välj en deltagare.' });
 		try {
-			await removeGuest(cookies, params.id, userId);
+			await removeGuest(cookies, params.id, list, registrationId);
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, { message: 'Det gick inte att ta bort deltagaren.' });
