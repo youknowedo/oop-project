@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { resolve } from '$app/paths';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import { cn } from '#lib/utils.ts';
-	import { canEditEvent, type Registration, type StudentEvent } from '../types';
+	import { canEditEvent, canManageEvent, type Registration, type StudentEvent } from '../types';
 	import { fromQuery, type ManageList } from '../manage';
 	import { alignBanners } from '../align-banners.ts';
 	import EventCard from './EventCard.svelte';
@@ -17,11 +18,14 @@
 		signUps = {}
 	}: {
 		events: StudentEvent[];
-		// Adds the buttons for changing the events, and says which list this is.
+		// Says which list this is, for where the pages that change an event lead back to. The
+		// action menu is shown on every event the user can change, in any list.
 		manage?: ManageList;
 		// The user's own sign-ups by event id. They become tags on the cards.
 		signUps?: Record<string, Registration>;
 	} = $props();
+
+	const user = $derived(page.data.user);
 
 	const tag =
 		'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13px] font-semibold';
@@ -51,7 +55,7 @@
 				</DropdownMenu.Item>
 			{/if}
 			{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
-				<form method="POST" action="?/closeSignUp">
+				<form method="POST" action={manage ? '?/closeSignUp' : `${resolve('/host')}?/closeSignUp`}>
 					<input type="hidden" name="id" value={event.id} />
 					<DropdownMenu.Item class="w-full">
 						{#snippet child({ props })}
@@ -100,7 +104,9 @@
 				{/if}
 				{#if event.status === 'DRAFT'}<span class={cn(tag, quietTag)}>Utkast</span>{/if}
 			</div>
-			{#if manage}{@render actions(event, manage)}{/if}
+			{#if canManageEvent(event, user)}
+				{@render actions(event, manage ?? (user?.role === 'ADMIN' ? 'admin' : 'host'))}
+			{/if}
 		</div>
 	{/each}
 </div>

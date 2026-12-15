@@ -31,6 +31,18 @@ export function canEditEvent(event: StudentEvent): boolean {
 	);
 }
 
+// Whether the user can change the event: an admin can change every event, an organizer the ones
+// they organize.
+export function canManageEvent(
+	event: StudentEvent,
+	user: { id: string; role: 'STUDENT' | 'ORGANIZER' | 'ADMIN' } | null | undefined
+): boolean {
+	if (!user) return false;
+	return (
+		user.role === 'ADMIN' || (user.role === 'ORGANIZER' && event.organizerIds.includes(user.id))
+	);
+}
+
 // Mirrors EventBanner in the server's model.
 export const bannerTypes = ['image/jpeg', 'image/png', 'image/webp'];
 export const maxBannerBytes = 2 * 1024 * 1024;
@@ -97,6 +109,8 @@ export interface StudentEvent {
 	swishNumber?: string;
 	bannerUrl?: string;
 	questions: SignUpQuestion[];
+	// The ids of the users who organize the event.
+	organizerIds: string[];
 }
 
 // The current user's own sign-up. The queue position is only set while queued.

@@ -56,6 +56,7 @@ interface ApiEvent extends Omit<
 	signupUpcoming: boolean;
 	bannerId?: string;
 	questions: (SignUpQuestion & { id: number })[];
+	organizerIds: string[];
 }
 
 export function categoryCode(label: EventCategory) {
@@ -99,7 +100,8 @@ function toEvent(event: ApiEvent): StudentEvent {
 		paymentInstructions: event.paymentInstructions ?? undefined,
 		swishNumber: event.swishNumber ?? undefined,
 		bannerUrl: event.bannerId ? bannerUrl(dev, event.id, event.bannerId) : undefined,
-		questions: event.questions
+		questions: event.questions,
+		organizerIds: event.organizerIds
 	};
 }
 
