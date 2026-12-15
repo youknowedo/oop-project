@@ -32,7 +32,11 @@ export const actions = {
 				return fail(400, { message: `Svara på frågan "${question.prompt}".` });
 		}
 		try {
-			if (event.includesFood) await saveFoodPreferences(cookies, foodPreferencesFrom(data));
+			if (event.includesFood) {
+				// Leaving everything unticked here keeps what is saved. Removing it is done on the profile.
+				const food = foodPreferencesFrom(data);
+				if (food.foodConsent) await saveFoodPreferences(cookies, food);
+			}
 			await signUp(cookies, event.id, answers, ticketOptionId);
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);

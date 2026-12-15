@@ -145,6 +145,11 @@ public class User {
     return Optional.ofNullable(consentedAt);
   }
 
+  /** The version of the privacy notice the user last accepted, or empty if they have not. */
+  public Optional<Integer> getNoticeVersion() {
+    return Optional.ofNullable(noticeVersion);
+  }
+
   /** Records that the user has read and accepts the current version of the privacy notice. */
   public void acceptNotice(Instant now) {
     this.consentedAt = Objects.requireNonNull(now, "Time is required");
