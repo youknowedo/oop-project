@@ -15,6 +15,10 @@
 	} from '@tanstack/svelte-table';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enhance } from '$app/forms';
+	import Icon from '#lib/components/ui/Icon.svelte';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+	import { cn } from '#lib/utils.ts';
 	import * as Table from '#lib/components/ui/table/index.ts';
 	import type { Participant, SignUpQuestion } from '../types.ts';
 
@@ -24,6 +28,7 @@
 		numbered = false,
 		sortable = false,
 		paymentStatus = false,
+		removable = false,
 		eventId = ''
 	}: {
 		people: Participant[];
@@ -33,6 +38,8 @@
 		sortable?: boolean;
 		// Adds the ticket and a button for marking each guest as paid or not.
 		paymentStatus?: boolean;
+		// Adds a column with a menu for taking a person off the list.
+		removable?: boolean;
 		eventId?: string;
 	} = $props();
 
@@ -88,8 +95,21 @@
 		...nameColumns,
 		...questionColumns,
 		// svelte-ignore state_referenced_locally
-		...(paymentStatus ? paymentColumns : [])
+		...(paymentStatus ? paymentColumns : []),
+		// svelte-ignore state_referenced_locally
+		...(removable ? [{ id: 'actions', header: () => '', enableSorting: false }] : [])
 	];
+	// The paid and menu columns stay in view when the table is wider than the page. The menu is
+	// on the far right, and the paid column sits next to it.
+	const stickyClass = (id: string) => {
+		const shadow = ' shadow-[inset_1px_0_0_var(--border)]';
+		// svelte-ignore state_referenced_locally
+		if (id === 'actions') return 'sticky right-0 w-14 bg-inherit px-2' + shadow;
+		// svelte-ignore state_referenced_locally
+		if (id === 'paid')
+			return `sticky ${removable ? 'right-14' : 'right-0'} w-px bg-inherit px-3` + shadow;
+		return 'px-3';
+	};
 
 	const ariaSort = (direction: false | 'asc' | 'desc') =>
 		direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none';
@@ -107,6 +127,31 @@
 	});
 </script>
 
+{#snippet actions(person: Participant)}
+	<DropdownMenu.Root>
+		<DropdownMenu.Trigger
+			class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
+			aria-label={`Åtgärder för ${person.userName}`}
+		>
+			<Icon name="ellipsis-vertical" size={18} />
+		</DropdownMenu.Trigger>
+		<DropdownMenu.Content align="end" class="min-w-44">
+			<form
+				method="POST"
+				action={`/events/${encodeURIComponent(eventId)}?/removeGuest`}
+				use:enhance
+			>
+				<input type="hidden" name="userId" value={person.userId} />
+				<DropdownMenu.Item variant="destructive" class="w-full">
+					{#snippet child({ props })}
+						<button {...props} type="submit">Ta bort från eventet</button>
+					{/snippet}
+				</DropdownMenu.Item>
+			</form>
+		</DropdownMenu.Content>
+	</DropdownMenu.Root>
+{/snippet}
+
 <div class="overflow-hidden rounded-lg border bg-background">
 	<Table.Root>
 		<Table.Header class="bg-muted">
@@ -114,9 +159,7 @@
 				<Table.Row>
 					{#each group.headers as header (header.id)}
 						<Table.Head
-							class={header.column.id === 'paid'
-								? 'sticky right-0 w-px bg-muted px-3 shadow-[inset_1px_0_0_var(--border)]'
-								: 'px-3'}
+							class={cn(stickyClass(header.column.id), 'bg-muted')}
 							aria-sort={header.column.getCanSort()
 								? ariaSort(header.column.getIsSorted())
 								: undefined}
@@ -147,11 +190,7 @@
 			{#each table.getRowModel().rows as row (row.id)}
 				<Table.Row>
 					{#each row.getAllCells() as cell (cell.id)}
-						<Table.Cell
-							class={cell.column.id === 'paid'
-								? 'sticky right-0 w-px bg-background px-3 shadow-[inset_1px_0_0_var(--border)]'
-								: 'px-3'}
-						>
+						<Table.Cell class={cn(stickyClass(cell.column.id), 'bg-background')}>
 							{#if cell.column.id === 'paid'}
 								<form
 									method="POST"
@@ -168,6 +207,8 @@
 										{/if}
 									</Button>
 								</form>
+							{:else if cell.column.id === 'actions'}
+								{@render actions(row.original)}
 							{:else}
 								<FlexRender {cell} />
 							{/if}

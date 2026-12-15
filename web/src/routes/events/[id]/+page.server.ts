@@ -1,7 +1,7 @@
 import { dev } from '$app/env';
 import { fail } from '@sveltejs/kit';
 import { ApiError, actionError, signUpsCsvUrl } from '#lib/server/api.ts';
-import { listSignUps, setPaid } from '#lib/server/events.ts';
+import { listSignUps, removeGuest, setPaid } from '#lib/server/events.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // The sign-up list is for the people who run the event. The API answers 403 or 404 for everyone
@@ -36,6 +36,17 @@ export const actions = {
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, { message: 'Det gick inte att ändra betalningsstatusen.' });
+		}
+	},
+	// Takes a guest off the list, or out of the queue. A freed spot goes to the next in the queue.
+	removeGuest: async ({ params, cookies, request, url }) => {
+		const userId = (await request.formData()).get('userId');
+		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
+		try {
+			await removeGuest(cookies, params.id, userId);
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, { message: 'Det gick inte att ta bort deltagaren.' });
 		}
 	}
 } satisfies Actions;
