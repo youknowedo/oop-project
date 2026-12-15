@@ -26,7 +26,7 @@
 
 <svelte:head><title>Profil — commit</title></svelte:head>
 
-<section class="page-container container" aria-labelledby="profile-heading">
+<section class="page-container container-narrow container" aria-labelledby="profile-heading">
 	<h1 class="page-title" id="profile-heading">Profil</h1>
 
 	<form class="panel" method="POST" use:enhance={submit} aria-busy={submitting}>
@@ -152,12 +152,6 @@
 <style>
 	.page-title {
 		margin-bottom: 32px;
-	}
-	form,
-	.groups,
-	.data,
-	.danger {
-		max-width: 620px;
 	}
 	.groups,
 	.data,

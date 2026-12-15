@@ -9,7 +9,7 @@
 
 <svelte:head><title>Logga in — commit</title></svelte:head>
 
-<div class="page-container container">
+<div class="page-container container-narrow container">
 	<section class="panel">
 		<h1 class="page-title">Logga in</h1>
 		{#if data.gammaFailed}
@@ -41,8 +41,6 @@
 	section {
 		display: grid;
 		gap: 18px;
-		max-width: 520px;
-		margin-inline: auto;
 	}
 	form {
 		display: flex;
