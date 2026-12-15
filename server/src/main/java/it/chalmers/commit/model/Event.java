@@ -35,11 +35,9 @@ import org.hibernate.annotations.FetchMode;
 public class Event {
   @Id private String id;
 
-  @ManyToOne(optional = false)
-  @JoinColumn(
-      name = "poster_id",
-      nullable = false,
-      foreignKey = @ForeignKey(name = "events_poster_id_fkey"))
+  // Null if the user who created the event has deleted their account.
+  @ManyToOne
+  @JoinColumn(name = "poster_id", foreignKey = @ForeignKey(name = "events_poster_id_fkey"))
   private User poster;
 
   // Everyone who can see and change the event, the poster included. It is loaded with the event,
@@ -303,7 +301,7 @@ public class Event {
 
   /** Takes the access away again. The user who created the event always keeps it. */
   public void removeOrganizer(User user) {
-    if (poster.equals(user)) {
+    if (user.equals(poster)) {
       throw new IllegalArgumentException("The event's creator cannot be removed");
     }
     organizers.remove(user);
@@ -424,6 +422,21 @@ public class Event {
     fillAvailableSpots();
   }
 
+  /**
+   * Removes everything that ties the user to the event: their registration, queued or attending,
+   * their access as an organizer and being its creator. Used when the user's account is deleted, so
+   * unlike {@link #cancelSignup} it works whatever the event's status is. A freed spot goes to the
+   * next in the queue.
+   */
+  void forget(User user) {
+    registrations().remove(user);
+    organizers.remove(user);
+    if (user.equals(poster)) {
+      poster = null;
+    }
+    fillAvailableSpots();
+  }
+
   // Checks the answers against the questions and turns them into what is stored.
   private Set<SignUpAnswer> validAnswers(Map<Long, List<String>> answers) {
     Objects.requireNonNull(answers, "Answers are required");
@@ -493,6 +506,7 @@ public class Event {
     return id;
   }
 
+  /** The user who created the event, or null if they have deleted their account. */
   public User getPoster() {
     return poster;
   }

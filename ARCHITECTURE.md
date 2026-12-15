@@ -110,6 +110,18 @@ Gamma has no groups scope or claim, so groups do not come with the login. `GET /
 
 The API key is made when the client is created in Gamma, by choosing to generate one.
 
+### Privacy notice, consent and deletion of personal data
+
+GDPR does not need consent for everything, so there are two separate things:
+
+- **The privacy notice** says what is stored, who sees it, why and for how long (`/privacy`, public, linked from the footer). A user must have read it before using the app: `users.consented_at` and `users.notice_version` are set when they continue on `/consent`, and are null for everyone who existed before. Raising `PrivacyNotice.VERSION` asks everyone to read it again. This is not consent to processing, which the account and sign-ups do not rely on.
+- **Consent to food preferences**, which can reveal health or religion. It is its own checkbox next to the preferences (profile and sign-up form), stored as `users.food_consented_at`. Without it `User.addFoodPreference` refuses, and `PUT /api/me` with `foodConsent: false` withdraws it and removes the saved preferences.
+
+- `CurrentUser.of` answers 403 for a user who has not accepted the current notice, so every route that needs a login refuses until they do. Only `GET /api/me`, `POST /api/me/consent`, `GET /api/me/data` and `DELETE /api/me` use `CurrentUser.ofUnconsented`. The web app sends such a user to `/consent` from the layout and from `requireUser`.
+- Declining the notice means deleting the account (`DELETE /api/me`), which is also what the profile page's "Ta bort kontot" does. `Users.delete` removes, in one transaction, the user's food preferences, login sessions and registrations (a freed spot goes to the next in the queue, through `Event.forget`), and their access as an organizer. Events they created stay, with `events.poster_id` set to null, since others have signed up. An event without a creator is managed by admins and its other organizers.
+- The profile page shows `GET /api/me/data`: everything stored about the user, including the email address, which no other route returns.
+- TODO(team): the notice names the section as controller but has no contact address and no retention period for inactive accounts yet.
+
 ### Dev login
 
 With `DEV_LOGIN=true` the server creates the users `organizer`, `student` and `admin` and accepts `POST /api/dev/login` with `{"userId": "student"}`, which logs the caller in as that user without a password. Only those three users can be chosen.
@@ -465,7 +477,10 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | GET | `/events/{id}/organizers` | The users who can manage the event | Event's organizer or admin |
 | PUT | `/events/{id}/organizers/{userId}` | Let another organizer manage the event. 400 if the user is a student | Event's organizer or admin |
 | DELETE | `/events/{id}/organizers/{userId}` | Take the access away. 400 for the creator | Event's organizer or admin |
-| GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user |
+| GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user, also before consent |
+| POST | `/me/consent` | Accept the current privacy notice | Any user, also before consent |
+| GET | `/me/data` | Everything stored about the user | Any user, also before consent |
+| DELETE | `/me` | Delete the account and the data tied to it, and end the session | Any user, also before consent |
 | PUT | `/me` | Update saved information | Any user |
 | GET | `/me/events` | List and filter the organizer's own events, including drafts | Organizer |
 | GET | `/admin/events` | List and filter every organizer's events, including drafts | Admin |

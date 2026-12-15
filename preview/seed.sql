@@ -24,6 +24,9 @@ insert into user_food_preferences (user_id, food_preference) values
     ('seed-noor', 'Vegan'),
     ('seed-noor', 'Nötallergi');
 
+-- Preferences are only allowed for users who have consented to them.
+update users set food_consented_at = now() where id in ('student', 'seed-kim', 'seed-noor');
+
 -- day is the number of days from today, negative for the past.
 insert into events (
     id, poster_id, name, summary, description, category, location, organizer, price, dress_code,

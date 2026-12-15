@@ -294,8 +294,11 @@ export async function cancelSignUp(cookies: Cookies, eventId: string) {
 	await api(cookies, `${eventPath(eventId)}/signups/me`, { method: 'DELETE' });
 }
 
-export async function saveFoodPreferences(cookies: Cookies, foodPreferences: string[]) {
-	await api(cookies, '/me', { method: 'PUT', body: { foodPreferences } });
+export async function saveFoodPreferences(
+	cookies: Cookies,
+	{ foodPreferences, foodConsent }: { foodPreferences: string[]; foodConsent: boolean }
+) {
+	await api(cookies, '/me', { method: 'PUT', body: { foodPreferences, foodConsent } });
 }
 
 // The users who can manage the event. The API only answers them and admins.
