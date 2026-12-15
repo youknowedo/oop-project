@@ -3,7 +3,13 @@
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import Countdown from './Countdown.svelte';
-	import { formatDay, formatMonth, formatTime, formatPrice, registrationLabels } from '../format';
+	import {
+		formatDay,
+		formatMonth,
+		formatTime,
+		formatPriceRange,
+		registrationLabels
+	} from '../format';
 	import type { StudentEvent } from '../types';
 	import { fromQuery, type ManageList } from '../manage';
 	// list is where the edit page of a draft leads back to.
@@ -14,7 +20,7 @@
 	id={`event-${event.id}`}
 	class="block min-w-0 rounded-xl no-underline target:outline-2 target:outline-offset-3 target:outline-(--brand-dark)"
 	href={event.status === 'DRAFT'
-		? resolve('/host/redigera/[id]', { id: event.id }) + fromQuery(list)
+		? resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list)
 		: resolve('/events/[id]', { id: event.id })}
 >
 	<Card.Root class="h-full gap-0 py-0 wrap-anywhere transition-shadow hover:ring-foreground">
@@ -22,6 +28,7 @@
 			<Countdown
 				startsAt={event.startsAt}
 				endsAt={event.endsAt}
+				signupOpens={event.registrationOpens}
 				signupDeadline={event.registrationDeadline}
 			/>
 		{/if}
@@ -61,7 +68,9 @@
 				<span class="inline-flex items-center gap-1.5"
 					><Icon name="pin" size={15} />{event.location}</span
 				>
-				<span class="font-semibold whitespace-nowrap text-(--ink)">{formatPrice(event.price)}</span>
+				<span class="font-semibold whitespace-nowrap text-(--ink)"
+					>{formatPriceRange(event.price, event.ticketOptions)}</span
+				>
 				{#if event.status === 'CANCELLED'}
 					<span class="ml-auto font-semibold text-destructive">Inställt</span>
 				{:else}

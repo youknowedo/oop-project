@@ -13,7 +13,7 @@ function returnPath(next: string | null) {
 export const load: PageServerLoad = async ({ url }) => {
 	const [gamma, devLoginOn] = await Promise.all([gammaLoginEnabled(), devLoginEnabled()]);
 	return {
-		gammaUrl: gamma ? gammaLoginUrl(dev) : null,
+		gammaUrl: gamma ? gammaLoginUrl(dev, url.searchParams.get('next')) : null,
 		devLogin: devLoginOn,
 		// The API sends the browser back here with ?gamma=failed if Gamma refused or the user cancelled.
 		gammaFailed: url.searchParams.get('gamma') === 'failed'

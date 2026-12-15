@@ -1,6 +1,8 @@
-import { ApiError } from '#lib/server/api.ts';
-import { listSignUps } from '#lib/server/events.ts';
-import type { PageServerLoad } from './$types';
+import { dev } from '$app/env';
+import { fail } from '@sveltejs/kit';
+import { ApiError, actionError, signUpsCsvUrl } from '#lib/server/api.ts';
+import { closeSignUp, listSignUps, removeGuest, setPaid } from '#lib/server/events.ts';
+import type { Actions, PageServerLoad } from './$types';
 
 // The sign-up list is for the people who run the event. The API answers 403 or 404 for everyone
 // else, so those get no list and the page leaves the section out. Having the list is also how the
@@ -11,10 +13,50 @@ export const load = (async ({ parent, cookies }) => {
 		return { signUps: undefined, canManage: false };
 	if (event.status === 'DRAFT') return { signUps: undefined, canManage: true };
 	try {
-		return { signUps: await listSignUps(cookies, event.id), canManage: true };
+		return {
+			signUps: await listSignUps(cookies, event.id),
+			signUpsCsvUrl: signUpsCsvUrl(dev, event.id),
+			canManage: true
+		};
 	} catch (error) {
 		if (error instanceof ApiError && (error.status === 403 || error.status === 404))
 			return { signUps: undefined, canManage: false };
 		throw error;
 	}
 }) satisfies PageServerLoad;
+
+// Marks a guest as having paid, or not. The API only lets the event's organizers do it.
+export const actions = {
+	paid: async ({ params, cookies, request, url }) => {
+		const data = await request.formData();
+		const userId = data.get('userId');
+		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
+		try {
+			await setPaid(cookies, params.id, userId, data.get('paid') === 'true');
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, { message: 'Det gick inte att ändra betalningsstatusen.' });
+		}
+	},
+	// Closes the sign-up and stays on the event page. The lists have their own version that goes back
+	// to the list.
+	closeSignUp: async ({ params, cookies, url }) => {
+		try {
+			await closeSignUp(cookies, params.id);
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, { message: 'Anmälan kunde inte stängas. Försök igen.' });
+		}
+	},
+	// Takes a guest off the list, or out of the queue. A freed spot goes to the next in the queue.
+	removeGuest: async ({ params, cookies, request, url }) => {
+		const userId = (await request.formData()).get('userId');
+		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
+		try {
+			await removeGuest(cookies, params.id, userId);
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, { message: 'Det gick inte att ta bort deltagaren.' });
+		}
+	}
+} satisfies Actions;

@@ -5,6 +5,13 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { Separator } from '#lib/components/ui/separator/index.ts';
 	import UserMenu from '#lib/components/layout/UserMenu.svelte';
+
+	// Come back to this page after logging in, unless already on the login page.
+	let loginHref = $derived(
+		page.url.pathname === resolve('/login')
+			? resolve('/login')
+			: `${resolve('/login')}?next=${encodeURIComponent(page.url.pathname)}`
+	);
 </script>
 
 <header class="border-b bg-(--surface)">
@@ -20,7 +27,7 @@
 		</a>
 		<nav class="flex items-center gap-7 max-[640px]:gap-4" aria-label="Huvudmeny">
 			{#if page.data.user}
-				<Button variant="link" class="px-0 text-(--ink)" href={resolve('/anmalningar')}
+				<Button variant="link" class="px-0 text-(--ink)" href={resolve('/signups')}
 					>Mina anmälningar</Button
 				>
 			{/if}
@@ -36,7 +43,7 @@
 			{#if page.data.user}
 				<UserMenu user={page.data.user} />
 			{:else}
-				<Button class="h-11 px-5" href={resolve('/login')}>Logga in</Button>
+				<Button class="h-11 px-5" href={loginHref}>Logga in</Button>
 			{/if}
 		</nav>
 	</div>

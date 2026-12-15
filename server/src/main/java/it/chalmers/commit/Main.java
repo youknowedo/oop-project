@@ -78,7 +78,7 @@ public class Main {
               }));
     }
     new EventController(currentUser, users, events, subscriptions, notifications).register(router);
-    new UserController(currentUser, users, events, subscriptions).register(router);
+    new UserController(currentUser, cookies, users, events, subscriptions).register(router);
     new AdminController(currentUser, events).register(router);
 
     Optional<GammaClient> gammaClient = settings.gamma().map(GammaClient::new);

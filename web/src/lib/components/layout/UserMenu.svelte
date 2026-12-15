@@ -43,7 +43,7 @@
 	<DropdownMenu.Content align="end" sideOffset={8} class="w-52 p-1.5">
 		<DropdownMenu.Item class={[item, 'font-medium']}>
 			{#snippet child({ props })}
-				<a {...props} href={resolve('/profil')} title={user.name}>
+				<a {...props} href={resolve('/profile')} title={user.name}>
 					<span class="truncate">{user.name}</span>
 				</a>
 			{/snippet}

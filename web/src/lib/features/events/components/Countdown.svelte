@@ -18,11 +18,13 @@
 	let {
 		startsAt,
 		endsAt,
+		signupOpens,
 		signupDeadline,
 		class: className
 	}: {
 		startsAt: string;
 		endsAt: string;
+		signupOpens: string | null;
 		signupDeadline: string;
 		class?: string;
 	} = $props();
@@ -31,6 +33,8 @@
 
 	let startTime = $derived(Date.parse(startsAt));
 	let endTime = $derived(Date.parse(endsAt));
+
+	let opensTime = $derived(signupOpens ? Date.parse(signupOpens) : null);
 
 	let deadline = $derived(Date.parse(signupDeadline));
 	// A deadline at the start would only repeat the start countdown.
@@ -48,6 +52,7 @@
 	}
 
 	let label = $derived.by(() => {
+		if (opensTime !== null && now < opensTime) return `Anmälan öppnar om ${timeLeft(opensTime)}`;
 		if (showDeadline) return `Anmälan stänger om ${timeLeft(deadline)}`;
 		if (now >= startTime && now < endTime) return 'Eventet pågår!';
 		if (now < startTime && startTime - now <= 24 * 60 * 60_000) {

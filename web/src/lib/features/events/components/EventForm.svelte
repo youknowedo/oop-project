@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import { listPath, manageList } from '../manage';
 	import { bannerTypes, eventCategories, maxBannerBytes } from '#lib/features/events/types.ts';
+	import QuestionsEditor from './QuestionsEditor.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { EventFormValues } from '#lib/server/event-form.ts';
 	let {
@@ -32,8 +33,24 @@
 			? undefined
 			: new Date(time + minutes * 60_000).toISOString().slice(0, 16);
 	}
+	// svelte-ignore state_referenced_locally
+	let signupOpens = $state(values?.signupOpens ?? '');
+	// svelte-ignore state_referenced_locally
+	let signupDeadline = $state(values?.signupDeadline ?? '');
+	// The current time in Sweden, in the format of a datetime-local value.
+	const earliestStart = new Date()
+		.toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm' })
+		.slice(0, 16)
+		.replace(' ', 'T');
 	let earliestEnd = $derived(shift(startsAt, 1));
 	let latestDeadline = $derived(shift(startsAt, -1));
+	// Sign-up must open before it closes, and before the event starts.
+	let latestOpens = $derived(shift(signupDeadline, -1) ?? latestDeadline);
+	let earliestDeadline = $derived(shift(signupOpens, 1));
+	// The ticket rows being edited. The ID is empty for a new one, and kept for an existing one so
+	// that the people who chose it keep their choice.
+	// svelte-ignore state_referenced_locally
+	let tickets = $state(values?.ticketOptions.map((row) => ({ ...row })) ?? []);
 	// A preview of the chosen file, before it is uploaded.
 	let chosen = $state<string>();
 	let removeBanner = $state(false);
@@ -52,7 +69,7 @@
 
 <svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — commit</title></svelte:head>
 
-<div class="page-container container">
+<div class="page-container container-narrow container">
 	<Button
 		variant="link"
 		class="mb-8 h-auto px-0 text-(--ui-muted)"
@@ -65,7 +82,7 @@
 			? 'Ändringarna visas i gästlistan när du sparar.'
 			: 'När du publicerar visas eventet direkt i gästernas eventlista.'}
 	</p>
-	<Card.Root class="mt-7 max-w-[720px]">
+	<Card.Root class="mt-7">
 		<Card.Content class="p-4">
 			<form
 				class="grid grid-cols-1 gap-5 sm:grid-cols-2"
@@ -155,7 +172,7 @@
 						value={values?.description ?? ''}
 					/>
 				</div>
-				<div class="grid content-start gap-2 sm:col-span-2">
+				<div class="grid content-start gap-2">
 					<Label for="location">Plats</Label>
 					<Input
 						id="location"
@@ -167,6 +184,16 @@
 					/>
 				</div>
 				<div class="grid content-start gap-2">
+					<Label for="dressCode">Klädkod (valfritt)</Label>
+					<Input
+						id="dressCode"
+						name="dressCode"
+						class="h-11"
+						maxlength={120}
+						value={values?.dressCode ?? ''}
+					/>
+				</div>
+				<div class="grid content-start gap-2">
 					<Label for="startsAt">Start (svensk tid)</Label>
 					<Input
 						id="startsAt"
@@ -174,6 +201,7 @@
 						class="h-11"
 						type="datetime-local"
 						required
+						min={earliestStart}
 						bind:value={startsAt}
 					/>
 				</div>
@@ -190,6 +218,22 @@
 					/>
 				</div>
 				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="signupOpens">Anmälan öppnar (svensk tid, valfritt)</Label>
+					<Input
+						id="signupOpens"
+						name="signupOpens"
+						class="h-11"
+						type="datetime-local"
+						aria-describedby="opens-hint"
+						max={latestOpens}
+						bind:value={signupOpens}
+					/>
+					<span class="text-xs text-(--ui-muted)" id="opens-hint"
+						>Lämna tomt för att öppna anmälan när eventet publiceras. Eventsidan räknar ner till
+						dess.</span
+					>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="signupDeadline">Sista anmälan (svensk tid, valfritt)</Label>
 					<Input
 						id="signupDeadline"
@@ -197,8 +241,9 @@
 						class="h-11"
 						type="datetime-local"
 						aria-describedby="deadline-hint"
+						min={earliestDeadline}
 						max={latestDeadline}
-						value={values?.signupDeadline ?? ''}
+						bind:value={signupDeadline}
 					/>
 					<span class="text-xs text-(--ui-muted)" id="deadline-hint"
 						>Lämna tomt för att hålla anmälan öppen tills eventet börjar.</span
@@ -216,16 +261,90 @@
 						value={values?.capacity ?? ''}
 					/>
 				</div>
-				<div class="grid content-start gap-2">
-					<Label for="price">Pris i kronor</Label>
+				{#if !tickets.length}
+					<div class="grid content-start gap-2">
+						<Label for="price">Pris i kronor</Label>
+						<Input
+							id="price"
+							name="price"
+							class="h-11"
+							type="number"
+							min={0}
+							placeholder="Ej bestämt"
+							value={values?.price ?? ''}
+						/>
+					</div>
+				{/if}
+				<fieldset class="grid gap-3 sm:col-span-2">
+					<legend class="mb-1 text-sm font-medium">Biljetter (valfritt)</legend>
+					<p class="text-xs text-(--ui-muted)">
+						Lägg till biljetter, till exempel med och utan alkohol, så väljer gästen en när de
+						anmäler sig. Då anges inget enskilt pris, utan det lägsta biljettpriset visas som
+						eventets pris.
+					</p>
+					{#each tickets as ticket, index (index)}
+						<div class="flex flex-wrap items-end gap-3">
+							<input type="hidden" name="ticketId" value={ticket.id} />
+							<div class="grid min-w-40 flex-1 gap-1.5">
+								<Label for={`ticket-name-${index}`}>Namn</Label>
+								<Input
+									id={`ticket-name-${index}`}
+									name="ticketName"
+									class="h-11"
+									maxlength={120}
+									bind:value={ticket.name}
+								/>
+							</div>
+							<div class="grid w-32 gap-1.5">
+								<Label for={`ticket-price-${index}`}>Pris i kronor</Label>
+								<Input
+									id={`ticket-price-${index}`}
+									name="ticketPrice"
+									class="h-11"
+									type="number"
+									min={0}
+									bind:value={ticket.price}
+								/>
+							</div>
+							<Button
+								type="button"
+								variant="outline"
+								class="h-11"
+								onclick={() => tickets.splice(index, 1)}>Ta bort</Button
+							>
+						</div>
+					{/each}
+					<Button
+						type="button"
+						variant="outline"
+						class="h-11 justify-self-start"
+						onclick={() => tickets.push({ id: '', name: '', price: '' })}>Lägg till biljett</Button
+					>
+				</fieldset>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="swishNumber">Swish-nummer (valfritt)</Label>
 					<Input
-						id="price"
-						name="price"
-						class="h-11"
-						type="number"
-						min={0}
-						required
-						value={values?.price ?? '0'}
+						id="swishNumber"
+						name="swishNumber"
+						type="tel"
+						inputmode="tel"
+						maxlength={20}
+						placeholder="123 456 78 90"
+						value={values?.swishNumber ?? ''}
+					/>
+					<p class="text-sm text-(--ui-muted)">
+						Med ett nummer får gästerna en Swish-länk med belopp och meddelande ifyllt.
+					</p>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="paymentInstructions">Så betalar man (valfritt)</Label>
+					<Textarea
+						id="paymentInstructions"
+						name="paymentInstructions"
+						rows={3}
+						maxlength={1000}
+						placeholder="Till exempel: Swisha till 123 456 78 90 och skriv ditt namn."
+						value={values?.paymentInstructions ?? ''}
 					/>
 				</div>
 				<Label class="sm:col-span-2"
@@ -236,6 +355,7 @@
 						checked={values?.includesFood}
 					/>Mat ingår</Label
 				>
+				<QuestionsEditor initial={values?.questions ?? []} locked={values?.hasSignUps ?? false} />
 				<Button type="submit" class="h-11 justify-self-start px-5 sm:col-span-2"
 					>{editing ? 'Spara ändringar' : 'Publicera event'} <Icon name="arrow" size={18} /></Button
 				>

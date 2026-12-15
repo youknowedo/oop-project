@@ -44,8 +44,8 @@ public enum EventStatus {
     }
 
     @Override
-    boolean canSignup(LocalDateTime now, LocalDateTime signupDeadline) {
-      return now.isBefore(signupDeadline);
+    boolean canSignup(LocalDateTime now, LocalDateTime signupOpens, LocalDateTime signupDeadline) {
+      return (signupOpens == null || !now.isBefore(signupOpens)) && now.isBefore(signupDeadline);
     }
 
     @Override
@@ -86,7 +86,7 @@ public enum EventStatus {
     // Only published events require a future start date.
   }
 
-  boolean canSignup(LocalDateTime now, LocalDateTime signupDeadline) {
+  boolean canSignup(LocalDateTime now, LocalDateTime signupOpens, LocalDateTime signupDeadline) {
     return false;
   }
 

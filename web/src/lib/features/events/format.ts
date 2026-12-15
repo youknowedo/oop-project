@@ -33,10 +33,29 @@ export const formatDay = (value: string) => dayFormatter.format(new Date(value))
 export const formatMonth = (value: string) =>
 	monthFormatter.format(new Date(value)).replace('.', '');
 export const formatTime = (value: string) => timeFormatter.format(new Date(value));
-export const formatPrice = (price: number) =>
-	price === 0 ? 'Gratis' : priceFormatter.format(price);
+export const formatPrice = (price: number | null) =>
+	price === null ? 'Pris ej bestämt' : price === 0 ? 'Gratis' : priceFormatter.format(price);
+
+/** A link that opens Swish with the receiver, amount and message filled in and locked. */
+export const swishLink = (number: string, amount: number, message: string) =>
+	`https://app.swish.nu/1/p/sw/?${new URLSearchParams({
+		sw: number,
+		amt: String(amount),
+		cur: 'SEK',
+		msg: message.slice(0, 50)
+	})}`;
+
+/** "100–324 kr" when the ticket options differ in price, otherwise the plain price. */
+export const formatPriceRange = (price: number | null, options: { price: number }[]) => {
+	const prices = options.map((option) => option.price);
+	if (price === null || prices.length === 0) return formatPrice(price);
+	const low = Math.min(price, ...prices);
+	const high = Math.max(price, ...prices);
+	return low === high ? formatPrice(low) : priceFormatter.formatRange(low, high);
+};
 
 export const registrationLabels: Record<RegistrationStatus, string> = {
+	upcoming: 'Anmälan öppnar snart',
 	open: 'Anmälan öppen',
 	full: 'Fullbokat',
 	closed: 'Anmälan stängd'

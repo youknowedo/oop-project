@@ -1,13 +1,13 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { formatDate, formatTime, formatPrice } from '../format';
+	import { formatDate, formatTime, formatPriceRange } from '../format';
 	import type { StudentEvent } from '../types';
 	let { event }: { event: StudentEvent } = $props();
 	let facts = $derived([
 		['calendar', 'Datum', formatDate(event.startsAt)],
 		['clock', 'Tid', `${formatTime(event.startsAt)}–${formatTime(event.endsAt)}`],
 		['pin', 'Plats', event.location],
-		['ticket', 'Pris', formatPrice(event.price)]
+		['ticket', 'Pris', formatPriceRange(event.price, event.ticketOptions)]
 	] as const);
 </script>
 

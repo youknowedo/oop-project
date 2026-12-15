@@ -110,6 +110,18 @@ Gamma has no groups scope or claim, so groups do not come with the login. `GET /
 
 The API key is made when the client is created in Gamma, by choosing to generate one.
 
+### Privacy notice, consent and deletion of personal data
+
+GDPR does not need consent for everything, so there are two separate things:
+
+- **The privacy notice** says what is stored, who sees it, why and for how long (`/privacy`, public, linked from the footer). A user must have read it before using the app: `users.consented_at` and `users.notice_version` are set when they continue on `/consent`, and are null for everyone who existed before. Raising `PrivacyNotice.VERSION` asks everyone to read it again. This is not consent to processing, which the account and sign-ups do not rely on.
+- **Consent to food preferences**, which can reveal health or religion. It is its own checkbox next to the preferences (profile and sign-up form), stored as `users.food_consented_at`. Without it `User.addFoodPreference` refuses, and `PUT /api/me` with `foodConsent: false` withdraws it and removes the saved preferences.
+
+- `CurrentUser.of` answers 403 for a user who has not accepted the current notice, so every route that needs a login refuses until they do. Only `GET /api/me`, `POST /api/me/consent`, `GET /api/me/data` and `DELETE /api/me` use `CurrentUser.ofUnconsented`. The web app sends such a user to `/consent` from the layout and from `requireUser`.
+- Declining the notice means deleting the account (`DELETE /api/me`), which is also what the profile page's "Ta bort kontot" does. `Users.delete` removes, in one transaction, the user's food preferences, login sessions and registrations (a freed spot goes to the next in the queue, through `Event.forget`), and their access as an organizer. Events they created stay, with `events.poster_id` set to null, since others have signed up. An event without a creator is managed by admins and its other organizers.
+- The profile page shows `GET /api/me/data`: everything stored about the user, including the email address, which no other route returns.
+- TODO(team): the notice names the section as controller but has no contact address and no retention period for inactive accounts yet.
+
 ### Dev login
 
 With `DEV_LOGIN=true` the server creates the users `organizer`, `student` and `admin` and accepts `POST /api/dev/login` with `{"userId": "student"}`, which logs the caller in as that user without a password. Only those three users can be chosen.
@@ -247,7 +259,8 @@ Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANC
 
 - **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. No endpoint or page gives out the role: set it in the database with `update users set role = 'ADMIN' where id = '<gamma id>';`. A Gamma login leaves it as it is.
 - **An event can have several organizers.** They are users with the `ORGANIZER` or `ADMIN` role, kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is only the label guests see and has nothing to do with access.
-- **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price, dress code and whether food is included. None of it affects signing up.
+- **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price (empty until decided), dress code, whether food is included and optional payment instructions and an optional Swish number (digits only) that the site turns into a Swish link with the amount and message filled in. None of it affects signing up.
+- **TicketOption** is one kind of ticket (name and price) that an event can offer. With ticket options, a guest picks one when signing up and the event's price is the lowest of them. Each registration keeps the chosen ticket and whether an organizer has marked it as paid.
 - **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, now)`.
 - **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
 - **Registration** is one user's sign-up for one event. The attendee list and the queue are both registrations, told apart by `status`.
@@ -400,8 +413,8 @@ There is one thing to keep in sync: the database schema with the entity classes 
 ### Database schema and JPA entities
 
 - **Flyway migrations are the source of truth for the schema.** SQL files in `server/src/main/resources/db/migration/`, one per schema change.
-- **Naming: `NNN__description.sql`**, for example `001__create_tables.sql` and `002__add_event_location.sql`. Numbers are zero-padded and count up. Never edit a migration that has been merged, add a new one instead.
-- **Drafting a migration:** change the entity, start the local database, then run `cd server && ./new-migration add_event_location`. It applies the existing migrations to the local database, asks Hibernate what SQL is missing to match the entities, and saves that as the next numbered file. Read the file before committing it: Hibernate treats a renamed column as a drop plus an add. Run it against your own local database, not the shared one.
+- **Naming: `yyyyMMddHHmmss__description.sql`** (UTC), for example `20261215130000__add_event_location.sql`. The timestamp is the version, so two branches never pick the same one, which a counter did (two `016` files stopped the server from starting). The first 19 migrations keep their old numbers `001` to `019`; they sort before every timestamp. Never edit a migration that has been merged, add a new one instead.
+- **Drafting a migration:** change the entity, start the local database, then run `cd server && ./new-migration add_event_location`. It applies the existing migrations to the local database, asks Hibernate what SQL is missing to match the entities, and saves that as a new file named with the current time. Read the file before committing it: Hibernate treats a renamed column as a drop plus an add. Run it against your own local database, not the shared one.
 - **Hibernate only validates.** Set `hibernate.hbm2ddl.auto=validate`. The server then refuses to start if an entity and the schema disagree, instead of drifting silently.
 - **`update` is not safe.** It never drops or renames columns, so each teammate's local database and the Dokploy database slowly diverge from the entities. It is only acceptable during the first days, before the entities settle.
 - **Entity change and migration go in the same PR.** A change to a JPA entity without a migration is incomplete.
@@ -415,6 +428,16 @@ There is one thing to keep in sync: the database schema with the entity classes 
 - **Order of arrival is the registration's ID**, which the database counts up. The queue order therefore survives a restart.
 - **Cross-event history lives in `model` too.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) queries it.
 - **Rejected: a separate persistence layer with hand-written entities and mappers.** It keeps the model free of annotations, but doubles the classes. We chose less code over a model with no framework imports.
+
+### Sign-up questions
+
+An organizer can ask their own questions when people sign up (`SignUpQuestion`, table `signup_questions`). The question types are `TEXT`, `SINGLE_CHOICE`, `MULTIPLE_CHOICE` (both with 2 to 20 options) `SCALE` (a whole number from 1 to 5) and `SCRAMBLED` (text of at most 100 characters that the browser lets people build one letter at a time from dropdowns, only for fun), and each question can be required.
+
+- `Event` owns its questions (in order, at most 20) and the rules: `replaceQuestions` sets them all at once, and `signUp(user, answers)` checks the answers against them before the registration is created, so a missing required answer or an answer that is not one of the options rejects the sign-up.
+- The questions can only be changed while the event can be edited, and not once anyone has signed up, because the answers belong to the questions. Sending the questions the event already has changes nothing, so the edit form can always send them.
+- An answer is stored as one row per chosen value in `signup_answers` (`registration_id`, `question_id`, `value`), so a multiple choice answer has several rows. The answers go away with the registration.
+- The API: `PUT /events/{id}/questions` takes `{"questions": [{"prompt", "type", "required", "options"}]}`. `POST /events/{id}/signups` takes an optional `{"answers": [{"questionId", "values": [...]}]}`. Event responses include `questions` (with their `id`).
+- `GET /events/{id}/signups` answers with `questions` (the same shape) next to `attendees` and `queue`, and every person in them has `answers`: their values by question ID (`{"12": ["Öl"], "13": ["Helan går", "Spexlåtar"]}`), leaving out questions they did not answer. Anything that exports the list, such as a CSV, should take its columns from `questions` and its cells from `answers`.
 
 ### Banners
 
@@ -446,13 +469,18 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | GET | `/events/{id}/banner` | The event's banner image | Anyone, no login |
 | PUT | `/events/{id}/banner` | Add or replace the banner. The body is the image file | Event's organizer or admin |
 | DELETE | `/events/{id}/banner` | Remove the banner | Event's organizer or admin |
-| POST | `/events/{id}/signups` | Sign up for an event. Joins the queue if the event is full | Any user |
+| PUT | `/events/{id}/questions` | Replace the questions asked when people sign up (see [Sign-up questions](#sign-up-questions)) | Event's organizer or admin |
+| POST | `/events/{id}/signups` | Sign up for an event, with answers to its questions. Joins the queue if the event is full. `ticketOptionId` is required when the event has ticket options | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
-| GET | `/events/{id}/signups` | See attendees and queue | Event's organizer or admin |
+| GET | `/events/{id}/signups` | See attendees and queue, with the questions, everyone's answers, tickets and whether they have paid | Event's organizer or admin |
+| PUT | `/events/{id}/signups/{userId}/paid` | Mark an attending guest as paid or not paid, body `{"paid"}` | Event's organizer or admin |
 | GET | `/events/{id}/organizers` | The users who can manage the event | Event's organizer or admin |
 | PUT | `/events/{id}/organizers/{userId}` | Let another organizer manage the event. 400 if the user is a student | Event's organizer or admin |
 | DELETE | `/events/{id}/organizers/{userId}` | Take the access away. 400 for the creator | Event's organizer or admin |
-| GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user |
+| GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user, also before consent |
+| POST | `/me/consent` | Accept the current privacy notice | Any user, also before consent |
+| GET | `/me/data` | Everything stored about the user | Any user, also before consent |
+| DELETE | `/me` | Delete the account and the data tied to it, and end the session | Any user, also before consent |
 | PUT | `/me` | Update saved information | Any user |
 | GET | `/me/events` | List and filter the organizer's own events, including drafts | Organizer |
 | GET | `/admin/events` | List and filter every organizer's events, including drafts | Admin |

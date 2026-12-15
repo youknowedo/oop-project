@@ -13,7 +13,9 @@
 </script>
 
 <fieldset class="grid gap-3">
-	<legend class="mb-1 text-sm font-medium">Matpreferenser (valfritt)</legend>
+	<legend class="mb-1 text-sm font-medium">
+		Matpreferenser<span class="ml-1 font-normal text-(--ui-muted)">(valfritt)</span>
+	</legend>
 	<div class="grid">
 		{#each foodOptions as option (option)}
 			<Label class="flex h-8 items-center gap-2.5 font-normal">
@@ -42,5 +44,10 @@
 			/>
 		</div>
 	</div>
-	<p class="text-xs text-(--ui-muted)">Sparas till nästa gång.</p>
+	<p class="text-xs text-(--ui-muted)">
+		Genom att spara matpreferenser samtycker du till att de sparas på din profil och visas för
+		arrangörerna av event du anmäler dig till, även event du redan är anmäld till. De kan avslöja
+		hälsa eller religion. Du kan ta tillbaka samtycket när som helst genom att ta bort alla val och
+		spara på din profil, då raderas de och syns inte längre för arrangörerna.
+	</p>
 </fieldset>

@@ -78,14 +78,22 @@ export async function devLoginEnabled(): Promise<boolean> {
 // The browser goes to the API itself to log in with Gamma, since the API sets the session cookie.
 // Deployed, /api is on the same domain. In development the API runs on its own port, and cookies
 // are shared between ports, so the session still reaches the web app.
-export function gammaLoginUrl(dev: boolean) {
-	return dev ? `${apiUrl}/api/login/gamma` : '/api/login/gamma';
+export function gammaLoginUrl(dev: boolean, next: string | null) {
+	const base = dev ? `${apiUrl}/api/login/gamma` : '/api/login/gamma';
+	return next ? `${base}?next=${encodeURIComponent(next)}` : base;
 }
 
 // Where the browser loads an event's banner from, found the same way as the Gamma login. The
 // banner's ID is in the URL, so a new banner is not hidden by a cached old one.
 export function bannerUrl(dev: boolean, eventId: string, bannerId: string) {
 	const path = `/api/events/${encodeURIComponent(eventId)}/banner?v=${encodeURIComponent(bannerId)}`;
+	return dev ? `${apiUrl}${path}` : path;
+}
+
+// Where the organizer downloads the sign-up list as CSV. Found like the banner, so the session
+// cookie goes along with the request.
+export function signUpsCsvUrl(dev: boolean, eventId: string) {
+	const path = `/api/events/${encodeURIComponent(eventId)}/signups.csv`;
 	return dev ? `${apiUrl}${path}` : path;
 }
 

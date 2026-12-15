@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { Badge } from '#lib/components/ui/badge/index.ts';
-	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+	import { cn } from '#lib/utils.ts';
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import ParticipantTable from '#lib/features/events/components/ParticipantTable.svelte';
 	import { canEditEvent } from '#lib/features/events/types.ts';
@@ -11,7 +14,7 @@
 		formatDate,
 		formatDay,
 		formatMonth,
-		formatPrice,
+		formatPriceRange,
 		formatTime,
 		registrationLabels
 	} from '#lib/features/events/format.ts';
@@ -52,6 +55,7 @@
 				class="border-t border-b-0"
 				startsAt={event.startsAt}
 				endsAt={event.endsAt}
+				signupOpens={event.registrationOpens}
 				signupDeadline={event.registrationDeadline}
 			/>
 		{/if}
@@ -90,7 +94,7 @@
 				</p>
 				<p class="flex items-center gap-2.5"><Icon name="pin" size={18} />{event.location}</p>
 				<p class="flex items-center gap-2.5">
-					<Icon name="ticket" size={18} />{formatPrice(event.price)}
+					<Icon name="ticket" size={18} />{formatPriceRange(event.price, event.ticketOptions)}
 				</p>
 				{#if event.dressCode.trim()}<p class="flex items-center gap-2.5">
 						<Icon name="shirt" size={18} />{event.dressCode}
@@ -110,15 +114,15 @@
 						{#if canLeave}
 							<form
 								method="POST"
-								action={resolve('/events/[id]/anmalan', { id: event.id }) + '?/cancel'}
+								action={resolve('/events/[id]/signup', { id: event.id }) + '?/cancel'}
 							>
 								<Button type="submit" variant="outline" class="h-11 text-destructive"
 									>{data.registration.status === 'ATTENDING' ? 'Avanmäl mig' : 'Lämna kön'}</Button
 								>
 							</form>
 						{/if}
-					{:else if event.registrationStatus !== 'closed'}
-						<Button class="h-11" href={resolve('/events/[id]/anmalan', { id: event.id })}
+					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
+						<Button class="h-11" href={resolve('/events/[id]/signup', { id: event.id })}
 							>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
 							<Icon name="arrow" size={18} /></Button
 						>
@@ -129,9 +133,52 @@
 						<Button
 							variant="outline"
 							class="h-11"
-							href={resolve('/host/redigera/[id]', { id: event.id }) +
+							href={resolve('/host/edit/[id]', { id: event.id }) +
 								fromQuery(data.user?.role === 'ADMIN' ? 'admin' : 'host')}>Redigera event</Button
 						>
+					{/if}
+					{#if data.canManage}
+						{@const list = data.user?.role === 'ADMIN' ? 'admin' : 'host'}
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger
+								class={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'size-11')}
+								aria-label="Fler åtgärder"
+							>
+								<Icon name="ellipsis-vertical" size={18} />
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="min-w-56">
+								{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
+									<form method="POST" action="?/closeSignUp" use:enhance>
+										<DropdownMenu.Item class="w-full">
+											{#snippet child({ props })}
+												<button {...props} type="submit">Stäng anmälan</button>
+											{/snippet}
+										</DropdownMenu.Item>
+									</form>
+								{/if}
+								<DropdownMenu.Item>
+									{#snippet child({ props })}
+										<a
+											{...props}
+											href={resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list)}
+											>Arrangörer</a
+										>
+									{/snippet}
+								</DropdownMenu.Item>
+								{#if canEditEvent(event)}
+									<DropdownMenu.Separator />
+									<DropdownMenu.Item variant="destructive">
+										{#snippet child({ props })}
+											<a
+												{...props}
+												href={resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list)}
+												>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
+											>
+										{/snippet}
+									</DropdownMenu.Item>
+								{/if}
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
 					{/if}
 					<div class="text-xs text-(--ui-muted)">
 						<p class={[event.registrationStatus === 'open' && 'text-(--brand-dark)']}>
@@ -141,6 +188,11 @@
 									· {event.spotsLeft} platser kvar</span
 								>{/if}
 						</p>
+						{#if event.registrationStatus === 'upcoming' && event.registrationOpens}<p>
+								Anmälan öppnar: {formatDate(event.registrationOpens)} kl. {formatTime(
+									event.registrationOpens
+								)}.
+							</p>{/if}
 						<p>
 							Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
 								event.registrationDeadline
@@ -149,6 +201,12 @@
 					</div>
 				</div>
 			{/if}
+			{#if event.paymentInstructions}<div class="mt-10">
+					<h2 class="mb-4 text-xl tracking-tight">Så betalar du</h2>
+					<p class="my-3.5 text-[15px] whitespace-pre-line text-(--ui-muted)">
+						{event.paymentInstructions}
+					</p>
+				</div>{/if}
 			{#if event.description.length}<div class="mt-10">
 					<h2 class="mb-4 text-xl tracking-tight">Det här händer</h2>
 					{#each event.description as paragraph}<p class="my-3.5 text-[15px] text-(--ui-muted)">
@@ -157,27 +215,40 @@
 				</div>{/if}
 		</article>
 		{#if data.signUps}
-			{@const { attendees, queue } = data.signUps}
+			{@const { attendees, queue, questions } = data.signUps}
 			<section id="anmalda" class="grid scroll-mt-6 gap-8">
-				<div>
-					<h2 class="text-xl tracking-tight">Deltagare</h2>
+				<div class="min-w-0">
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<h2 class="text-xl tracking-tight">Deltagare</h2>
+						<!-- Attendees and queue, for a spreadsheet. The file name comes from the server. -->
+						<Button variant="outline" size="sm" href={data.signUpsCsvUrl} download
+							>Exportera som CSV</Button
+						>
+					</div>
 					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
 						{attendees.length} av {event.capacity} platser
 					</p>
 					{#if attendees.length}
-						<ParticipantTable people={attendees} sortable />
+						<ParticipantTable
+							people={attendees}
+							{questions}
+							sortable
+							eventId={event.id}
+							paymentStatus
+							removable
+						/>
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
 					{/if}
 				</div>
-				<div>
+				<div class="min-w-0">
 					<h2 class="text-xl tracking-tight">Kö</h2>
 					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
 						{queue.length} i kön{#if queue.length && canEditEvent(event)}. Den som står först får
 							nästa lediga plats.{/if}
 					</p>
 					{#if queue.length}
-						<ParticipantTable people={queue} numbered />
+						<ParticipantTable people={queue} {questions} numbered removable eventId={event.id} />
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Ingen står i kö.</p>
 					{/if}
