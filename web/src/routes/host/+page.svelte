@@ -23,6 +23,7 @@
 		{#if data.events.length || data.searching}
 			<EventList
 				events={data.events}
+				signUps={data.signUps}
 				searching={data.searching}
 				manage="host"
 				hasMore={data.hasMore}

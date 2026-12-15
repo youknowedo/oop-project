@@ -254,6 +254,17 @@ export async function listMySignUps(cookies: Cookies): Promise<MySignUp[]> {
 	}));
 }
 
+// The current user's sign-ups by event id, for the tags on the event cards. Empty for a guest,
+// since the API only answers a logged in user.
+export async function mySignUpsById(cookies: Cookies): Promise<Record<string, Registration>> {
+	try {
+		const signUps = await listMySignUps(cookies);
+		return Object.fromEntries(signUps.map(({ event, registration }) => [event.id, registration]));
+	} catch {
+		return {};
+	}
+}
+
 export async function findRegistration(
 	cookies: Cookies,
 	eventId: string

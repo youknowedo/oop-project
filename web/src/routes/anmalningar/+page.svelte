@@ -1,18 +1,16 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import EventCard from '#lib/features/events/components/EventCard.svelte';
+	import EventGrid from '#lib/features/events/components/EventGrid.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { alignBanners } from '#lib/features/events/align-banners.ts';
-	import type { MySignUp } from '#lib/features/events/types.ts';
+
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	function statusLabel({ registration }: MySignUp) {
-		return registration.status === 'ATTENDING'
-			? 'Du har en plats'
-			: `I kön · plats ${registration.queuePosition}`;
-	}
+	// The status above each card is looked up by event, since the grid only knows the events.
+	let signUps = $derived(
+		Object.fromEntries(data.upcoming.map(({ event, registration }) => [event.id, registration]))
+	);
 </script>
 
 <svelte:head><title>Mina anmälningar — commit</title></svelte:head>
@@ -34,17 +32,7 @@
 	{:else}
 		<h2 class="section-heading">Kommande</h2>
 		{#if data.upcoming.length}
-			<div class="signup-grid" {@attach alignBanners('a')}>
-				{#each data.upcoming as signUp (signUp.event.id)}
-					<div class="signup">
-						<p class="signup-status" class:queued={signUp.registration.status === 'QUEUED'}>
-							<Icon name={signUp.registration.status === 'QUEUED' ? 'clock' : 'check'} size={16} />
-							{statusLabel(signUp)}
-						</p>
-						<EventCard event={signUp.event} />
-					</div>
-				{/each}
-			</div>
+			<EventGrid events={data.upcoming.map((signUp) => signUp.event)} {signUps} />
 		{:else}
 			<p class="panel">
 				Du har inga kommande event. <a href={`${resolve('/')}#events`}>Hitta något kul</a>.
@@ -53,10 +41,8 @@
 
 		{#if data.past.length}
 			<h2 class="section-heading">Tidigare</h2>
-			<div class="signup-grid past" {@attach alignBanners('a')}>
-				{#each data.past as signUp (signUp.event.id)}
-					<EventCard event={signUp.event} />
-				{/each}
+			<div class="past">
+				<EventGrid events={data.past.map((signUp) => signUp.event)} />
 			</div>
 		{/if}
 	{/if}
@@ -72,35 +58,6 @@
 	}
 	.section-heading:not(:first-of-type) {
 		margin-top: 48px;
-	}
-	.signup-grid {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 20px;
-	}
-	.signup {
-		display: grid;
-		grid-template-rows: auto 1fr;
-		gap: 8px;
-	}
-	.signup-status {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		justify-self: start;
-		margin: 0;
-		padding: 5px 10px;
-		border: 1px solid var(--brand-border);
-		border-radius: 999px;
-		background: var(--brand-soft);
-		color: var(--brand-dark);
-		font-size: 13px;
-		font-weight: 600;
-	}
-	.signup-status.queued {
-		border-color: var(--ui-border);
-		background: var(--ui-background);
-		color: var(--ui-muted);
 	}
 	.past {
 		opacity: 0.75;
@@ -120,15 +77,5 @@
 	.empty-state p {
 		color: var(--ui-muted);
 		margin-bottom: 20px;
-	}
-	@media (max-width: 980px) {
-		.signup-grid {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-	@media (max-width: 560px) {
-		.signup-grid {
-			grid-template-columns: 1fr;
-		}
 	}
 </style>
