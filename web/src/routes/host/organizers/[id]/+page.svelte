@@ -110,8 +110,6 @@
 		gap: 12px;
 		margin-bottom: 16px;
 	}
-	section {
-	}
 	.empty {
 		color: var(--ui-muted);
 		font-size: 13px;
