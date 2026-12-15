@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import EventCard from '#lib/features/events/components/EventCard.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { alignBanners } from '#lib/features/events/align-banners.ts';
 	import type { MySignUp } from '#lib/features/events/types.ts';
 	import type { PageProps } from './$types';
 
@@ -33,7 +34,7 @@
 	{:else}
 		<h2 class="section-heading">Kommande</h2>
 		{#if data.upcoming.length}
-			<div class="signup-grid">
+			<div class="signup-grid" {@attach alignBanners('a')}>
 				{#each data.upcoming as signUp (signUp.event.id)}
 					<div class="signup">
 						<p class="signup-status" class:queued={signUp.registration.status === 'QUEUED'}>
@@ -52,7 +53,7 @@
 
 		{#if data.past.length}
 			<h2 class="section-heading">Tidigare</h2>
-			<div class="signup-grid past">
+			<div class="signup-grid past" {@attach alignBanners('a')}>
 				{#each data.past as signUp (signUp.event.id)}
 					<EventCard event={signUp.event} />
 				{/each}
