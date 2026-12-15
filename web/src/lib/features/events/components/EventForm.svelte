@@ -69,7 +69,7 @@
 
 <svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — commit</title></svelte:head>
 
-<div class="page-container container">
+<div class="page-container container-narrow container">
 	<Button
 		variant="link"
 		class="mb-8 h-auto px-0 text-(--ui-muted)"
@@ -82,7 +82,7 @@
 			? 'Ändringarna visas i gästlistan när du sparar.'
 			: 'När du publicerar visas eventet direkt i gästernas eventlista.'}
 	</p>
-	<Card.Root class="mt-7 max-w-[720px]">
+	<Card.Root class="mt-7">
 		<Card.Content class="p-4">
 			<form
 				class="grid grid-cols-1 gap-5 sm:grid-cols-2"

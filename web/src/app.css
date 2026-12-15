@@ -102,6 +102,10 @@
 		width: min(1120px, calc(100% - 64px));
 		margin-inline: auto;
 	}
+	/* Centered single-column pages: forms, login, profile, text pages. */
+	.container.container-narrow {
+		width: min(640px, calc(100% - 64px));
+	}
 	.button {
 		display: inline-flex;
 		align-items: center;
@@ -213,7 +217,8 @@
 		transform: translateY(0);
 	}
 	@media (max-width: 640px) {
-		.container {
+		.container,
+		.container.container-narrow {
 			width: calc(100% - 40px);
 		}
 		.page-container {
