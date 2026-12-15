@@ -20,7 +20,8 @@ public record MyDataView(
     String role,
     List<String> foodPreferences,
     String consentedAt,
-    int noticeVersion,
+    Integer acceptedNoticeVersion,
+    int currentNoticeVersion,
     boolean foodConsent,
     List<RegistrationEntry> registrations,
     List<EventEntry> organizedEvents) {
@@ -65,6 +66,7 @@ public record MyDataView(
         user.getRole().name(),
         List.copyOf(user.getFoodPreferences()),
         user.getConsentedAt().map(Object::toString).orElse(null),
+        user.getNoticeVersion().orElse(null),
         PrivacyNotice.VERSION,
         user.hasFoodConsent(),
         registrations,
