@@ -13,7 +13,7 @@
 
 <svelte:head><title>{heading} — commit</title></svelte:head>
 
-<div class="page-container container">
+<div class="page-container container-narrow container">
 	<a class="text-link back-link" href={list}><Icon name="arrow-left" size={17} />Till eventlistan</a
 	>
 	<section class="panel" aria-labelledby="confirm-heading">
@@ -39,9 +39,6 @@
 </div>
 
 <style>
-	section {
-		max-width: 620px;
-	}
 	h1 {
 		margin-block: 8px 20px;
 	}

@@ -48,7 +48,7 @@
 	/></svelte:head
 >
 
-<div class="page-container container">
+<div class="page-container container-narrow container">
 	<Button
 		variant="link"
 		class="mb-8 h-auto px-0 text-(--ui-muted)"
@@ -56,7 +56,7 @@
 		><Icon name="arrow-left" size={17} />Tillbaka till eventet</Button
 	>
 	{#if event.status === 'CANCELLED'}
-		<Card.Root class="mx-auto max-w-[620px]">
+		<Card.Root class="w-full">
 			<Card.Content class="grid justify-items-start gap-5 p-4">
 				<h1 class="page-title">Inställt</h1>
 				<p>
@@ -70,7 +70,7 @@
 		</Card.Root>
 	{:else if registration}
 		<section aria-labelledby="confirmation-heading">
-			<Card.Root class="mx-auto mt-4 max-w-[620px] text-center">
+			<Card.Root class="mt-4 w-full text-center">
 				<Card.Content class="grid justify-items-center gap-5 px-6 py-8">
 					<span
 						class="grid size-16 place-items-center rounded-full border border-(--brand-dark) bg-(--brand-soft) text-(--brand-dark)"
@@ -119,7 +119,7 @@
 			</Card.Root>
 		</section>
 	{:else if event.registrationStatus === 'closed' || event.registrationStatus === 'upcoming'}
-		<Card.Root class="mx-auto max-w-[620px]">
+		<Card.Root class="w-full">
 			<Card.Content class="grid justify-items-start gap-5 p-4">
 				<h1 class="page-title">{registrationLabels[event.registrationStatus]}</h1>
 				<p>
@@ -133,7 +133,7 @@
 			</Card.Content>
 		</Card.Root>
 	{:else}
-		<div class="max-w-[620px]">
+		<div>
 			<section aria-labelledby="registration-heading">
 				<h1 id="registration-heading" class="page-title">Klart du ska med.</h1>
 				<p class="page-intro">

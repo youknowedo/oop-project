@@ -7,7 +7,7 @@
 
 <svelte:head><title>Samtycke — commit</title></svelte:head>
 
-<section class="page-container container" aria-labelledby="consent-heading">
+<section class="page-container container-narrow container" aria-labelledby="consent-heading">
 	<h1 class="page-title" id="consent-heading">Välkommen, {data.user.nick}</h1>
 	<div class="panel">
 		<p>Innan du kan använda commit behöver du läsa hur dina personuppgifter hanteras.</p>
@@ -28,7 +28,6 @@
 	.panel {
 		display: grid;
 		gap: 20px;
-		max-width: 620px;
 	}
 	form {
 		display: flex;
