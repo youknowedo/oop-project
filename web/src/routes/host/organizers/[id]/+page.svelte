@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import * as Popover from '#lib/components/ui/popover/index.ts';
+	import * as Dialog from '#lib/components/ui/dialog/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -12,7 +12,7 @@
 	let { data, form }: PageProps = $props();
 	let list = $derived(manageList(page.url));
 	let event = $derived(data.event);
-	// The search is a link to this page with ?q=, which keeps this page and the dropdown open.
+	// The search is a link to this page with ?q=, which keeps this page and the dialog open.
 	// svelte-ignore state_referenced_locally
 	let adding = $state(data.query !== '');
 	const fromQuery = $derived(list === 'admin' ? '&from=admin' : '');
@@ -36,14 +36,19 @@
 
 	<div class="toolbar">
 		<h2 id="current-heading">Nuvarande arrangörer</h2>
-		<Popover.Root bind:open={adding}>
-			<Popover.Trigger>
+		<Dialog.Root bind:open={adding}>
+			<Dialog.Trigger>
 				{#snippet child({ props })}
 					<Button {...props} size="sm"><Icon name="plus" size={16} />Lägg till arrangör</Button>
 				{/snippet}
-			</Popover.Trigger>
-			<Popover.Content align="end" class="grid gap-3">
-				<p class="hint">Bara användare som själva är arrangörer kan läggas till.</p>
+			</Dialog.Trigger>
+			<Dialog.Content>
+				<Dialog.Header>
+					<Dialog.Title>Lägg till arrangör</Dialog.Title>
+					<Dialog.Description>
+						Bara användare som själva är arrangörer kan läggas till.
+					</Dialog.Description>
+				</Dialog.Header>
 				<form class="search" method="GET">
 					{#if list === 'admin'}<input type="hidden" name="from" value="admin" />{/if}
 					<Label for="q">Sök på namn eller smeknamn</Label>
@@ -54,37 +59,27 @@
 				</form>
 				{#if data.found}
 					{#if data.found.length}
-						<ul>
-							{#each data.found as person (person.id)}
-								<li>
-									<span>{person.name} ({person.nick})</span>
-									<form
-										method="POST"
-										action={`?/add${fromQuery}`}
-										use:enhance={() =>
-											async ({ result, update }) => {
-												await update();
-												if (result.type === 'success') adding = false;
-											}}
-									>
-										<input type="hidden" name="userId" value={person.id} />
-										<Button type="submit" size="sm"
-											>Lägg till<span class="sr-only"> {person.name}</span></Button
-										>
-									</form>
-								</li>
-							{/each}
-						</ul>
+						<OrganizerTable
+							organizers={data.found}
+							action={`?/add${fromQuery}`}
+							submitLabel="Lägg till"
+							primary
+							onDone={() => (adding = false)}
+						/>
 					{:else}
 						<p class="empty">Ingen att lägga till matchar sökningen.</p>
 					{/if}
 				{/if}
-			</Popover.Content>
-		</Popover.Root>
+			</Dialog.Content>
+		</Dialog.Root>
 	</div>
 
 	<section aria-labelledby="current-heading">
-		<OrganizerTable organizers={data.organizers} removeAction={`?/remove${fromQuery}`} />
+		<OrganizerTable
+			organizers={data.organizers}
+			action={`?/remove${fromQuery}`}
+			submitLabel="Ta bort"
+		/>
 	</section>
 </div>
 
@@ -119,7 +114,6 @@
 	section {
 		max-width: 720px;
 	}
-	.hint,
 	.empty {
 		color: var(--ui-muted);
 		font-size: 13px;
@@ -136,20 +130,5 @@
 	.row {
 		display: flex;
 		gap: 8px;
-	}
-	ul {
-		margin: 0;
-		padding: 0;
-		font-size: 15px;
-		list-style: none;
-	}
-	li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		padding-block: 10px;
-		border-top: 1px solid var(--ui-border);
-		overflow-wrap: anywhere;
 	}
 </style>

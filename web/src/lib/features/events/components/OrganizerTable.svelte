@@ -11,11 +11,26 @@
 		tableFeatures,
 		type ColumnDef
 	} from '@tanstack/svelte-table';
+	import { enhance } from '$app/forms';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Table from '#lib/components/ui/table/index.ts';
 	import type { Organizer } from '../types.ts';
 
-	let { organizers, removeAction }: { organizers: Organizer[]; removeAction: string } = $props();
+	// One table for both lists of people: the current organizers, with a button for removing each,
+	// and the search results, with a button for adding each. onDone runs when the form worked.
+	let {
+		organizers,
+		action,
+		submitLabel,
+		primary = false,
+		onDone
+	}: {
+		organizers: Organizer[];
+		action: string;
+		submitLabel: string;
+		primary?: boolean;
+		onDone?: () => void;
+	} = $props();
 
 	const features = tableFeatures({
 		rowSortingFeature,
@@ -85,10 +100,18 @@
 								{#if row.original.creator}
 									<span class="text-xs text-(--ui-muted)">Skapade eventet</span>
 								{:else}
-									<form method="POST" action={removeAction}>
+									<form
+										method="POST"
+										{action}
+										use:enhance={() =>
+											async ({ result, update }) => {
+												await update();
+												if (result.type === 'success') onDone?.();
+											}}
+									>
 										<input type="hidden" name="userId" value={row.original.id} />
-										<Button type="submit" variant="outline" size="sm"
-											>Ta bort<span class="sr-only"> {row.original.name}</span></Button
+										<Button type="submit" variant={primary ? 'default' : 'outline'} size="sm"
+											>{submitLabel}<span class="sr-only"> {row.original.name}</span></Button
 										>
 									</form>
 								{/if}
