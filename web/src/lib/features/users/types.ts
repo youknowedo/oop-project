@@ -22,7 +22,8 @@ export interface MyData {
 	role: User['role'];
 	foodPreferences: string[];
 	consentedAt: string | null;
-	noticeVersion: number;
+	acceptedNoticeVersion: number | null;
+	currentNoticeVersion: number;
 	foodConsent: boolean;
 	registrations: { eventId: string; eventName: string; status: 'ATTENDING' | 'QUEUED' }[];
 	organizedEvents: { eventId: string; eventName: string; creator: boolean }[];
