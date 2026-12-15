@@ -1,5 +1,6 @@
 <script lang="ts">
-	import PrivacyInfo from '#lib/features/users/components/PrivacyInfo.svelte';
+	import { resolve } from '$app/paths';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -10,13 +11,17 @@
 <section class="page-container container-narrow container" aria-labelledby="consent-heading">
 	<h1 class="page-title" id="consent-heading">Välkommen, {data.user.nick}</h1>
 	<div class="panel">
-		<p>Innan du kan använda commit behöver du läsa hur dina personuppgifter hanteras.</p>
-		<PrivacyInfo />
+		<p>
+			Innan du kan använda commit behöver du läsa hur dina personuppgifter hanteras. Du hittar allt
+			i <a href={resolve('/privacy')} target="_blank" rel="noopener"
+				>information om personuppgifter</a
+			>.
+		</p>
 		<form method="POST">
-			<button class="button" formaction="?/accept">Jag har läst och vill fortsätta</button>
-			<button class="button button-secondary" formaction="?/decline">
-				Avbryt och ta bort mitt konto
-			</button>
+			<Button type="submit" class="h-11 px-5" formaction="?/accept">Fortsätt</Button>
+			<Button type="submit" variant="destructive" class="h-11 px-5" formaction="?/decline"
+				>Ta bort mitt konto</Button
+			>
 		</form>
 	</div>
 </section>
@@ -28,6 +33,14 @@
 	.panel {
 		display: grid;
 		gap: 20px;
+	}
+	p a {
+		color: var(--primary);
+		text-decoration: none;
+		text-underline-offset: 4px;
+	}
+	p a:hover {
+		text-decoration: underline;
 	}
 	form {
 		display: flex;
