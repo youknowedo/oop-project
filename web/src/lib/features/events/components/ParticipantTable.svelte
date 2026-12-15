@@ -29,6 +29,7 @@
 		sortable = false,
 		paymentStatus = false,
 		removable = false,
+		noShowable = false,
 		eventId = ''
 	}: {
 		people: Participant[];
@@ -40,6 +41,8 @@
 		paymentStatus?: boolean;
 		// Adds a column with a menu for taking a person off the list.
 		removable?: boolean;
+		// Adds "Uteblev" to that menu. Only for a finished event.
+		noShowable?: boolean;
 		eventId?: string;
 	} = $props();
 
@@ -138,6 +141,16 @@
 			<Icon name="ellipsis-vertical" size={18} />
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="min-w-44">
+			{#if noShowable}
+				<form method="POST" action={`/events/${encodeURIComponent(eventId)}?/noShow`} use:enhance>
+					<input type="hidden" name="userId" value={person.userId} />
+					<DropdownMenu.Item class="w-full">
+						{#snippet child({ props })}
+							<button {...props} type="submit">Markera som uteblev</button>
+						{/snippet}
+					</DropdownMenu.Item>
+				</form>
+			{/if}
 			<form
 				method="POST"
 				action={`/events/${encodeURIComponent(eventId)}?/removeGuest`}

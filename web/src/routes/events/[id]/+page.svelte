@@ -236,6 +236,7 @@
 							eventId={event.id}
 							paymentStatus
 							removable
+							noShowable={event.status === 'FINISHED'}
 						/>
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
