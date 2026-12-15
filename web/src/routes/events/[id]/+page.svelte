@@ -111,7 +111,7 @@
 						{#if canLeave}
 							<form
 								method="POST"
-								action={resolve('/events/[id]/anmalan', { id: event.id }) + '?/cancel'}
+								action={resolve('/events/[id]/signup', { id: event.id }) + '?/cancel'}
 							>
 								<Button type="submit" variant="outline" class="h-11 text-destructive"
 									>{data.registration.status === 'ATTENDING' ? 'Avanmäl mig' : 'Lämna kön'}</Button
@@ -119,7 +119,7 @@
 							</form>
 						{/if}
 					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
-						<Button class="h-11" href={resolve('/events/[id]/anmalan', { id: event.id })}
+						<Button class="h-11" href={resolve('/events/[id]/signup', { id: event.id })}
 							>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
 							<Icon name="arrow" size={18} /></Button
 						>
@@ -130,7 +130,7 @@
 						<Button
 							variant="outline"
 							class="h-11"
-							href={resolve('/host/redigera/[id]', { id: event.id }) +
+							href={resolve('/host/edit/[id]', { id: event.id }) +
 								fromQuery(data.user?.role === 'ADMIN' ? 'admin' : 'host')}>Redigera event</Button
 						>
 					{/if}

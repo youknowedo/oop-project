@@ -20,7 +20,7 @@
 	id={`event-${event.id}`}
 	class="block min-w-0 rounded-xl no-underline target:outline-2 target:outline-offset-3 target:outline-(--brand-dark)"
 	href={event.status === 'DRAFT'
-		? resolve('/host/redigera/[id]', { id: event.id }) + fromQuery(list)
+		? resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list)
 		: resolve('/events/[id]', { id: event.id })}
 >
 	<Card.Root class="h-full gap-0 py-0 wrap-anywhere transition-shadow hover:ring-foreground">

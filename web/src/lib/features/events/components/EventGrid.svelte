@@ -44,7 +44,7 @@
 			{#if canEditEvent(event)}
 				<DropdownMenu.Item>
 					{#snippet child({ props })}
-						<a {...props} href={resolve('/host/redigera/[id]', { id: event.id }) + fromQuery(list)}
+						<a {...props} href={resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list)}
 							>Redigera</a
 						>
 					{/snippet}
@@ -62,7 +62,7 @@
 			{/if}
 			<DropdownMenu.Item>
 				{#snippet child({ props })}
-					<a {...props} href={resolve('/host/arrangorer/[id]', { id: event.id }) + fromQuery(list)}
+					<a {...props} href={resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list)}
 						>Arrangörer</a
 					>
 				{/snippet}
@@ -71,7 +71,7 @@
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item variant="destructive">
 					{#snippet child({ props })}
-						<a {...props} href={resolve('/host/bekrafta/[id]', { id: event.id }) + fromQuery(list)}
+						<a {...props} href={resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list)}
 							>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
 						>
 					{/snippet}

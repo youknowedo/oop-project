@@ -27,7 +27,7 @@
 		</a>
 		<nav class="flex items-center gap-7 max-[640px]:gap-4" aria-label="Huvudmeny">
 			{#if page.data.user}
-				<Button variant="link" class="px-0 text-(--ink)" href={resolve('/anmalningar')}
+				<Button variant="link" class="px-0 text-(--ink)" href={resolve('/signups')}
 					>Mina anmälningar</Button
 				>
 			{/if}
