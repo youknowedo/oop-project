@@ -16,6 +16,8 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Login with Gamma.
@@ -29,7 +31,8 @@ import java.util.List;
  *       and nick from Gamma, is logged in, and is sent on to the web app.
  * </ol>
  *
- * <p>New users are students. Who is an organizer is decided on our side, not taken from Gamma.
+ * <p>New users are students. The role is decided on our side, but a student who is in a group in
+ * Gamma can organize events too.
  */
 public class GammaLoginController {
 
@@ -104,6 +107,7 @@ public class GammaLoginController {
       return failed(request);
     }
 
+    Optional<List<String>> groups = fetchGroups(gammaUser.id());
     // The name, nick and email are Gamma's to decide, so every login stores them again.
     users.addIfMissing(
         new User(gammaUser.id(), gammaUser.name(), gammaUser.nick(), UserRole.STUDENT, List.of()));
@@ -117,6 +121,7 @@ public class GammaLoginController {
                   stored.updateNick(gammaUser.nick());
                   stored.updateEmail(gammaUser.email());
                   stored.updatePictureUrl(gammaUser.pictureUrl());
+                  groups.ifPresent(stored::updateGroups);
                 })
             .orElseThrow(() -> new IllegalStateException("The Gamma user was not stored"));
     String next = returnPath(decode(started[2]));
@@ -124,6 +129,19 @@ public class GammaLoginController {
         Response.redirect(webOrigin + next)
             .withHeader("Set-Cookie", loginCookie(request, "", Duration.ZERO));
     return cookies.logIn(request, user, response);
+  }
+
+  /**
+   * The groups to store for the user, or empty if Gamma could not say. The login still works then,
+   * and the groups from last time are kept.
+   */
+  private Optional<List<String>> fetchGroups(String userId) throws InterruptedException {
+    try {
+      return Optional.of(GammaClient.organizerNames(gamma.fetchGroups(UUID.fromString(userId))));
+    } catch (IOException | IllegalArgumentException e) {
+      System.err.println("Gamma group lookup failed at login: " + e.getMessage());
+      return Optional.empty();
+    }
   }
 
   /** The return path from the login cookie, or null if the browser sent something else. */

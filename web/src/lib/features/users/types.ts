@@ -3,6 +3,10 @@ export interface User {
 	name: string;
 	nick: string;
 	role: 'STUDENT' | 'ORGANIZER' | 'ADMIN';
+	/** Organizers, admins and everyone who is in a group in Gamma. */
+	canOrganize: boolean;
+	/** The names of the user's groups in Gamma, which they can organize events as. */
+	groups: string[];
 	foodPreferences: string[];
 	/** Missing for users without a picture, such as the dev users. */
 	pictureUrl?: string | null;
@@ -20,6 +24,7 @@ export interface MyData {
 	email: string | null;
 	pictureUrl: string | null;
 	role: User['role'];
+	groups: string[];
 	foodPreferences: string[];
 	consentedAt: string | null;
 	acceptedNoticeVersion: number | null;

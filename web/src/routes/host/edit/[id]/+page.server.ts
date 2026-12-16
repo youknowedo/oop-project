@@ -9,6 +9,7 @@ import {
 import { eventFormValues, validateEventForm } from '#lib/server/event-form.ts';
 import { listPath, manageList } from '#lib/features/events/manage.ts';
 import { actionError } from '#lib/server/api.ts';
+import { requireOrganizer } from '#lib/server/session.ts';
 import { atEvent, currentPath, nextPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -16,7 +17,12 @@ const editableEvent = (cookies: Cookies, url: URL, id: string) =>
 	requireChangeableEvent(cookies, url, id, 'Eventets tillstånd tillåter inte redigering.');
 
 export const load = (async ({ params, cookies, url }) => {
-	return { values: eventFormValues(await editableEvent(cookies, url, params.id)) };
+	const user = await requireOrganizer(cookies, url);
+	return {
+		values: eventFormValues(await editableEvent(cookies, url, params.id)),
+		groups: user.groups,
+		anyOrganizer: user.role !== 'STUDENT'
+	};
 }) satisfies PageServerLoad;
 
 export const actions = {

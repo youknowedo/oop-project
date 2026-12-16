@@ -57,7 +57,7 @@ public class Main {
     new AdminController(currentUser, events).register(router);
 
     Optional<GammaClient> gammaClient = settings.gamma().map(GammaClient::new);
-    new GroupController(currentUser, gammaClient).register(router);
+    new GroupController(currentUser, users, gammaClient).register(router);
     gammaClient.ifPresentOrElse(
         gamma ->
             new GammaLoginController(gamma, users, cookies, settings.webOrigin()).register(router),
