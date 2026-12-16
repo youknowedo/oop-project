@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import Calendar from '@lucide/svelte/icons/calendar';
+	import Search from '@lucide/svelte/icons/search';
 	import { resolve } from '$app/paths';
 	import EventGrid from './EventGrid.svelte';
 	import { page } from '$app/state';
@@ -60,7 +61,7 @@
 {:else}
 	<Card.Root class="border border-dashed bg-transparent ring-0">
 		<Card.Content class="grid justify-items-center gap-2 px-6 py-10 text-center">
-			<Icon name={searching ? 'search' : 'calendar'} size={28} />
+			{#if searching}<Search size={28} />{:else}<Calendar size={28} />{/if}
 			<h3 class="text-base">
 				{searching ? 'Inga event matchar din sökning.' : 'Lite tomt här just nu.'}
 			</h3>
