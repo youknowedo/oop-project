@@ -141,7 +141,7 @@
 							>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
 							<ArrowRight size={18} /></Button
 						>
-					{:else}<Button class="h-11" disabled
+					{:else if event.registrationStatus === 'closed'}<Button class="h-11" disabled
 							>{registrationLabels[event.registrationStatus]}</Button
 						>{/if}
 					{#if data.canManage && canEditEvent(event)}
@@ -203,23 +203,26 @@
 						</DropdownMenu.Root>
 					{/if}
 					<div class="text-xs text-(--ui-muted)">
-						<p class={[event.registrationStatus === 'open' && 'text-(--brand-dark)']}>
-							{registrationLabels[
-								event.registrationStatus
-							]}{#if event.registrationStatus === 'open'}<span class="ml-1 text-(--ui-muted)">
-									· {event.spotsLeft} platser kvar</span
-								>{/if}
-						</p>
-						{#if event.registrationStatus === 'upcoming' && event.registrationOpens}<p>
+						{#if event.registrationStatus === 'upcoming' && event.registrationOpens}
+							<p>
 								Anmälan öppnar: {formatDate(event.registrationOpens)} kl. {formatTime(
 									event.registrationOpens
 								)}.
-							</p>{/if}
-						<p>
-							Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
-								event.registrationDeadline
-							)}.
-						</p>
+							</p>
+						{:else}
+							<p class={[event.registrationStatus === 'open' && 'text-(--brand-dark)']}>
+								{registrationLabels[
+									event.registrationStatus
+								]}{#if event.registrationStatus === 'open'}<span class="ml-1 text-(--ui-muted)">
+										· {event.spotsLeft} platser kvar</span
+									>{/if}
+							</p>
+							<p>
+								Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
+									event.registrationDeadline
+								)}.
+							</p>
+						{/if}
 					</div>
 				</div>
 			{/if}
