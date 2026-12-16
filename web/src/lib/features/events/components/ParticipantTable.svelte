@@ -15,7 +15,7 @@
 	} from '@tanstack/svelte-table';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enhance } from '$app/forms';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import { cn } from '#lib/utils.ts';
@@ -135,7 +135,7 @@
 			class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
 			aria-label={`Åtgärder för ${person.userName}`}
 		>
-			<Icon name="ellipsis-vertical" size={18} />
+			<EllipsisVertical size={18} />
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="min-w-44">
 			<form
