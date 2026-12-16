@@ -108,25 +108,6 @@ public class SignUpController {
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
-    // An organizer removes a guest. The guest is found among the event's registrations, as for
-    // paid.
-    router.delete(
-        "/api/events/{id}/signups/{userId}",
-        request -> {
-          User user = currentUser.of(request);
-          String guestId = request.pathParam("userId");
-          Event event =
-              access.change(
-                  request,
-                  user,
-                  stored -> {
-                    requireManagerOf(stored, user);
-                    User guest = registeredGuest(stored, guestId);
-                    stored.removeGuest(guest, LocalDateTime.now());
-                  });
-          return Response.ok(RegistrationsView.of(event));
-        });
-
     router.get(
         "/api/events/{id}/signups",
         request -> {

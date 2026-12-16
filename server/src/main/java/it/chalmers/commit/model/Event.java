@@ -462,15 +462,6 @@ public class Event {
     }
   }
 
-  /**
-   * Removes a guest on behalf of the event's organizers, whether they attend or are queued. Unlike
-   * {@link #cancelSignup} it works until the event is over, since the guest has not asked for it. A
-   * freed spot goes to the next in the queue.
-   */
-  public void removeGuest(User guest, LocalDateTime now) {
-    removeRegistrationOf(guest, now);
-  }
-
   private void removeRegistrationOf(User guest, LocalDateTime now) {
     requireUserId(guest);
     if (!registrations().remove(guest, now)) {

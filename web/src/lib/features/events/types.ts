@@ -129,6 +129,8 @@ export interface MySignUp {
 
 // One person on an organizer's sign-up list.
 export interface Participant {
+	// The ID of the registration, which is what removing a guest goes by.
+	registrationId: string;
 	userId: string;
 	userName: string;
 	userNick: string;
