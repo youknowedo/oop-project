@@ -10,6 +10,7 @@
 	import { canEditEvent, canManageEvent, type Registration, type StudentEvent } from '../types';
 	import { fromQuery, type ManageList } from '../manage';
 	import { alignBanners } from '../align-banners.ts';
+	import { currentPath, withNext } from '#lib/return-path.ts';
 	import EventCard from './EventCard.svelte';
 
 	// The grid of event cards that every list of events uses: the home page, the organizer's
@@ -28,6 +29,7 @@
 	} = $props();
 
 	const user = $derived(page.data.user);
+	const here = $derived(currentPath(page.url));
 
 	const tag =
 		'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13px] font-semibold';
@@ -50,14 +52,19 @@
 			{#if canEditEvent(event)}
 				<DropdownMenu.Item>
 					{#snippet child({ props })}
-						<a {...props} href={resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list)}
+						<a
+							{...props}
+							href={withNext(resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list), here)}
 							>Redigera</a
 						>
 					{/snippet}
 				</DropdownMenu.Item>
 			{/if}
 			{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
-				<form method="POST" action={manage ? '?/closeSignUp' : `${resolve('/host')}?/closeSignUp`}>
+				<form
+					method="POST"
+					action={withNext(`${resolve(`/${manage ?? 'host'}`)}?/closeSignUp`, here)}
+				>
 					<input type="hidden" name="id" value={event.id} />
 					<DropdownMenu.Item class="w-full">
 						{#snippet child({ props })}
@@ -68,8 +75,12 @@
 			{/if}
 			<DropdownMenu.Item>
 				{#snippet child({ props })}
-					<a {...props} href={resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list)}
-						>Arrangörer</a
+					<a
+						{...props}
+						href={withNext(
+							resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list),
+							here
+						)}>Arrangörer</a
 					>
 				{/snippet}
 			</DropdownMenu.Item>
@@ -77,8 +88,12 @@
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item variant="destructive">
 					{#snippet child({ props })}
-						<a {...props} href={resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list)}
-							>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
+						<a
+							{...props}
+							href={withNext(
+								resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list),
+								here
+							)}>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
 						>
 					{/snippet}
 				</DropdownMenu.Item>

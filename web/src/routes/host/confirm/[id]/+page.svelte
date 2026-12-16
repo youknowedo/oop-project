@@ -7,9 +7,11 @@
 	import PageTitle from '#lib/components/layout/PageTitle.svelte';
 	import Panel from '#lib/components/layout/Panel.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { nextPath } from '#lib/return-path.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
-	let list = $derived(listPath(manageList(page.url)));
+	let next = $derived(nextPath(page.url));
+	let back = $derived(next ?? listPath(manageList(page.url)));
 	let event = $derived(data.event);
 	let draft = $derived(event.status === 'DRAFT');
 	let heading = $derived(draft ? 'Ta bort utkastet?' : 'Ställa in eventet?');
@@ -18,8 +20,8 @@
 <svelte:head><title>{heading} — commit</title></svelte:head>
 
 <Container page narrow>
-	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={list}
-		><ArrowLeft size={17} />Till eventlistan</Button
+	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={back}
+		><ArrowLeft size={17} />{next ? 'Tillbaka' : 'Till eventlistan'}</Button
 	>
 	<section aria-labelledby="confirm-heading">
 		<Panel>
@@ -41,7 +43,7 @@
 				<Button variant="destructive" class="h-11 px-5" type="submit"
 					>{draft ? 'Ta bort utkastet' : 'Ställ in eventet'}</Button
 				>
-				<Button variant="link" class="px-0 text-(--ink)" href={list}
+				<Button variant="link" class="px-0 text-(--ink)" href={back}
 					>{draft ? 'Behåll utkastet' : 'Behåll eventet'}</Button
 				>
 			</form>

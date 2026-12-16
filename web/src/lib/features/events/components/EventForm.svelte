@@ -8,6 +8,7 @@
 	import { page } from '$app/state';
 	import { listPath, manageList } from '../manage';
 	import { bannerTypes, eventCategories, maxBannerBytes } from '#lib/features/events/types.ts';
+	import { nextPath } from '#lib/return-path.ts';
 	import QuestionsEditor from './QuestionsEditor.svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -77,7 +78,8 @@
 	<Button
 		variant="link"
 		class="mb-8 h-auto px-0 text-(--ui-muted)"
-		href={listPath(manageList(page.url))}><ArrowLeft size={17} />Till eventlistan</Button
+		href={nextPath(page.url) ?? listPath(manageList(page.url))}
+		><ArrowLeft size={17} />{nextPath(page.url) ? 'Tillbaka' : 'Till eventlistan'}</Button
 	>
 	<PageTitle>{editing ? 'Redigera event' : 'Lägg upp ett event'}</PageTitle>
 	<PageIntro>

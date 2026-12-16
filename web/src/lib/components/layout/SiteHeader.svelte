@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { currentPath, nextPath, withNext } from '#lib/return-path.ts';
 	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import { Separator } from '#lib/components/ui/separator/index.ts';
 	import Container from '#lib/components/layout/Container.svelte';
@@ -9,9 +10,10 @@
 
 	// Come back to this page after logging in, unless already on the login page.
 	let loginHref = $derived(
-		page.url.pathname === resolve('/login')
-			? resolve('/login')
-			: `${resolve('/login')}?next=${encodeURIComponent(page.url.pathname)}`
+		withNext(
+			resolve('/login'),
+			page.route.id === '/login' ? nextPath(page.url) : currentPath(page.url)
+		)
 	);
 </script>
 

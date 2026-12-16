@@ -5,6 +5,7 @@
 	import { cn } from '#lib/utils.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import ParticipantTable from '#lib/features/events/components/ParticipantTable.svelte';
 	import { canEditEvent } from '#lib/features/events/types.ts';
 	import { fromQuery } from '#lib/features/events/manage.ts';
@@ -30,9 +31,11 @@
 	import Container from '#lib/components/layout/Container.svelte';
 	import PageTitle from '#lib/components/layout/PageTitle.svelte';
 	import PageIntro from '#lib/components/layout/PageIntro.svelte';
+	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let event = $derived(data.event);
+	let here = $derived(currentPath(page.url));
 	let cancelled = $derived(event.status === 'CANCELLED');
 	// People can leave until the event starts.
 	let canLeave = $derived(Date.parse(event.startsAt) > Date.now());
@@ -145,8 +148,11 @@
 						<Button
 							variant="outline"
 							class="h-11"
-							href={resolve('/host/edit/[id]', { id: event.id }) +
-								fromQuery(data.user?.role === 'ADMIN' ? 'admin' : 'host')}>Redigera event</Button
+							href={withNext(
+								resolve('/host/edit/[id]', { id: event.id }) +
+									fromQuery(data.user?.role === 'ADMIN' ? 'admin' : 'host'),
+								here
+							)}>Redigera event</Button
 						>
 					{/if}
 					{#if data.canManage}
@@ -172,8 +178,10 @@
 									{#snippet child({ props })}
 										<a
 											{...props}
-											href={resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list)}
-											>Arrangörer</a
+											href={withNext(
+												resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list),
+												here
+											)}>Arrangörer</a
 										>
 									{/snippet}
 								</DropdownMenu.Item>
@@ -183,8 +191,10 @@
 										{#snippet child({ props })}
 											<a
 												{...props}
-												href={resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list)}
-												>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
+												href={withNext(
+													resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list),
+													here
+												)}>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
 											>
 										{/snippet}
 									</DropdownMenu.Item>

@@ -2,6 +2,7 @@ import { dev } from '$app/env';
 import { fail } from '@sveltejs/kit';
 import { ApiError, actionError, signUpsCsvUrl } from '#lib/server/api.ts';
 import { closeSignUp, listSignUps, markNoShow, removeGuest, setPaid } from '#lib/server/events.ts';
+import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // The sign-up list is for the people who run the event. The API answers 403 or 404 for everyone
@@ -34,7 +35,7 @@ export const actions = {
 		try {
 			await setPaid(cookies, params.id, userId, data.get('paid') === 'true');
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Det gick inte att ändra betalningsstatusen.' });
 		}
 	},
@@ -44,7 +45,7 @@ export const actions = {
 		try {
 			await closeSignUp(cookies, params.id);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Anmälan kunde inte stängas. Försök igen.' });
 		}
 	},
@@ -62,7 +63,7 @@ export const actions = {
 		try {
 			await removeGuest(cookies, params.id, list, registrationId);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Det gick inte att ta bort deltagaren.' });
 		}
 	},
@@ -73,7 +74,7 @@ export const actions = {
 		try {
 			await markNoShow(cookies, params.id, userId);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Det gick inte att markera deltagaren som uteblivande.' });
 		}
 	}
