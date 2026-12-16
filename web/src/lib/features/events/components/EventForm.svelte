@@ -302,7 +302,7 @@
 							type="number"
 							min={0}
 							placeholder="Ej bestämt"
-							value={values?.price ?? ''}
+							value={values ? values.price : '0'}
 						/>
 					</div>
 				{/if}
