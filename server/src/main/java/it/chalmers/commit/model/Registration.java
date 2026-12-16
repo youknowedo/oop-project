@@ -77,11 +77,11 @@ public class Registration {
   /** For Hibernate, which fills in the fields itself. */
   protected Registration() {}
 
-  Registration(User user, TicketOption ticketOption, Set<SignUpAnswer> answers) {
+  Registration(User user, TicketOption ticketOption, Set<SignUpAnswer> answers, LocalDateTime now) {
     this.user = user;
     this.ticketOption = ticketOption;
     this.answers.addAll(answers);
-    this.createdAt = LocalDateTime.now();
+    this.createdAt = now;
   }
 
   public Long getId() {

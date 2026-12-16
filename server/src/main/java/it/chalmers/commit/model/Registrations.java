@@ -27,11 +27,12 @@ public class Registrations {
    * Queues the user with the chosen ticket, if any, and their answers. Rejects a user who is
    * already registered.
    */
-  public Registration add(User user, TicketOption ticketOption, Set<SignUpAnswer> answers) {
+  public Registration add(
+      User user, TicketOption ticketOption, Set<SignUpAnswer> answers, LocalDateTime now) {
     if (find(user).isPresent()) {
       throw new IllegalArgumentException("User is already registered or queued");
     }
-    Registration registration = new Registration(user, ticketOption, answers);
+    Registration registration = new Registration(user, ticketOption, answers, now);
     registrations.add(registration);
     return registration;
   }
@@ -65,12 +66,6 @@ public class Registrations {
             .findFirst();
     registration.ifPresent(Registration::markNoShow);
     return registration.isPresent();
-  }
-
-  /** The user's 1-based place in the admission order, or empty if they are not queued. */
-  public Optional<Integer> positionOf(User user) {
-    int index = queue().indexOf(find(user).orElse(null));
-    return index < 0 ? Optional.empty() : Optional.of(index + 1);
   }
 
   /** A read-only view of everyone waiting, in the order they will be admitted. */

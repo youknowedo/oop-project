@@ -16,7 +16,7 @@ public class WeightCalculatorTests {
     User user = new User("user1", "Test User", "Test", UserRole.STUDENT, List.of());
 
     RegistrationHistory history = user1 -> List.of();
-    WeightCalculator calculator = new WeightCalculator(history);
+    WeightCalculator calculator = new WeightCalculator(history, java.time.LocalDateTime::now);
     assertEquals(0, calculator.weightOf(user));
   }
 }

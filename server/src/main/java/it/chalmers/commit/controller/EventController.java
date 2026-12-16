@@ -10,7 +10,6 @@ import it.chalmers.commit.model.EventCategory;
 import it.chalmers.commit.model.EventInfo;
 import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
-import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.QuestionType;
 import it.chalmers.commit.model.Registration;
@@ -149,8 +148,11 @@ public class EventController {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
           EventSearch search = eventSearch(request);
           EventPage page = eventPage(request);
+          LocalDateTime now = LocalDateTime.now();
           return Response.ok(
-              events.searchVisibleTo(viewer, search, page).stream().map(EventView::of).toList());
+              events.searchVisibleTo(viewer, search, page, now).stream()
+                  .map(event -> EventView.of(event, now))
+                  .toList());
         });
 
     router.post(
@@ -172,16 +174,17 @@ public class EventController {
                   body.endDate(),
                   body.capacity(),
                   body.signupOpens(),
-                  body.signupDeadline());
+                  body.signupDeadline(),
+                  LocalDateTime.now());
           events.add(event);
-          return Response.created(EventView.of(event));
+          return Response.created(EventView.of(event, LocalDateTime.now()));
         });
 
     router.get(
         "/api/events/{id}",
         request -> {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
-          return Response.ok(EventView.of(find(request, viewer)));
+          return Response.ok(EventView.of(find(request, viewer), LocalDateTime.now()));
         });
 
     router.put(
@@ -205,9 +208,10 @@ public class EventController {
                         body.endDate(),
                         body.capacity(),
                         body.signupOpens(),
-                        body.signupDeadline());
+                        body.signupDeadline(),
+                        LocalDateTime.now());
                   });
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     // Creating and publishing are separate steps, so an event starts out as a private draft.
@@ -221,9 +225,9 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    stored.publishEvent();
+                    stored.publishEvent(LocalDateTime.now());
                   });
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     router.delete(
@@ -234,15 +238,16 @@ public class EventController {
               events
                   .deleteOrCancel(
                       request.pathParam("id"),
+                      LocalDateTime.now(),
                       stored -> {
                         requireVisible(stored, user);
                         requireManagerOf(stored, user);
                       })
                   .orElseThrow(EventController::eventNotFound);
-          if (event.getStatus() == EventStatus.DRAFT) {
+          if (event.isDraft()) {
             return Response.ok(Map.of("deleted", true));
           }
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     // The body is the image file itself.
@@ -321,8 +326,13 @@ public class EventController {
           SignUpBody body = signUpBody(request);
           Map<Long, List<String>> answers = answers(body);
           Event event =
-              change(request, user, stored -> stored.signUp(user, body.ticketOptionId(), answers));
-          return Response.created(MyRegistrationView.of(event, user).orElseThrow());
+              change(
+                  request,
+                  user,
+                  stored ->
+                      stored.signUp(user, body.ticketOptionId(), answers, LocalDateTime.now()));
+          return Response.created(
+              MyRegistrationView.of(event, user, LocalDateTime.now()).orElseThrow());
         });
 
     // The questions are replaced as a whole, so the organizer's form can always send all of them.
@@ -342,17 +352,18 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    stored.replaceQuestions(questions);
+                    stored.replaceQuestions(questions, LocalDateTime.now());
                   });
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     router.delete(
         "/api/events/{id}/signups/me",
         request -> {
           User user = currentUser.of(request);
-          Event event = change(request, user, stored -> stored.cancelSignup(user));
-          return Response.ok(EventView.of(event));
+          Event event =
+              change(request, user, stored -> stored.cancelSignup(user, LocalDateTime.now()));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     // Marks whether a guest has paid. The guest is found among the event's registrations, so the
@@ -385,9 +396,9 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    stored.markNoShow(request.pathParam("userId"));
+                    stored.markNoShow(request.pathParam("userId"), LocalDateTime.now());
                   });
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     // An organizer removes a guest. The guest is found among the event's registrations, as for
@@ -404,7 +415,7 @@ public class EventController {
                   stored -> {
                     requireManagerOf(stored, user);
                     User guest = registeredGuest(stored, guestId);
-                    stored.removeGuest(guest);
+                    stored.removeGuest(guest, LocalDateTime.now());
                   });
           return Response.ok(RegistrationsView.of(event));
         });
@@ -511,13 +522,14 @@ public class EventController {
         events
             .replaceBanner(
                 request.pathParam("id"),
+                LocalDateTime.now(),
                 stored -> {
                   requireVisible(stored, user);
                   requireManagerOf(stored, user);
                 },
                 banner)
             .orElseThrow(EventController::eventNotFound);
-    return Response.ok(EventView.of(event));
+    return Response.ok(EventView.of(event, LocalDateTime.now()));
   }
 
   /** The event in the path, if the viewer may see it. */

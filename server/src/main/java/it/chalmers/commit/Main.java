@@ -22,6 +22,7 @@ import it.chalmers.commit.model.WeightCalculator;
 import it.chalmers.commit.model.Weighted;
 import it.chalmers.commit.persistence.EventRegistrationHistory;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.TimeZone;
 
@@ -43,7 +44,7 @@ public class Main {
     LoginSessions loginSessions = new LoginSessions(database);
     Events events = new Events(database);
     RegistrationHistory history = new EventRegistrationHistory(events);
-    events.useAllocationStrategy(new Weighted(new WeightCalculator(history)));
+    events.useAllocationStrategy(new Weighted(new WeightCalculator(history, LocalDateTime::now)));
     SessionCookies cookies = new SessionCookies(loginSessions);
     CurrentUser currentUser = new CurrentUser(cookies);
     new LogoutController(cookies).register(router);
