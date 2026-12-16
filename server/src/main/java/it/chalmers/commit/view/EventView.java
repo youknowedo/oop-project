@@ -33,7 +33,7 @@ public record EventView(
     String bannerId,
     List<QuestionView> questions) {
 
-  public static EventView of(Event event) {
+  public static EventView of(Event event, LocalDateTime now) {
     return new EventView(
         event.getId(),
         event.getName(),
@@ -54,9 +54,9 @@ public record EventView(
         event.getSignupDeadline(),
         event.getCapacity(),
         event.getAvailableSpots(),
-        event.canSignup(),
-        event.isSignupUpcoming(),
-        event.getStatus().name(),
+        event.canSignup(now),
+        event.isSignupUpcoming(now),
+        event.statusAt(now).name(),
         event.getOrganizers().stream().map(User::getId).sorted().toList(),
         event.getBannerId(),
         event.getQuestions().stream().map(QuestionView::of).toList());

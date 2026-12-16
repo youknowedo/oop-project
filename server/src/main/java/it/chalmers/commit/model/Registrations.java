@@ -40,12 +40,6 @@ public class Registrations {
     return registrations.removeIf(r -> isFor(r, user));
   }
 
-  /** The user's 1-based place in the admission order, or empty if they are not queued. */
-  public Optional<Integer> positionOf(User user) {
-    int index = queue().indexOf(find(user).orElse(null));
-    return index < 0 ? Optional.empty() : Optional.of(index + 1);
-  }
-
   /** A read-only view of everyone waiting, in the order they will be admitted. */
   public List<Registration> queue() {
     return Collections.unmodifiableList(strategy.order(withStatus(RegistrationStatus.QUEUED)));

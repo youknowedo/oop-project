@@ -225,28 +225,26 @@ classDiagram
         -int capacity
         -DateTime signUpOpens
         -EventStatus status
-        +publish()
-        +cancel()
-        +signUp(User, now) Registration
-        +cancelRegistration(Registration, now)
-        +markNoShow(Registration)
-        +attendees() List~Registration~
-        +queue() List~Registration~
+        +statusAt(now) EventStatus
+        +publishEvent(now)
+        +cancelEvent(now)
+        +signUp(User, ticketOptionId, answers, now) Registration
+        +cancelSignup(User, now)
+        +removeGuest(User)
+        +getAttendees() List~Registration~
+        +getQueue() List~Registration~
     }
     class Registrations {
         -AllocationStrategy strategy
-        +add(User) Registration
+        +add(User, TicketOption, answers) Registration
         +remove(User) boolean
         +admitNext() Registration
-        +positionOf(User) int
         +attendees() List~Registration~
         +queue() List~Registration~
     }
     class Registration {
         -String id
         -RegistrationStatus status
-        -DateTime createdAt
-        -DateTime cancelledAt
     }
 
     User "1" -- "*" Event : organizes
@@ -255,41 +253,21 @@ classDiagram
     Registrations "1" *-- "*" Registration : contains
 ```
 
-Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
+Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED). Planned, not implemented: the registration statuses `CANCELLED` and `NO_SHOW`, with a way for an organizer to mark a no-show and `createdAt` and `cancelledAt` times on `Registration`.
 
 - **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. No endpoint or page gives out the role: set it in the database with `update users set role = 'ADMIN' where id = '<gamma id>';`. A Gamma login leaves it as it is.
 - **An event can have several organizers.** They are users with the `ORGANIZER` or `ADMIN` role, kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is only the label guests see and has nothing to do with access.
 - **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price (empty until decided), dress code, whether food is included and optional payment instructions and an optional Swish number (digits only) that the site turns into a Swish link with the amount and message filled in. None of it affects signing up.
 - **TicketOption** is one kind of ticket (name and price) that an event can offer. With ticket options, a guest picks one when signing up and the event's price is the lowest of them. Each registration keeps the chosen ticket and whether an organizer has marked it as paid.
-- **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, now)`.
+- **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, ticketOptionId, answers, now)`.
 - **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
 - **Registration** is one user's sign-up for one event. The attendee list and the queue are both registrations, told apart by `status`.
-- **Signing up:** `signUp` checks that the event is published and sign-up has opened, then creates a registration that is `ATTENDING` if there is a free spot and `QUEUED` otherwise.
+- **Signing up:** `signUp` checks that the event is published, sign-up has opened and the deadline has not passed, then creates a registration that is `ATTENDING` if there is a free spot and `QUEUED` otherwise.
 - **Queue promotion:** when an attending registration is cancelled, or the capacity is raised, the event asks `Registrations` to admit from the front of the queue until the spots are filled.
-- **Illegal changes are rejected by the model itself**, for example signing up twice or cancelling a registration that is already cancelled.
-- **Time is passed in.** Methods that depend on the current time take it as a parameter, so the model never reads the system clock and tests can choose the time.
+- **Illegal changes are rejected by the model itself**, for example signing up twice or cancelling a sign-up that does not exist.
+- **Time is passed in.** Methods that depend on the current time take it as a parameter, so the model never reads the system clock and tests can choose the time. The controllers read the clock and pass it on, also to the views.
 
-Interfaces the model defines and other packages implement:
-
-```mermaid
-classDiagram
-    class EventRepository {
-        <<interface>>
-        findById(id) Event
-        findAll() List~Event~
-        save(Event)
-        delete(Event)
-    }
-    class UserRepository {
-        <<interface>>
-        findById(id) User
-        save(User)
-    }
-    class NotificationObserver {
-        <<interface>>
-        update(message)
-    }
-```
+There are no repository interfaces: the collection classes `Events` and `Users` load and save through Hibernate directly. The only interface other code would implement is the planned `NotificationObserver` (see [Notifications](#notifications-observer)).
 
 ### State machines
 
@@ -301,16 +279,15 @@ Both `Event.status` and `Registration.status` follow fixed transitions. Any othe
 stateDiagram-v2
     direction LR
     [*] --> QUEUED : event full
-    QUEUED --> CANCELLED : leaves queue
     QUEUED --> ATTENDING : promoted
     [*] --> ATTENDING : spot free
-    ATTENDING --> CANCELLED : cancels
-    ATTENDING --> NO_SHOW : did not show up
-    CANCELLED --> [*]
-    NO_SHOW --> [*]
+    QUEUED --> [*] : leaves queue
+    ATTENDING --> [*] : cancels
 ```
 
-When an attending registration is cancelled, the next one in the queue is promoted. `NO_SHOW` is set by the organizer after the event.
+A registration that is cancelled or removed is deleted. When it was an attending one, the next one in the queue is promoted.
+
+Planned, not implemented: keeping cancelled registrations as `CANCELLED`, and a `NO_SHOW` status that the organizer sets after the event.
 
 **Event**
 
@@ -325,16 +302,20 @@ stateDiagram-v2
     FINISHED --> [*]
 ```
 
+`FINISHED` follows from the clock and is not stored: `Event.statusAt(now)` answers `FINISHED` for a published event whose end time has passed, while the column still says `PUBLISHED`. Queries that filter on the status have to compare the end time too.
+
 Editing a published event does not change its status. Only a draft can be deleted. A published event is cancelled instead, and `DELETE /events/{id}` on a non-draft event is rejected.
 
 - Sign-up is only possible while the event is `PUBLISHED` and the current time is after `signUpOpens`. "Open" is not a status of its own, it is derived from the time.
-- Cancelling an event cancels all its registrations and notifies the users.
+- Cancelling an event closes sign-up and leaves its registrations as they are. Planned, not implemented: cancelling the registrations too and notifying the users.
 - A draft is visible only to its organizer and the admins. A published event is visible to anyone, also without login, and stays visible once it is cancelled or finished. `Event.isVisibleTo` holds this rule.
 - TODO(team): should finished and cancelled events be archived at some point?
 
 ### Allocation (Strategy)
 
-How spots are given out is behind an interface, so the rule can change without touching the rest. The organizer picks one per event, and the event's `Registrations` holds it as an `AllocationStrategy` object. First come, first served is the default.
+How spots are given out is behind an interface, so the rule can change without touching the rest. The event's `Registrations` holds it as an `AllocationStrategy` object. First come, first served is the only strategy so far.
+
+Planned, not implemented: the `Weighted` strategy with `WeightCalculator` and `RegistrationHistory`, and letting the organizer pick a strategy per event.
 
 ```mermaid
 classDiagram
@@ -357,8 +338,8 @@ classDiagram
     WeightCalculator --> RegistrationHistory
 ```
 
-- **FirstComeFirstServed:** orders the `QUEUED` registrations by `createdAt`, earliest first.
-- **Weighted (optional):** a weighted queue. People still join in sign-up order, but each user's weight bumps them down the queue, so reliable users move ahead of unreliable ones who signed up earlier. The strategy returns the queue sorted this way, so a user's queue position and who is promoted next always agree.
+- **FirstComeFirstServed:** orders the `QUEUED` registrations by arrival (their ID), except that an order saved by an organizer comes first.
+- **Weighted (planned, optional):** a weighted queue. People still join in sign-up order, but each user's weight bumps them down the queue, so reliable users move ahead of unreliable ones who signed up earlier. The strategy returns the queue sorted this way, so a user's queue position and who is promoted next always agree.
 
 **Weight.** It works like a grid penalty in motorsport: a user's weight is a number of places they drop from where they would otherwise start, based on past behaviour. The `WeightCalculator` computes it from the user's past registrations across all events, which it gets through the model-defined `RegistrationHistory` interface (implemented in `model`, see [Persistence and schema](#persistence-and-schema)):
 
@@ -372,7 +353,7 @@ A registration's position in the queue is then:
 score = arrivalIndex + weight(user)
 ```
 
-The queue is sorted by `score` (lowest first). Ties go to the earliest `createdAt`.
+The queue is sorted by `score` (lowest first). Ties go to the earliest sign-up.
 
 Example: Alice signed up 1st but has 1 no-show (weight 3), Bob signed up 3rd with a clean record. Alice's score is 1 + 3 = 4 and Bob's is 3 + 0 = 3, so Bob is promoted first.
 
@@ -384,6 +365,8 @@ Example: Alice signed up 1st but has 1 no-show (weight 3), Bob signed up 3rd wit
 - TODO(team): choose the numbers (`noShowWeight`, `lateCancelWeight`, `maxWeight`, cutoff for "late", history window). Decide whether they are global settings or set per event.
 
 ### Notifications (Observer)
+
+> Planned. None of this is implemented yet.
 
 The model publishes a message when something happens (sign-up confirmed, promoted from the queue, event changed). Notifiers listen and deliver them. `NotificationSystem` and the `NotificationObserver` interface live in `model`. `EmailNotifier` lives in the `notification` package, so the model never knows how a message is sent.
 
@@ -426,14 +409,14 @@ There is one thing to keep in sync: the database schema with the entity classes 
 - **Database access goes through `Database.inTransaction`.** Collection classes such as `Events` live in `model`. Controllers and views receive domain objects and never use Hibernate sessions.
 - **Changes to an event go through `Events.update`** (or `Events.deleteOrCancel`). It locks the event's row until the transaction ends, so changes to the same event run one at a time, also across several server processes, and two people cannot both get the last spot. An event returned by `Events` is a copy: changing it saves nothing.
 - **Order of arrival is the registration's ID**, which the database counts up. The queue order therefore survives a restart.
-- **Cross-event history lives in `model` too.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) queries it.
+- **Cross-event history will live in `model` too.** The `WeightCalculator` in the planned weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) will query it.
 - **Rejected: a separate persistence layer with hand-written entities and mappers.** It keeps the model free of annotations, but doubles the classes. We chose less code over a model with no framework imports.
 
 ### Sign-up questions
 
 An organizer can ask their own questions when people sign up (`SignUpQuestion`, table `signup_questions`). The question types are `TEXT`, `SINGLE_CHOICE`, `MULTIPLE_CHOICE` (both with 2 to 20 options) `SCALE` (a whole number from 1 to 5) and `SCRAMBLED` (text of at most 100 characters that the browser lets people build one letter at a time from dropdowns, only for fun), and each question can be required.
 
-- `Event` owns its questions (in order, at most 20) and the rules: `replaceQuestions` sets them all at once, and `signUp(user, answers)` checks the answers against them before the registration is created, so a missing required answer or an answer that is not one of the options rejects the sign-up.
+- `Event` owns its questions (in order, at most 20) and the rules: `replaceQuestions` sets them all at once, and `signUp` checks the answers against them before the registration is created, so a missing required answer or an answer that is not one of the options rejects the sign-up.
 - The questions can only be changed while the event can be edited, and not once anyone has signed up, because the answers belong to the questions. Sending the questions the event already has changes nothing, so the edit form can always send them.
 - An answer is stored as one row per chosen value in `signup_answers` (`registration_id`, `question_id`, `value`), so a multiple choice answer has several rows. The answers go away with the registration.
 - The API: `PUT /events/{id}/questions` takes `{"questions": [{"prompt", "type", "required", "options"}]}`. `POST /events/{id}/signups` takes an optional `{"answers": [{"questionId", "values": [...]}]}`. Event responses include `questions` (with their `id`).
