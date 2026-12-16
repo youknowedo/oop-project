@@ -19,6 +19,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -228,6 +229,21 @@ public class Event {
     this.signupOpens = signupOpens;
     this.signupDeadline = deadline;
     fillAvailableSpots();
+  }
+
+  /** Moves the signup deadline to now, and drops an opening time that has not come yet. */
+  public void closeSignup(LocalDateTime now) {
+    statusAt(now).requireEditable(now, date);
+    // Whole minutes, like the times in the edit form. With seconds, an opening time earlier in the
+    // same minute would become equal to the deadline when the form sends both back.
+    LocalDateTime deadline = now.truncatedTo(ChronoUnit.MINUTES);
+    if (deadline.isAfter(date)) {
+      throw new IllegalArgumentException("Signup deadline cannot be after the event starts");
+    }
+    if (signupOpens != null && !signupOpens.isBefore(deadline)) {
+      signupOpens = null;
+    }
+    signupDeadline = deadline;
   }
 
   // Existing options are matched by ID and changed in place, so the guests who chose them keep

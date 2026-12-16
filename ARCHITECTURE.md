@@ -449,6 +449,7 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | GET | `/events/{id}` | Event details | Anyone, no login |
 | PUT | `/events/{id}` | Update an event | Event's organizer or admin |
 | POST | `/events/{id}/publish` | Publish a draft | Event's organizer or admin |
+| POST | `/events/{id}/close-signup` | Close sign-up now: the deadline becomes now, and an opening time that hasn't come yet is removed | Event's organizer or admin |
 | DELETE | `/events/{id}` | Delete a draft event (others are cancelled) | Event's organizer or admin |
 | GET | `/events/{id}/banner` | The event's banner image | Anyone, no login |
 | PUT | `/events/{id}/banner` | Add or replace the banner. The body is the image file | Event's organizer or admin |
