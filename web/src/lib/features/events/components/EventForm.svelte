@@ -19,13 +19,23 @@
 	let {
 		initial,
 		form,
-		editing = false
+		editing = false,
+		groups = [],
+		anyOrganizer = false
 	}: {
 		initial?: EventFormValues;
 		form?: { message: string; values: EventFormValues } | null;
 		editing?: boolean;
+		/** The groups the user can organize the event as. */
+		groups?: string[];
+		/** Whether the user may write any organizer, which is used when they have no groups. */
+		anyOrganizer?: boolean;
 	} = $props();
 	let values = $derived(form?.values ?? initial);
+	// An event keeps the organizer it has, also when another organizer of it edits it.
+	let organizerOptions = $derived([
+		...new Set(initial?.organizer ? [initial.organizer, ...groups] : groups)
+	]);
 	// The start decides what the other two times may be. The browser then refuses an end that is not
 	// after the start and a last sign-up time that is not before it, and the server checks the same.
 	// svelte-ignore state_referenced_locally
@@ -134,14 +144,28 @@
 				</div>
 				<div class="grid content-start gap-2">
 					<Label for="organizer">Arrangör</Label>
-					<Input
-						id="organizer"
-						name="organizer"
-						class="h-11"
-						required
-						maxlength={120}
-						value={values?.organizer ?? ''}
-					/>
+					{#if anyOrganizer && !groups.length}
+						<Input
+							id="organizer"
+							name="organizer"
+							class="h-11"
+							required
+							maxlength={120}
+							value={values?.organizer ?? ''}
+						/>
+					{:else}
+						<NativeSelect.Root
+							id="organizer"
+							name="organizer"
+							class="w-full [&>select]:h-11"
+							required
+							value={values?.organizer || organizerOptions[0]}
+						>
+							{#each organizerOptions as organizer}<NativeSelect.Option value={organizer}
+									>{organizer}</NativeSelect.Option
+								>{/each}
+						</NativeSelect.Root>
+					{/if}
 				</div>
 				<div class="grid content-start gap-2">
 					<Label for="category">Kategori</Label>

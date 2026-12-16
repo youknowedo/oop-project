@@ -16,9 +16,10 @@
 		</li>
 		<li><strong>Din roll</strong> i appen (student, arrangör eller admin) och när du samtyckte.</li>
 		<li>
-			<strong>Inloggningar</strong> som en hashad nyckel med utgångstid. Dina grupper i Gamma sparas inte,
-			de hämtas när du öppnar profilen.
+			<strong>Namnen på dina grupper i Gamma</strong>, hämtade vid inloggning och när du öppnar
+			profilen. Är du med i en grupp kan du lägga upp event som den.
 		</li>
+		<li><strong>Inloggningar</strong> som en hashad nyckel med utgångstid.</li>
 	</ul>
 	<h2 id="visible-heading">Vem som kan se det</h2>
 	<ul>

@@ -8,7 +8,8 @@ import { atEvent, currentPath, nextPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ cookies, url }) => {
-	await requireOrganizer(cookies, url);
+	const user = await requireOrganizer(cookies, url);
+	return { groups: user.groups, anyOrganizer: user.role !== 'STUDENT' };
 }) satisfies PageServerLoad;
 
 export const actions = {

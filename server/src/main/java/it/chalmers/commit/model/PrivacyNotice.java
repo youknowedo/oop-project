@@ -6,7 +6,7 @@ package it.chalmers.commit.model;
  */
 public final class PrivacyNotice {
 
-  public static final int VERSION = 2;
+  public static final int VERSION = 3;
 
   private PrivacyNotice() {}
 }

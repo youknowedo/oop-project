@@ -4,4 +4,10 @@
 	let { form, data }: PageProps = $props();
 </script>
 
-<EventForm {form} initial={data.values} editing />
+<EventForm
+	{form}
+	initial={data.values}
+	groups={data.groups}
+	anyOrganizer={data.anyOrganizer}
+	editing
+/>

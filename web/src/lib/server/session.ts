@@ -24,8 +24,7 @@ export async function requireUser(cookies: Cookies, url: URL): Promise<User> {
 
 export async function requireOrganizer(cookies: Cookies, url: URL): Promise<User> {
 	const user = await requireUser(cookies, url);
-	if (user.role !== 'ORGANIZER' && user.role !== 'ADMIN')
-		error(403, 'Bara arrangörer kan se den här sidan.');
+	if (!user.canOrganize) error(403, 'Bara arrangörer kan se den här sidan.');
 	return user;
 }
 

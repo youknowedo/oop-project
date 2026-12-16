@@ -144,6 +144,7 @@ public class EventController {
           CurrentUser.requireOrganizer(user);
           EventBody body = request.body(EventBody.class);
           body.requireComplete();
+          requireOrganizerName(user, body.info());
           Event event =
               new Event(
                   UUID.randomUUID().toString(),
@@ -181,6 +182,10 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
+                    // Another organizer's choice of group can stay as it is.
+                    if (!body.info().organizer().equals(stored.getInfo().organizer())) {
+                      requireOrganizerName(user, body.info());
+                    }
                     stored.updateEvent(
                         body.name(),
                         body.description(),
@@ -295,6 +300,13 @@ public class EventController {
                   });
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
+  }
+
+  /** Answers 403 if the user may not put the event's organizer name on an event. */
+  private static void requireOrganizerName(User user, EventInfo info) {
+    if (!user.canOrganizeAs(info.organizer())) {
+      throw HttpException.forbidden("The organizer has to be one of your groups");
+    }
   }
 
   /** Replaces or, with null, removes the banner of an event the user manages. */

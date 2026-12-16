@@ -10,8 +10,7 @@ import type { Actions, PageServerLoad } from './$types';
 // page knows the viewer runs the event. A draft has no list, but only its organizer can open it.
 export const load = (async ({ parent, cookies }) => {
 	const { event, user } = await parent();
-	if (!user || (user.role !== 'ORGANIZER' && user.role !== 'ADMIN'))
-		return { signUps: undefined, canManage: false };
+	if (!user?.canOrganize) return { signUps: undefined, canManage: false };
 	if (event.status === 'DRAFT') return { signUps: undefined, canManage: true };
 	try {
 		return {
