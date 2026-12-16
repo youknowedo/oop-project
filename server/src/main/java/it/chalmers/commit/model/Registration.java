@@ -48,6 +48,9 @@ public class Registration {
   @Column(name = "created_at", nullable = false)
   private LocalDateTime createdAt;
 
+  // Set when an organizer saves the queue. Gaps after cancellations do not affect the order.
+  private Integer priority;
+
   // Null when the event has no ticket options.
   @ManyToOne
   @JoinColumn(
@@ -81,6 +84,10 @@ public class Registration {
     this.createdAt = LocalDateTime.now();
   }
 
+  public Long getId() {
+    return id;
+  }
+
   public User getUser() {
     return user;
   }
@@ -101,6 +108,14 @@ public class Registration {
     return status;
   }
 
+  int queuePriority() {
+    return priority == null ? Integer.MAX_VALUE : priority;
+  }
+
+  void setQueuePriority(int priority) {
+    this.priority = priority;
+  }
+
   /** The user's answers, one entry per chosen value. {@link Event#answersOf} reads them. */
   Set<SignUpAnswer> getAnswers() {
     return Set.copyOf(answers);
@@ -109,6 +124,7 @@ public class Registration {
   /** Gives the user a spot. Only {@link Registrations} calls this. */
   void admit() {
     status = RegistrationStatus.ATTENDING;
+    priority = null;
   }
 
   void cancel(LocalDateTime now) {

@@ -2,7 +2,9 @@ package it.chalmers.commit.model;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -74,6 +76,27 @@ public class Registrations {
   /** A read-only view of everyone waiting, in the order they will be admitted. */
   public List<Registration> queue() {
     return Collections.unmodifiableList(strategy.order(withStatus(RegistrationStatus.QUEUED)));
+  }
+
+  /** Applies a permutation of the exact queue the organizer started editing. */
+  void reorderQueue(List<Long> expectedOrder, List<Long> newOrder) {
+    List<Registration> waiting = queue();
+    List<Long> current = waiting.stream().map(Registration::getId).toList();
+    if (!current.equals(expectedOrder)) {
+      throw new IllegalStateException("The queue has changed");
+    }
+
+    Map<Long, Integer> positions = new HashMap<>();
+    for (int i = 0; i < newOrder.size(); i++) {
+      positions.put(newOrder.get(i), i + 1);
+    }
+    // Check the whole list before changing any registration.
+    if (newOrder.size() != waiting.size() || !positions.keySet().containsAll(current)) {
+      throw new IllegalArgumentException("Include every queued registration exactly once");
+    }
+    for (Registration registration : waiting) {
+      registration.setQueuePriority(positions.get(registration.getId()));
+    }
   }
 
   /** A read-only view of everyone admitted, in order of arrival. */
