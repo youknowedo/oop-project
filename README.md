@@ -9,7 +9,7 @@ En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `w
 - Startsida med publicerade event, sökning och kategorifilter.
 - Eventsidor med datum, tid, plats, pris och anmälningsstatus.
 - Adminsida (`/admin`) med alla arrangörers event, där en administratör kan ändra, ställa in och ta bort dem.
-- Testinloggning som student, arrangör eller admin (kräver `DEV_LOGIN=true` på servern). Gamma-inloggning finns inte ännu.
+- Inloggning med Gamma, och lokalt en testinloggning som student, arrangör eller admin (kräver `DEV_LOGIN=true` på servern).
 - Anmälan, kö när eventet är fullt, avanmälan och sparade matpreferenser.
 - Arrangören kan publicera och redigera sina event, ta bort utkast och ställa in publicerade event innan de börjar.
 - Svenska texter och IT-sektionens turkosa färg `#09CDDA`, enligt [stadgan §14.2](https://docs.chalmers.it/stadga.pdf).
@@ -180,12 +180,23 @@ $env:DB_PASSWORD = 'ditt_lokala_losenord'
 
 En `.env`-fil läses inte automatiskt av Java-konfigurationen.
 
+## Git-hooks
+
+Kör en gång per klon, från projektmappen `oop-project/`:
+
+```bash
+./scripts/install-hooks.sh
+```
+
+Det slår på pre-commit-hooken i `.githooks/`, som formaterar stagade filer med samma verktyg som CI kontrollerar med (Spotless för servern, Prettier för frontend).
+
 ## Kodstruktur
 
 ```text
 oop-project/
 ├── README.md
 ├── ARCHITECTURE.md                 # Övergripande projektidé och backendplan
+├── scripts/install-hooks.sh        # Slår på git-hookarna
 ├── server/                         # Java-servern med modellen och API:t
 └── web/
     ├── .nvmrc                     # Node 24
@@ -200,29 +211,48 @@ oop-project/
         │   │   └── ui/            # Generella UI-delar, t.ex. ikoner
         │   ├── features/
         │   │   ├── events/        # Eventtyper, datumformat och eventkomponenter
-        │   │   └── users/         # Användartyp
+        │   │   └── users/         # Användartyper och komponenter för profilen
         │   └── server/
         │       ├── api.ts         # Anrop till Java-serverns API
         │       ├── events.ts      # Event och anmälningar
+        │       ├── event-form.ts  # Validering av eventformuläret
+        │       ├── event-search.ts # Sökning, filter och sidindelning för eventlistorna
+        │       ├── food.ts        # Läser matpreferenser ur formulär
+        │       ├── users.ts       # Profil, grupper, samtycke och radering av kontot
         │       └── session.ts     # Inloggning och sessionscookie
         └── routes/
             ├── +layout.svelte     # Gemensamt sidramverk
             ├── +page.server.ts    # Hämtar startsidans eventdata
             ├── +page.svelte       # Startsida
             ├── +error.svelte      # 404 och andra felsidor
-            ├── login/             # Testinloggning och utloggning
+            ├── admin/             # Alla arrangörers event, för administratörer
+            ├── consent/           # Godkänn personuppgiftstexten
             ├── host/              # Arrangörsvyn
+            ├── login/             # Inloggning och utloggning
+            ├── privacy/           # Hur personuppgifter hanteras
+            ├── profile/           # Profil, matpreferenser och sparad data
+            ├── signups/           # Användarens egna anmälningar
             └── events/[id]/
                 ├── +layout.server.ts  # Hämtar event; 404 om det saknas
                 ├── +page.svelte       # Eventdetaljer
-                └── anmalan/
+                └── signup/
                     ├── +page.svelte    # Anmälan, köplats och avanmälan
                     └── +page.server.ts # Skickar anmälan till API:t
 ```
 
-Sidorna ansvarar för routing och sammansättning. Återanvändbara komponenter och domänlogik ligger i `lib/`. All data hämtas via `lib/server/`, som anropar API:t och skickar med besökarens sessionscookie. SvelteKit-processen lagrar ingen data.
+Sidorna ansvarar för routing och sammansättning. Återanvändbara komponenter och domänlogik ligger i `lib/`. SvelteKit-processen lagrar ingen data.
 
 SvelteKit 3 använder `#lib`-importer och konfiguration i `vite.config.ts`. Ange filändelse för `#lib`-importer. Svelte 5-komponenterna använder runes (`$props`, `$state`, `$derived`). Datum visas alltid i `Europe/Stockholm` för att server och klient ska visa samma tid.
+
+## Frontendens koppling till backend
+
+All data hämtas och sparas via `web/src/lib/server/`: SvelteKit-servern anropar API:t på `API_URL` (standard `http://localhost:8080`), skickar med besökarens sessionscookie och översätter felsvar till `ApiError`. API:t beskrivs i [ARCHITECTURE.md](ARCHITECTURE.md#api).
+
+Webbläsaren gör inga `fetch`-anrop till API:t, men den går dit direkt för Gamma-inloggningen, eventens bannerbilder och CSV-filen med anmälda. I produktion ligger `/api` på samma domän, och lokalt pekar länkarna på API:ts egen port.
+
+- **Tider.** API:t använder svensk tid utan tidszon, till exempel `2026-12-03T18:00`. Omvandlingen finns i `web/src/lib/features/events/time.ts`.
+- **Cookien.** Vid testinloggning når API:ts sessionscookie `commit_session` bara SvelteKit-servern, så inloggningen kopierar den till webbläsaren. Vid Gamma-inloggning sätter API:t den direkt i webbläsaren.
+- **Nya fält** behöver läggas till i serverns `EventInfo` och `EventView` samt i `events.ts`.
 
 ## Testa flödet manuellt
 
@@ -235,11 +265,11 @@ SvelteKit 3 använder `#lib`-importer och konfiguration i `vite.config.ts`. Ange
 
 Formulärpostning fungerar även utan JavaScript. Sökning och kategorifilter kräver JavaScript.
 
-## Deployment och nästa steg
+## Deployment
 
 Frontend byggs med `adapter-node` och behöver `API_URL` när servern inte finns på `http://localhost:8080`. Prototypen har `noindex` i sidornas metadata; ändra det när en riktig tjänst ska bli sökbar.
 
-Nästa funktionella steg är att införa Gamma-inloggning. [ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
+[ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
 
 ## Felsökning
 

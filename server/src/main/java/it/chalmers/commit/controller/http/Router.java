@@ -16,8 +16,7 @@ import java.util.Optional;
 
 /**
  * Sends each request to the handler registered for its method and path. Paths can contain
- * parameters, like {@code /api/events/{id}}. Also adds the CORS headers, answers preflight requests
- * and turns exceptions into JSON error responses.
+ * parameters, like {@code /api/events/{id}}. Also turns exceptions into JSON error responses.
  */
 public class Router implements HttpHandler {
 
@@ -26,12 +25,7 @@ public class Router implements HttpHandler {
 
   private record Route(String method, List<String> segments, Handler handler) {}
 
-  private final String allowedOrigin;
   private final List<Route> routes = new ArrayList<>();
-
-  public Router(String allowedOrigin) {
-    this.allowedOrigin = allowedOrigin;
-  }
 
   public void get(String path, Handler handler) {
     add("GET", path, handler);
@@ -55,18 +49,7 @@ public class Router implements HttpHandler {
 
   @Override
   public void handle(HttpExchange exchange) throws IOException {
-    exchange.getResponseHeaders().add("Access-Control-Allow-Origin", allowedOrigin);
-    // Lets the web app send the session cookie when it runs on another port, as in development.
-    exchange.getResponseHeaders().add("Access-Control-Allow-Credentials", "true");
-    exchange.getResponseHeaders().add("Vary", "Origin");
-
     try (exchange) {
-      if (exchange.getRequestMethod().equals("OPTIONS")) {
-        exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE");
-        exchange.getResponseHeaders().add("Access-Control-Allow-Headers", "Content-Type");
-        exchange.sendResponseHeaders(204, -1);
-        return;
-      }
       send(exchange, respond(exchange));
     }
   }
@@ -100,8 +83,9 @@ public class Router implements HttpHandler {
         return route.handler().handle(request);
       } catch (HttpException e) {
         return error(e.status(), e.getMessage());
-      } catch (IllegalArgumentException | NullPointerException e) {
-        // The model rejects bad input this way, for example a blank name or a missing date.
+      } catch (IllegalArgumentException e) {
+        // The model rejects bad input this way, for example a blank name. A NullPointerException
+        // is a bug and ends up as a 500 below, so handlers check for missing fields themselves.
         return error(400, e.getMessage());
       } catch (IllegalStateException e) {
         // The model rejects changes that are not allowed right now, for example signing up late.
