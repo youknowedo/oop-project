@@ -2,8 +2,9 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import { Separator } from '#lib/components/ui/separator/index.ts';
+	import Container from '#lib/components/layout/Container.svelte';
 	import UserMenu from '#lib/components/layout/UserMenu.svelte';
 
 	// Come back to this page after logging in, unless already on the login page.
@@ -15,8 +16,8 @@
 </script>
 
 <header class="border-b bg-(--surface)">
-	<div
-		class="container flex min-h-[84px] items-center justify-between gap-6 max-[640px]:min-h-[72px] max-[640px]:gap-4"
+	<Container
+		class="flex min-h-[84px] items-center justify-between gap-6 max-[640px]:min-h-[72px] max-[640px]:gap-4"
 	>
 		<a
 			class="text-[26px] font-extrabold tracking-[-1px] no-underline max-[640px]:text-[22px]"
@@ -34,7 +35,7 @@
 			<Button
 				variant="link"
 				class="px-0 text-(--ink) max-[760px]:hidden"
-				href="https://chalmers.it/">IT-sektionen <Icon name="arrow-up-right" size={16} /></Button
+				href="https://chalmers.it/">IT-sektionen <ArrowUpRight size={16} /></Button
 			>
 			<Separator
 				orientation="vertical"
@@ -46,5 +47,5 @@
 				<Button class="h-11 px-5" href={loginHref}>Logga in</Button>
 			{/if}
 		</nav>
-	</div>
+	</Container>
 </header>

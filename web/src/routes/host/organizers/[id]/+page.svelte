@@ -5,9 +5,12 @@
 	import * as Dialog from '#lib/components/ui/dialog/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Plus from '@lucide/svelte/icons/plus';
 	import OrganizerTable from '#lib/features/events/components/OrganizerTable.svelte';
 	import { listPath, manageList } from '#lib/features/events/manage.ts';
+	import Container from '#lib/components/layout/Container.svelte';
+	import PageTitle from '#lib/components/layout/PageTitle.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let list = $derived(manageList(page.url));
@@ -20,26 +23,28 @@
 
 <svelte:head><title>Arrangörer för {event.title} — commit</title></svelte:head>
 
-<div class="page-container container-narrow container">
-	<a class="text-link back-link" href={`${listPath(list)}#event-${event.id}`}
-		><Icon name="arrow-left" size={17} />Till eventlistan</a
+<Container page narrow>
+	<Button
+		variant="link"
+		class="mb-8 h-auto px-0 text-(--ui-muted)"
+		href={`${listPath(list)}#event-${event.id}`}><ArrowLeft size={17} />Till eventlistan</Button
 	>
-	<header>
-		<h1 class="page-title">Arrangörer</h1>
-		<p>
-			Alla arrangörer av <strong>{event.title}</strong> kan se och ändra eventet, se vilka som är anmälda
-			och lägga till eller ta bort andra arrangörer.
+	<header class="mb-7 max-w-[620px]">
+		<PageTitle class="mt-2 mb-5">Arrangörer</PageTitle>
+		<p class="mb-2.5 text-(--ui-muted)">
+			Alla arrangörer av <strong class="text-(--ink)">{event.title}</strong> kan se och ändra eventet,
+			se vilka som är anmälda och lägga till eller ta bort andra arrangörer.
 		</p>
 	</header>
 
-	{#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
+	{#if form?.message}<p class="mb-5 text-(--danger)" role="alert">{form.message}</p>{/if}
 
-	<div class="toolbar">
-		<h2 id="current-heading">Nuvarande arrangörer</h2>
+	<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+		<h2 class="text-[21px] tracking-[-0.5px]" id="current-heading">Nuvarande arrangörer</h2>
 		<Dialog.Root bind:open={adding}>
 			<Dialog.Trigger>
 				{#snippet child({ props })}
-					<Button {...props} size="sm"><Icon name="plus" size={16} />Lägg till arrangör</Button>
+					<Button {...props} size="sm"><Plus size={16} />Lägg till arrangör</Button>
 				{/snippet}
 			</Dialog.Trigger>
 			<Dialog.Content>
@@ -49,10 +54,10 @@
 						Bara användare som själva är arrangörer kan läggas till.
 					</Dialog.Description>
 				</Dialog.Header>
-				<form class="search" method="GET">
+				<form class="grid gap-2" method="GET">
 					{#if list === 'admin'}<input type="hidden" name="from" value="admin" />{/if}
 					<Label for="q">Sök på namn eller smeknamn</Label>
-					<div class="row">
+					<div class="flex gap-2">
 						<Input id="q" name="q" value={data.query} autocomplete="off" />
 						<Button type="submit">Sök</Button>
 					</div>
@@ -67,7 +72,7 @@
 							onDone={() => (adding = false)}
 						/>
 					{:else}
-						<p class="empty">Ingen att lägga till matchar sökningen.</p>
+						<p class="text-[13px] text-(--ui-muted)">Ingen att lägga till matchar sökningen.</p>
 					{/if}
 				{/if}
 			</Dialog.Content>
@@ -81,49 +86,4 @@
 			submitLabel="Ta bort"
 		/>
 	</section>
-</div>
-
-<style>
-	header {
-		max-width: 620px;
-		margin-bottom: 28px;
-	}
-	header p {
-		margin-bottom: 10px;
-		color: var(--ui-muted);
-	}
-	header strong {
-		color: var(--ink);
-	}
-	h1 {
-		margin-block: 8px 20px;
-	}
-	h2 {
-		font-size: 21px;
-		letter-spacing: -0.5px;
-	}
-	.toolbar {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		margin-bottom: 16px;
-	}
-	.empty {
-		color: var(--ui-muted);
-		font-size: 13px;
-	}
-	.error {
-		margin-bottom: 20px;
-		color: var(--danger);
-	}
-	.search {
-		display: grid;
-		gap: 8px;
-	}
-	.row {
-		display: flex;
-		gap: 8px;
-	}
-</style>
+</Container>

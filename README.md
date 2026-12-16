@@ -204,11 +204,10 @@ oop-project/
     ├── pnpm-lock.yaml
     ├── vite.config.ts             # SvelteKit 3-konfiguration och adapter-node
     └── src/
-        ├── app.css                # Färgtokens, reset och gemensamma stilar
         ├── lib/
         │   ├── components/
         │   │   ├── layout/        # Sidhuvud och sidfot
-        │   │   └── ui/            # Generella UI-delar, t.ex. ikoner
+        │   │   └── ui/            # shadcn-svelte-komponenter, t.ex. knappar
         │   ├── features/
         │   │   ├── events/        # Eventtyper, datumformat och eventkomponenter
         │   │   └── users/         # Användartyper och komponenter för profilen
@@ -222,6 +221,7 @@ oop-project/
         │       └── session.ts     # Inloggning och sessionscookie
         └── routes/
             ├── +layout.svelte     # Gemensamt sidramverk
+            ├── layout.css         # Tailwind, färgtokens och globala stilar
             ├── +page.server.ts    # Hämtar startsidans eventdata
             ├── +page.svelte       # Startsida
             ├── +error.svelte      # 404 och andra felsidor

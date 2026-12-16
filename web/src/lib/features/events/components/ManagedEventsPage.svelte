@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Container from '#lib/components/layout/Container.svelte';
+	import PageTitle from '#lib/components/layout/PageTitle.svelte';
+	import PageIntro from '#lib/components/layout/PageIntro.svelte';
+	import Panel from '#lib/components/layout/Panel.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import EventFilters from './EventFilters.svelte';
 	import EventList from './EventList.svelte';
 	import type { ComponentProps } from 'svelte';
@@ -40,19 +45,19 @@
 
 <svelte:head><title>{pageTitle} — commit</title></svelte:head>
 
-<section class="page-container container" aria-labelledby="events-heading">
-	<header>
+<Container as="section" page aria-labelledby="events-heading">
+	<header class="mb-8 flex flex-wrap items-end justify-between gap-5">
 		<div>
-			<h1 class="page-title" id="events-heading">{title}</h1>
-			{#if intro}<p class="page-intro">{intro}</p>{/if}
+			<PageTitle id="events-heading">{title}</PageTitle>
+			{#if intro}<PageIntro>{intro}</PageIntro>{/if}
 		</div>
 		{#if createLabel}
-			<a class="button" href={resolve('/host/create')}
-				><Icon name="plus" size={18} />{createLabel}</a
+			<Button class="h-11 px-5" href={resolve('/host/create')}
+				><Plus size={18} />{createLabel}</Button
 			>
 		{/if}
 	</header>
-	{#if message}<p class="form-error" role="alert">{message}</p>{/if}
+	{#if message}<p class="mb-4 text-(--danger)" role="alert">{message}</p>{/if}
 	<EventFilters filters={data.filters} error={data.filterError} action={resolve(`/${manage}`)} />
 	{#if !data.filterError}
 		{#if data.events.length || data.searching}
@@ -64,25 +69,7 @@
 				hasMore={data.hasMore}
 			/>
 		{:else}
-			<p class="panel">{emptyText}</p>
+			<Panel class="mt-[18px]"><p>{emptyText}</p></Panel>
 		{/if}
 	{/if}
-</section>
-
-<style>
-	header {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		align-items: end;
-		gap: 20px;
-		margin-bottom: 32px;
-	}
-	.form-error {
-		color: var(--danger);
-		margin-bottom: 16px;
-	}
-	.panel {
-		margin-top: 18px;
-	}
-</style>
+</Container>
