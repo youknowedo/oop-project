@@ -13,7 +13,6 @@ import it.chalmers.commit.model.EventCategory;
 import it.chalmers.commit.model.EventInfo;
 import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
-import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.QuestionType;
 import it.chalmers.commit.model.SignUpQuestion;
@@ -22,6 +21,7 @@ import it.chalmers.commit.model.User;
 import it.chalmers.commit.view.EventView;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -56,6 +56,24 @@ public class EventController {
       LocalDateTime signupOpens,
       LocalDateTime signupDeadline) {
 
+    /** Answers 400 for the fields the model needs to be present. It checks the values itself. */
+    void requireComplete() {
+      require(description, "Description is required");
+      require(category, "Category is required");
+      require(dressCode, "Dress code is required");
+      require(date, "Event date is required");
+      require(endDate, "Event end date is required");
+      if (ticketOptions != null && ticketOptions.stream().anyMatch(option -> option == null)) {
+        throw HttpException.badRequest("A ticket option cannot be null");
+      }
+    }
+
+    private static void require(Object value, String message) {
+      if (value == null) {
+        throw HttpException.badRequest(message);
+      }
+    }
+
     EventInfo info() {
       return new EventInfo(
           summary,
@@ -82,6 +100,9 @@ public class EventController {
   record QuestionBody(String prompt, QuestionType type, boolean required, List<String> options) {
 
     SignUpQuestion question() {
+      if (type == null) {
+        throw HttpException.badRequest("Question type is required");
+      }
       return new SignUpQuestion(prompt, type, required, options);
     }
   }
@@ -109,8 +130,11 @@ public class EventController {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
           EventSearch search = EventQuery.eventSearch(request);
           EventPage page = EventQuery.eventPage(request);
+          LocalDateTime now = LocalDateTime.now();
           return Response.ok(
-              events.searchVisibleTo(viewer, search, page).stream().map(EventView::of).toList());
+              events.searchVisibleTo(viewer, search, page, now).stream()
+                  .map(event -> EventView.of(event, now))
+                  .toList());
         });
 
     router.post(
@@ -119,6 +143,7 @@ public class EventController {
           User user = currentUser.of(request);
           CurrentUser.requireOrganizer(user);
           EventBody body = request.body(EventBody.class);
+          body.requireComplete();
           Event event =
               new Event(
                   UUID.randomUUID().toString(),
@@ -131,16 +156,17 @@ public class EventController {
                   body.endDate(),
                   body.capacity(),
                   body.signupOpens(),
-                  body.signupDeadline());
+                  body.signupDeadline(),
+                  LocalDateTime.now());
           events.add(event);
-          return Response.created(EventView.of(event));
+          return Response.created(EventView.of(event, LocalDateTime.now()));
         });
 
     router.get(
         "/api/events/{id}",
         request -> {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
-          return Response.ok(EventView.of(access.find(request, viewer)));
+          return Response.ok(EventView.of(access.find(request, viewer), LocalDateTime.now()));
         });
 
     router.put(
@@ -148,6 +174,7 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           EventBody body = request.body(EventBody.class);
+          body.requireComplete();
           Event event =
               access.change(
                   request,
@@ -163,9 +190,10 @@ public class EventController {
                         body.endDate(),
                         body.capacity(),
                         body.signupOpens(),
-                        body.signupDeadline());
+                        body.signupDeadline(),
+                        LocalDateTime.now());
                   });
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     // Creating and publishing are separate steps, so an event starts out as a private draft.
@@ -179,9 +207,24 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    stored.publishEvent();
+                    stored.publishEvent(LocalDateTime.now());
                   });
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
+        });
+
+    router.post(
+        "/api/events/{id}/close-signup",
+        request -> {
+          User user = currentUser.of(request);
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.closeSignup(LocalDateTime.now());
+                  });
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     router.delete(
@@ -192,15 +235,16 @@ public class EventController {
               events
                   .deleteOrCancel(
                       request.pathParam("id"),
+                      LocalDateTime.now(),
                       stored -> {
                         requireVisible(stored, user);
                         requireManagerOf(stored, user);
                       })
                   .orElseThrow(EventAccess::eventNotFound);
-          if (event.getStatus() == EventStatus.DRAFT) {
-            return Response.ok(java.util.Map.of("deleted", true));
+          if (event.isDraft()) {
+            return Response.ok(Map.of("deleted", true));
           }
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     // The body is the image file itself.
@@ -247,9 +291,9 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    stored.replaceQuestions(questions);
+                    stored.replaceQuestions(questions, LocalDateTime.now());
                   });
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
   }
 
@@ -259,12 +303,13 @@ public class EventController {
         events
             .replaceBanner(
                 request.pathParam("id"),
+                LocalDateTime.now(),
                 stored -> {
                   requireVisible(stored, user);
                   requireManagerOf(stored, user);
                 },
                 banner)
             .orElseThrow(EventAccess::eventNotFound);
-    return Response.ok(EventView.of(event));
+    return Response.ok(EventView.of(event, LocalDateTime.now()));
   }
 }

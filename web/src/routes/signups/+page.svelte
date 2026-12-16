@@ -1,8 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import EventGrid from '#lib/features/events/components/EventGrid.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import Ticket from '@lucide/svelte/icons/ticket';
 
+	import Container from '#lib/components/layout/Container.svelte';
+	import PageTitle from '#lib/components/layout/PageTitle.svelte';
+	import Panel from '#lib/components/layout/Panel.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -15,67 +20,37 @@
 
 <svelte:head><title>Mina anmälningar — commit</title></svelte:head>
 
-<section class="page-container container" aria-labelledby="signups-heading">
-	<header>
-		<h1 class="page-title" id="signups-heading">Mina anmälningar</h1>
+<Container as="section" page aria-labelledby="signups-heading">
+	<header class="mb-8">
+		<PageTitle id="signups-heading">Mina anmälningar</PageTitle>
 	</header>
 
 	{#if data.upcoming.length === 0 && data.past.length === 0}
-		<div class="empty-state">
-			<Icon name="ticket" size={28} />
-			<h2>Inga anmälningar ännu.</h2>
-			<p>När du anmäler dig till ett event dyker det upp här.</p>
-			<a class="button" href={`${resolve('/')}#events`}
-				>Hitta event <Icon name="arrow" size={18} /></a
+		<div
+			class="grid justify-items-center rounded-[8px] border border-dashed border-(--ui-border) px-6 py-14 text-center"
+		>
+			<Ticket size={28} />
+			<h2 class="mt-3 mb-2 text-[20px]">Inga anmälningar ännu.</h2>
+			<p class="mb-5 text-(--ui-muted)">När du anmäler dig till ett event dyker det upp här.</p>
+			<Button class="h-11 px-5" href={`${resolve('/')}#events`}
+				>Hitta event <ArrowRight size={18} /></Button
 			>
 		</div>
 	{:else}
-		<h2 class="section-heading">Kommande</h2>
+		<h2 class="mb-4 text-[20px]">Kommande</h2>
 		{#if data.upcoming.length}
 			<EventGrid events={data.upcoming.map((signUp) => signUp.event)} {signUps} />
 		{:else}
-			<p class="panel">
-				Du har inga kommande event. <a href={`${resolve('/')}#events`}>Hitta något kul</a>.
-			</p>
+			<Panel>
+				<p>Du har inga kommande event. <a href={`${resolve('/')}#events`}>Hitta något kul</a>.</p>
+			</Panel>
 		{/if}
 
 		{#if data.past.length}
-			<h2 class="section-heading">Tidigare</h2>
-			<div class="past">
+			<h2 class="mt-12 mb-4 text-[20px]">Tidigare</h2>
+			<div class="opacity-75">
 				<EventGrid events={data.past.map((signUp) => signUp.event)} />
 			</div>
 		{/if}
 	{/if}
-</section>
-
-<style>
-	header {
-		margin-bottom: 32px;
-	}
-	.section-heading {
-		margin: 0 0 16px;
-		font-size: 20px;
-	}
-	.section-heading:not(:first-of-type) {
-		margin-top: 48px;
-	}
-	.past {
-		opacity: 0.75;
-	}
-	.empty-state {
-		display: grid;
-		justify-items: center;
-		text-align: center;
-		padding: 56px 24px;
-		border: 1px dashed var(--ui-border);
-		border-radius: var(--ui-radius);
-	}
-	.empty-state h2 {
-		margin: 12px 0 8px;
-		font-size: 20px;
-	}
-	.empty-state p {
-		color: var(--ui-muted);
-		margin-bottom: 20px;
-	}
-</style>
+</Container>

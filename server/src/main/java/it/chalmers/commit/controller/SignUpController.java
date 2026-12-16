@@ -14,10 +14,10 @@ import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.RegistrationsCsv;
 import it.chalmers.commit.view.RegistrationsView;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -38,9 +38,6 @@ public class SignUpController {
   /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
   record PaidBody(boolean paid) {}
 
-  /** Registration IDs in the order shown before and after the organizer moved the rows. */
-  record QueueOrderBody(List<Long> expectedOrder, List<Long> newOrder) {}
-
   private final CurrentUser currentUser;
   private final EventAccess access;
 
@@ -58,41 +55,22 @@ public class SignUpController {
           Map<Long, List<String>> answers = answers(body);
           Event event =
               access.change(
-                  request, user, stored -> stored.signUp(user, body.ticketOptionId(), answers));
-          return Response.created(MyRegistrationView.of(event, user).orElseThrow());
+                  request,
+                  user,
+                  stored ->
+                      stored.signUp(user, body.ticketOptionId(), answers, LocalDateTime.now()));
+          return Response.created(
+              MyRegistrationView.of(event, user, LocalDateTime.now()).orElseThrow());
         });
 
     router.delete(
         "/api/events/{id}/signups/me",
         request -> {
           User user = currentUser.of(request);
-          Event event = access.change(request, user, stored -> stored.cancelSignup(user));
-          return Response.ok(EventView.of(event));
-        });
-
-    router.delete(
-        "/api/events/{id}/attendees/{registrationId}",
-        request -> removeRegistration(request, Event::getAttendees));
-    router.delete(
-        "/api/events/{id}/queue/{registrationId}",
-        request -> removeRegistration(request, Event::getQueue));
-
-    router.put(
-        "/api/events/{id}/queue",
-        request -> {
-          User user = currentUser.of(request);
-          QueueOrderBody body = request.body(QueueOrderBody.class);
-          if (body.expectedOrder() == null || body.newOrder() == null) {
-            throw HttpException.badRequest("Both queue orders are required");
-          }
-          access.change(
-              request,
-              user,
-              stored -> {
-                requireManagerOf(stored, user);
-                stored.reorderQueue(body.expectedOrder(), body.newOrder());
-              });
-          return Response.noContent();
+          Event event =
+              access.change(
+                  request, user, stored -> stored.cancelSignup(user, LocalDateTime.now()));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     // Marks whether a guest has paid. The guest is found among the event's registrations, so the
@@ -109,15 +87,25 @@ public class SignUpController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    User guest =
-                        Stream.concat(stored.getAttendees().stream(), stored.getQueue().stream())
-                            .map(Registration::getUser)
-                            .filter(registered -> registered.getId().equals(guestId))
-                            .findFirst()
-                            .orElseThrow(() -> HttpException.notFound("Registration not found"));
+                    User guest = registeredGuest(stored, guestId);
                     stored.markPaid(guest, body.paid());
                   });
           return Response.ok(RegistrationsView.of(event));
+        });
+
+    router.post(
+        "/api/events/{id}/signups/{userId}/no-show",
+        request -> {
+          User user = currentUser.of(request);
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.markNoShow(request.pathParam("userId"), LocalDateTime.now());
+                  });
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     // An organizer removes a guest. The guest is found among the event's registrations, as for
@@ -133,13 +121,8 @@ public class SignUpController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    User guest =
-                        Stream.concat(stored.getAttendees().stream(), stored.getQueue().stream())
-                            .map(Registration::getUser)
-                            .filter(registered -> registered.getId().equals(guestId))
-                            .findFirst()
-                            .orElseThrow(() -> HttpException.notFound("Registration not found"));
-                    stored.removeGuest(guest);
+                    User guest = registeredGuest(stored, guestId);
+                    stored.removeGuest(guest, LocalDateTime.now());
                   });
           return Response.ok(RegistrationsView.of(event));
         });
@@ -166,24 +149,13 @@ public class SignUpController {
         });
   }
 
-  // Match the exact registration in the confirmed list. A queued guest may since have been
-  // admitted, or a person may have cancelled and signed up again.
-  private Response removeRegistration(Request request, Function<Event, List<Registration>> list) {
-    User user = currentUser.of(request);
-    access.change(
-        request,
-        user,
-        stored -> {
-          requireManagerOf(stored, user);
-          Long registrationId = Long.valueOf(request.pathParam("registrationId"));
-          Registration registration =
-              list.apply(stored).stream()
-                  .filter(entry -> registrationId.equals(entry.getId()))
-                  .findFirst()
-                  .orElseThrow(() -> HttpException.notFound("Registration not found"));
-          stored.cancelSignup(registration.getUser());
-        });
-    return Response.noContent();
+  /** The user with the ID, if they attend the event or are in its queue. Otherwise 404. */
+  private static User registeredGuest(Event event, String userId) {
+    return Stream.concat(event.getAttendees().stream(), event.getQueue().stream())
+        .map(Registration::getUser)
+        .filter(registered -> registered.getId().equals(userId))
+        .findFirst()
+        .orElseThrow(() -> HttpException.notFound("Registration not found"));
   }
 
   /** The answers in a sign-up request, by question ID. No body means no answers. */
@@ -194,7 +166,10 @@ public class SignUpController {
   private static Map<Long, List<String>> answers(SignUpBody body) {
     Map<Long, List<String>> answers = new HashMap<>();
     for (AnswerBody answer : body.answers() == null ? List.<AnswerBody>of() : body.answers()) {
-      if (answer == null || answer.questionId() == null || answer.values() == null) {
+      if (answer == null
+          || answer.questionId() == null
+          || answer.values() == null
+          || answer.values().stream().anyMatch(value -> value == null)) {
         throw HttpException.badRequest("Each answer needs a questionId and values");
       }
       if (answers.put(answer.questionId(), answer.values()) != null) {

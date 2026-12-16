@@ -2,6 +2,7 @@ import { error, type Cookies } from '@sveltejs/kit';
 import { dev } from '$app/env';
 import {
 	canEditEvent,
+	canManageEvent,
 	eventCategoryLabels,
 	type EventCategory,
 	type EventCategoryCode,
@@ -14,7 +15,7 @@ import {
 	type StudentEvent,
 	type TicketOption
 } from '#lib/features/events/types.ts';
-import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
+import { stockholmTime } from '#lib/features/events/time.ts';
 import { api, ApiError, bannerUrl } from './api.ts';
 import { requireOrganizer } from './session.ts';
 
@@ -141,19 +142,17 @@ export function listAllEvents(
 	return fetchEventList(cookies, '/admin/events', filters);
 }
 
-// For the host pages about one event. Organizers get their own events, and other organizers' events
-// answer 404. Admins get any event.
+// For the host pages about one event. Organizers get the events they organize and admins get any
+// event. An event the user cannot manage answers 404, like one that does not exist.
 export async function requireManagedEvent(
 	cookies: Cookies,
 	url: URL,
 	id: string
 ): Promise<StudentEvent> {
 	const user = await requireOrganizer(cookies, url);
-	const event =
-		user.role === 'ADMIN'
-			? await findEvent(cookies, id)
-			: (await listHostEvents(cookies)).find((item) => item.id === id);
-	if (!event) error(404, 'Eventet kunde inte hittas bland dina event.');
+	const event = await findEvent(cookies, id);
+	if (!event || !canManageEvent(event, user))
+		error(404, 'Eventet kunde inte hittas bland dina event.');
 	return event;
 }
 
@@ -216,30 +215,8 @@ export async function updateEvent(cookies: Cookies, id: string, body: EventBody)
 	await api(cookies, eventPath(id), { method: 'PUT', body });
 }
 
-// Moves the deadline to now. The API takes the whole event, so the rest is sent back unchanged.
 export async function closeSignUp(cookies: Cookies, id: string) {
-	const event = await api<ApiEvent>(cookies, eventPath(id));
-	const body: EventBody = {
-		name: event.name,
-		summary: event.summary,
-		description: event.description,
-		category: event.category,
-		location: event.location,
-		organizer: event.organizer,
-		price: event.price,
-		dressCode: event.dressCode,
-		includesFood: event.includesFood,
-		paymentInstructions: event.paymentInstructions,
-		swishNumber: event.swishNumber ?? null,
-		ticketOptions: event.ticketOptions,
-		date: event.date,
-		endDate: event.endDate,
-		capacity: event.capacity,
-		// Closing sign-up now also drops an opening time that has not come yet.
-		signupOpens: null,
-		signupDeadline: localDateTime(new Date().toISOString())
-	};
-	await api(cookies, eventPath(id), { method: 'PUT', body });
+	await api(cookies, `${eventPath(id)}/close-signup`, { method: 'POST' });
 }
 
 // Deletes a draft, but cancels a published event, which stays visible.
@@ -303,6 +280,14 @@ export async function setPaid(cookies: Cookies, eventId: string, userId: string,
 	});
 }
 
+// Marks an attendee as a no-show. The API only answers the event's organizers, and only after the
+// event has finished.
+export async function markNoShow(cookies: Cookies, eventId: string, userId: string) {
+	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/no-show`, {
+		method: 'POST'
+	});
+}
+
 // Removes a guest from the event. The API only lets the event's organizers do it.
 export async function removeGuest(cookies: Cookies, eventId: string, userId: string) {
 	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}`, {
@@ -312,13 +297,6 @@ export async function removeGuest(cookies: Cookies, eventId: string, userId: str
 
 export async function cancelSignUp(cookies: Cookies, eventId: string) {
 	await api(cookies, `${eventPath(eventId)}/signups/me`, { method: 'DELETE' });
-}
-
-export async function saveFoodPreferences(
-	cookies: Cookies,
-	{ foodPreferences, foodConsent }: { foodPreferences: string[]; foodConsent: boolean }
-) {
-	await api(cookies, '/me', { method: 'PUT', body: { foodPreferences, foodConsent } });
 }
 
 // The users who can manage the event. The API only answers them and admins.

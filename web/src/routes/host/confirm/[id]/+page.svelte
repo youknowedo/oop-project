@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { listPath, manageList } from '#lib/features/events/manage.ts';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import { formatDate, formatTime } from '#lib/features/events/format.ts';
+	import Container from '#lib/components/layout/Container.svelte';
+	import PageTitle from '#lib/components/layout/PageTitle.svelte';
+	import Panel from '#lib/components/layout/Panel.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let list = $derived(listPath(manageList(page.url)));
@@ -13,59 +17,34 @@
 
 <svelte:head><title>{heading} — commit</title></svelte:head>
 
-<div class="page-container container-narrow container">
-	<a class="text-link back-link" href={list}><Icon name="arrow-left" size={17} />Till eventlistan</a
+<Container page narrow>
+	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={list}
+		><ArrowLeft size={17} />Till eventlistan</Button
 	>
-	<section class="panel" aria-labelledby="confirm-heading">
-		<h1 class="page-title" id="confirm-heading">{heading}</h1>
-		<p>
-			<strong>{event.title}</strong>, {formatDate(event.startsAt)} kl. {formatTime(event.startsAt)}.
-		</p>
-		<p>
-			{draft
-				? 'Utkastet försvinner för gott.'
-				: 'Eventet visas fortfarande för gästerna, markerat som inställt, och går inte längre att anmäla sig till eller redigera.'}
-			Det går inte att ångra.
-		</p>
-		{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}
-		<form method="POST">
-			<input type="hidden" name="status" value={event.status} />
-			<button class="button danger" type="submit"
-				>{draft ? 'Ta bort utkastet' : 'Ställ in eventet'}</button
-			>
-			<a class="text-link" href={list}>{draft ? 'Behåll utkastet' : 'Behåll eventet'}</a>
-		</form>
+	<section aria-labelledby="confirm-heading">
+		<Panel>
+			<PageTitle class="mt-2 mb-5" id="confirm-heading">{heading}</PageTitle>
+			<p class="mb-3.5 text-(--ui-muted)">
+				<strong class="text-(--ink)">{event.title}</strong>, {formatDate(event.startsAt)} kl. {formatTime(
+					event.startsAt
+				)}.
+			</p>
+			<p class="mb-3.5 text-(--ui-muted)">
+				{draft
+					? 'Utkastet försvinner för gott.'
+					: 'Eventet visas fortfarande för gästerna, markerat som inställt, och går inte längre att anmäla sig till eller redigera.'}
+				Det går inte att ångra.
+			</p>
+			{#if form?.message}<p class="mb-3.5 text-(--danger)" role="alert">{form.message}</p>{/if}
+			<form class="mt-7 flex flex-wrap items-center gap-6" method="POST">
+				<input type="hidden" name="status" value={event.status} />
+				<Button variant="destructive" class="h-11 px-5" type="submit"
+					>{draft ? 'Ta bort utkastet' : 'Ställ in eventet'}</Button
+				>
+				<Button variant="link" class="px-0 text-(--ink)" href={list}
+					>{draft ? 'Behåll utkastet' : 'Behåll eventet'}</Button
+				>
+			</form>
+		</Panel>
 	</section>
-</div>
-
-<style>
-	h1 {
-		margin-block: 8px 20px;
-	}
-	p {
-		margin-bottom: 14px;
-		color: var(--ui-muted);
-	}
-	strong {
-		color: var(--ink);
-	}
-	.form-error {
-		color: var(--danger);
-	}
-	form {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 24px;
-		margin-top: 28px;
-	}
-	.danger,
-	.danger:hover {
-		background: var(--danger);
-		border-color: var(--danger);
-		color: var(--surface);
-	}
-	.danger:hover {
-		filter: brightness(0.9);
-	}
-</style>
+</Container>

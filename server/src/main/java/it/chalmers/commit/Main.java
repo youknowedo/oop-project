@@ -18,8 +18,13 @@ import it.chalmers.commit.controller.http.Server;
 import it.chalmers.commit.model.Database;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.LoginSessions;
+import it.chalmers.commit.model.RegistrationHistory;
 import it.chalmers.commit.model.Users;
+import it.chalmers.commit.model.WeightCalculator;
+import it.chalmers.commit.model.Weighted;
+import it.chalmers.commit.persistence.EventRegistrationHistory;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.TimeZone;
 
@@ -34,12 +39,14 @@ public class Main {
 
     Database database = new Database(settings.dbUrl(), settings.dbUser(), settings.dbPassword());
 
-    Router router = new Router(settings.webOrigin());
+    Router router = new Router();
     new HealthController().register(router);
 
     Users users = new Users(database);
     LoginSessions loginSessions = new LoginSessions(database);
     Events events = new Events(database);
+    RegistrationHistory history = new EventRegistrationHistory(events);
+    events.useAllocationStrategy(new Weighted(new WeightCalculator(history, LocalDateTime::now)));
     SessionCookies cookies = new SessionCookies(loginSessions);
     CurrentUser currentUser = new CurrentUser(cookies);
     new LogoutController(cookies).register(router);

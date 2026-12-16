@@ -4,6 +4,7 @@ import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Registration;
 import it.chalmers.commit.model.RegistrationStatus;
 import it.chalmers.commit.model.User;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -16,7 +17,7 @@ public record MyRegistrationView(
     EventView event, String status, Integer queuePosition, TicketOptionView ticket, boolean paid) {
 
   /** The user's registration for the event, or empty if they have none. */
-  public static Optional<MyRegistrationView> of(Event event, User user) {
+  public static Optional<MyRegistrationView> of(Event event, User user, LocalDateTime now) {
     List<Registration> queue = event.getQueue();
     return Stream.concat(event.getAttendees().stream(), queue.stream())
         .filter(registration -> registration.getUser().getId().equals(user.getId()))
@@ -24,7 +25,7 @@ public record MyRegistrationView(
         .map(
             registration ->
                 new MyRegistrationView(
-                    EventView.of(event),
+                    EventView.of(event, now),
                     registration.getStatus().name(),
                     registration.getStatus() == RegistrationStatus.QUEUED
                         ? queue.indexOf(registration) + 1
