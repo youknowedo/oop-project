@@ -100,8 +100,9 @@ public class Router implements HttpHandler {
         return route.handler().handle(request);
       } catch (HttpException e) {
         return error(e.status(), e.getMessage());
-      } catch (IllegalArgumentException | NullPointerException e) {
-        // The model rejects bad input this way, for example a blank name or a missing date.
+      } catch (IllegalArgumentException e) {
+        // The model rejects bad input this way, for example a blank name. A NullPointerException
+        // is a bug and ends up as a 500 below, so handlers check for missing fields themselves.
         return error(400, e.getMessage());
       } catch (IllegalStateException e) {
         // The model rejects changes that are not allowed right now, for example signing up late.

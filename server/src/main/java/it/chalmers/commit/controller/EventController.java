@@ -64,6 +64,24 @@ public class EventController {
       LocalDateTime signupOpens,
       LocalDateTime signupDeadline) {
 
+    /** Answers 400 for the fields the model needs to be present. It checks the values itself. */
+    void requireComplete() {
+      require(description, "Description is required");
+      require(category, "Category is required");
+      require(dressCode, "Dress code is required");
+      require(date, "Event date is required");
+      require(endDate, "Event end date is required");
+      if (ticketOptions != null && ticketOptions.stream().anyMatch(option -> option == null)) {
+        throw HttpException.badRequest("A ticket option cannot be null");
+      }
+    }
+
+    private static void require(Object value, String message) {
+      if (value == null) {
+        throw HttpException.badRequest(message);
+      }
+    }
+
     EventInfo info() {
       return new EventInfo(
           summary,
@@ -90,6 +108,9 @@ public class EventController {
   record QuestionBody(String prompt, QuestionType type, boolean required, List<String> options) {
 
     SignUpQuestion question() {
+      if (type == null) {
+        throw HttpException.badRequest("Question type is required");
+      }
       return new SignUpQuestion(prompt, type, required, options);
     }
   }
@@ -142,6 +163,7 @@ public class EventController {
           User user = currentUser.of(request);
           CurrentUser.requireOrganizer(user);
           EventBody body = request.body(EventBody.class);
+          body.requireComplete();
           Event event =
               new Event(
                   UUID.randomUUID().toString(),
@@ -171,6 +193,7 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           EventBody body = request.body(EventBody.class);
+          body.requireComplete();
           Event event =
               change(
                   request,
@@ -460,7 +483,10 @@ public class EventController {
   private static Map<Long, List<String>> answers(SignUpBody body) {
     Map<Long, List<String>> answers = new HashMap<>();
     for (AnswerBody answer : body.answers() == null ? List.<AnswerBody>of() : body.answers()) {
-      if (answer == null || answer.questionId() == null || answer.values() == null) {
+      if (answer == null
+          || answer.questionId() == null
+          || answer.values() == null
+          || answer.values().stream().anyMatch(value -> value == null)) {
         throw HttpException.badRequest("Each answer needs a questionId and values");
       }
       if (answers.put(answer.questionId(), answer.values()) != null) {
