@@ -24,6 +24,13 @@ public class Events {
       "select e from Event e left join fetch e.poster"
           + " left join fetch e.registrations r left join fetch r.user";
   private static final String EVENT_ORDER = " order by e.date, e.id";
+  // These look through associations of their own instead of the fetched r. A condition on r would
+  // also leave everyone else's registrations out of the loaded events, and with them the free spots
+  // and the queue positions.
+  private static final String IS_REGISTERED =
+      "exists (select 1 from e.registrations own where own.user.id = :userId)";
+  private static final String IS_ORGANIZER =
+      "exists (select 1 from e.organizers o where o.id = :userId)";
   private static final String EVENT_ORDER_TIEBREAK = ", e.date, e.id";
   private static final String SEARCH_TEXT =
       """
@@ -70,12 +77,25 @@ public class Events {
                 .uniqueResultOptional());
   }
 
-  /** Every event, soonest first. */
-  public List<Event> all() {
+  /**
+   * The events the user attends or is queued for, soonest first, each with all its registrations.
+   */
+  public List<Event> withRegistrationOf(User user) {
+    return involving(user, IS_REGISTERED);
+  }
+
+  /** The events the user attends, is queued for or organizes, drafts included, soonest first. */
+  public List<Event> withRegistrationOrOrganizer(User user) {
+    return involving(user, IS_REGISTERED + " or " + IS_ORGANIZER);
+  }
+
+  private List<Event> involving(User user, String condition) {
     return database.inTransaction(
         session ->
             session
-                .createSelectionQuery(SELECT_WITH_REGISTRATIONS + EVENT_ORDER, Event.class)
+                .createSelectionQuery(
+                    SELECT_WITH_REGISTRATIONS + " where " + condition + EVENT_ORDER, Event.class)
+                .setParameter("userId", user.getId())
                 .getResultList());
   }
 

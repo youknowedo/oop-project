@@ -56,7 +56,7 @@ public class UserController {
         "/api/me/data",
         request -> {
           User user = currentUser.ofUnconsented(request);
-          return Response.ok(MyDataView.of(user, events.all()));
+          return Response.ok(MyDataView.of(user, events.withRegistrationOrOrganizer(user)));
         });
 
     router.delete(
@@ -106,7 +106,7 @@ public class UserController {
         request -> {
           User user = currentUser.of(request);
           return Response.ok(
-              events.all().stream()
+              events.withRegistrationOf(user).stream()
                   .flatMap(event -> MyRegistrationView.of(event, user).stream())
                   .toList());
         });
