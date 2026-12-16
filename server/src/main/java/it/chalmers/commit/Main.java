@@ -32,7 +32,7 @@ public class Main {
 
     Database database = new Database(settings.dbUrl(), settings.dbUser(), settings.dbPassword());
 
-    Router router = new Router(settings.webOrigin());
+    Router router = new Router();
     new HealthController().register(router);
 
     Users users = new Users(database);

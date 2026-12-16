@@ -31,7 +31,6 @@ class ArchitectureTests {
         .should()
         .dependOnClassesThat()
         .resideInAnyPackage(VIEW, CONTROLLER)
-        .allowEmptyShould(true)
         .check(CLASSES);
   }
 
@@ -43,7 +42,6 @@ class ArchitectureTests {
         .should()
         .dependOnClassesThat()
         .resideInAPackage(CONTROLLER)
-        .allowEmptyShould(true)
         .check(CLASSES);
   }
 
@@ -57,18 +55,12 @@ class ArchitectureTests {
         .dependOnClassesThat()
         .resideInAnyPackage(
             "org.hibernate..", "jakarta.persistence..", "java.sql..", "org.flywaydb..")
-        .allowEmptyShould(true)
         .check(CLASSES);
   }
 
   @Test
   void packagesAreFreeOfCycles() {
-    slices()
-        .matching(ROOT + ".(*)..")
-        .should()
-        .beFreeOfCycles()
-        .allowEmptyShould(true)
-        .check(CLASSES);
+    slices().matching(ROOT + ".(*)..").should().beFreeOfCycles().check(CLASSES);
   }
 
   @Test
@@ -81,7 +73,6 @@ class ArchitectureTests {
         .arePublic()
         .should()
         .haveNameMatching("set[A-Z].*")
-        .allowEmptyShould(true)
         .check(CLASSES);
   }
 }

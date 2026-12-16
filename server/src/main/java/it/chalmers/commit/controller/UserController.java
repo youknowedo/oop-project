@@ -73,6 +73,10 @@ public class UserController {
         request -> {
           User user = currentUser.of(request);
           UpdateMe update = request.body(UpdateMe.class);
+          if (update.foodPreferences() != null
+              && update.foodPreferences().stream().anyMatch(preference -> preference == null)) {
+            throw HttpException.badRequest("A food preference cannot be null");
+          }
           User saved =
               users
                   .update(user.getId(), stored -> apply(update, stored))

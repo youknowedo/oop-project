@@ -31,7 +31,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -64,6 +63,24 @@ public class EventController {
       LocalDateTime signupOpens,
       LocalDateTime signupDeadline) {
 
+    /** Answers 400 for the fields the model needs to be present. It checks the values itself. */
+    void requireComplete() {
+      require(description, "Description is required");
+      require(category, "Category is required");
+      require(dressCode, "Dress code is required");
+      require(date, "Event date is required");
+      require(endDate, "Event end date is required");
+      if (ticketOptions != null && ticketOptions.stream().anyMatch(option -> option == null)) {
+        throw HttpException.badRequest("A ticket option cannot be null");
+      }
+    }
+
+    private static void require(Object value, String message) {
+      if (value == null) {
+        throw HttpException.badRequest(message);
+      }
+    }
+
     EventInfo info() {
       return new EventInfo(
           summary,
@@ -90,6 +107,9 @@ public class EventController {
   record QuestionBody(String prompt, QuestionType type, boolean required, List<String> options) {
 
     SignUpQuestion question() {
+      if (type == null) {
+        throw HttpException.badRequest("Question type is required");
+      }
       return new SignUpQuestion(prompt, type, required, options);
     }
   }
@@ -111,9 +131,6 @@ public class EventController {
 
   /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
   record PaidBody(boolean paid) {}
-
-  /** Registration IDs in the order shown before and after the organizer moved the rows. */
-  record QueueOrderBody(List<Long> expectedOrder, List<Long> newOrder) {}
 
   private final CurrentUser currentUser;
   private final Events events;
@@ -142,6 +159,7 @@ public class EventController {
           User user = currentUser.of(request);
           CurrentUser.requireOrganizer(user);
           EventBody body = request.body(EventBody.class);
+          body.requireComplete();
           Event event =
               new Event(
                   UUID.randomUUID().toString(),
@@ -171,6 +189,7 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           EventBody body = request.body(EventBody.class);
+          body.requireComplete();
           Event event =
               change(
                   request,
@@ -221,7 +240,7 @@ public class EventController {
                       })
                   .orElseThrow(EventController::eventNotFound);
           if (event.getStatus() == EventStatus.DRAFT) {
-            return Response.ok(java.util.Map.of("deleted", true));
+            return Response.ok(Map.of("deleted", true));
           }
           return Response.ok(EventView.of(event));
         });
@@ -336,31 +355,6 @@ public class EventController {
           return Response.ok(EventView.of(event));
         });
 
-    router.delete(
-        "/api/events/{id}/attendees/{registrationId}",
-        request -> removeRegistration(request, Event::getAttendees));
-    router.delete(
-        "/api/events/{id}/queue/{registrationId}",
-        request -> removeRegistration(request, Event::getQueue));
-
-    router.put(
-        "/api/events/{id}/queue",
-        request -> {
-          User user = currentUser.of(request);
-          QueueOrderBody body = request.body(QueueOrderBody.class);
-          if (body.expectedOrder() == null || body.newOrder() == null) {
-            throw HttpException.badRequest("Both queue orders are required");
-          }
-          change(
-              request,
-              user,
-              stored -> {
-                requireManagerOf(stored, user);
-                stored.reorderQueue(body.expectedOrder(), body.newOrder());
-              });
-          return Response.noContent();
-        });
-
     // Marks whether a guest has paid. The guest is found among the event's registrations, so the
     // user list is not exposed to anyone who only manages this event.
     router.put(
@@ -375,12 +369,7 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    User guest =
-                        Stream.concat(stored.getAttendees().stream(), stored.getQueue().stream())
-                            .map(Registration::getUser)
-                            .filter(registered -> registered.getId().equals(guestId))
-                            .findFirst()
-                            .orElseThrow(() -> HttpException.notFound("Registration not found"));
+                    User guest = registeredGuest(stored, guestId);
                     stored.markPaid(guest, body.paid());
                   });
           return Response.ok(RegistrationsView.of(event));
@@ -399,12 +388,7 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    User guest =
-                        Stream.concat(stored.getAttendees().stream(), stored.getQueue().stream())
-                            .map(Registration::getUser)
-                            .filter(registered -> registered.getId().equals(guestId))
-                            .findFirst()
-                            .orElseThrow(() -> HttpException.notFound("Registration not found"));
+                    User guest = registeredGuest(stored, guestId);
                     stored.removeGuest(guest);
                   });
           return Response.ok(RegistrationsView.of(event));
@@ -432,24 +416,13 @@ public class EventController {
         });
   }
 
-  // Match the exact registration in the confirmed list. A queued guest may since have been
-  // admitted, or a person may have cancelled and signed up again.
-  private Response removeRegistration(Request request, Function<Event, List<Registration>> list) {
-    User user = currentUser.of(request);
-    change(
-        request,
-        user,
-        stored -> {
-          requireManagerOf(stored, user);
-          Long registrationId = Long.valueOf(request.pathParam("registrationId"));
-          Registration registration =
-              list.apply(stored).stream()
-                  .filter(entry -> registrationId.equals(entry.getId()))
-                  .findFirst()
-                  .orElseThrow(() -> HttpException.notFound("Registration not found"));
-          stored.cancelSignup(registration.getUser());
-        });
-    return Response.noContent();
+  /** The user with the ID, if they attend the event or are in its queue. Otherwise 404. */
+  private static User registeredGuest(Event event, String userId) {
+    return Stream.concat(event.getAttendees().stream(), event.getQueue().stream())
+        .map(Registration::getUser)
+        .filter(registered -> registered.getId().equals(userId))
+        .findFirst()
+        .orElseThrow(() -> HttpException.notFound("Registration not found"));
   }
 
   /** The answers in a sign-up request, by question ID. No body means no answers. */
@@ -460,7 +433,10 @@ public class EventController {
   private static Map<Long, List<String>> answers(SignUpBody body) {
     Map<Long, List<String>> answers = new HashMap<>();
     for (AnswerBody answer : body.answers() == null ? List.<AnswerBody>of() : body.answers()) {
-      if (answer == null || answer.questionId() == null || answer.values() == null) {
+      if (answer == null
+          || answer.questionId() == null
+          || answer.values() == null
+          || answer.values().stream().anyMatch(value -> value == null)) {
         throw HttpException.badRequest("Each answer needs a questionId and values");
       }
       if (answers.put(answer.questionId(), answer.values()) != null) {

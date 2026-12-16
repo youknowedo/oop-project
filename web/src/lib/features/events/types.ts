@@ -139,17 +139,10 @@ export interface Participant {
 	answers: Record<string, string[]>;
 }
 
-// How many of the attendees have a food preference.
-export interface FoodPreferenceCount {
-	foodPreference: string;
-	count: number;
-}
-
 // The queue is in the order people will get a spot.
 export interface SignUpList {
 	attendees: Participant[];
 	queue: Participant[];
-	foodPreferenceCounts: FoodPreferenceCount[];
 	questions: SignUpQuestion[];
 }
 

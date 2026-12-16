@@ -4,8 +4,9 @@ Never write regression tests unless I explicitly request it.
 
 ## Architecture rules
 
-See `ARCHITECTURE.md`, section "Persistence and schema".
+See `ARCHITECTURE.md`, sections "MVC and package structure" and "Persistence and schema".
 
-- `model` imports nothing from Spring or JPA. No `@Entity`, `@Service` or similar annotations in it.
-- `persistence` has its own JPA entities and mappers to and from the model classes. Do not annotate model classes.
-- Any schema change comes with a Flyway migration in the same PR. Never rely on `ddl-auto=update`.
+- The classes in `model` are the Hibernate entities and carry the JPA annotations themselves. There is no separate persistence package and there are no mappers.
+- `model` may use any library, including Hibernate and JPA, but never imports `view` or `controller`. `view` may depend on `model`, and `controller` on both. `ArchitectureTests` checks this.
+- All database access lives in `model`. `view` and `controller` never import Hibernate, JPA, JDBC or Flyway.
+- Any schema change comes with a Flyway migration in the same PR, named `yyyyMMddHHmmss__description.sql` (UTC). Draft it with `cd server && ./new-migration <description>` and read it before committing. Never edit a merged migration. Never rely on `ddl-auto=update`.
