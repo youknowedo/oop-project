@@ -109,8 +109,10 @@
 	// on the far right, and the paid column sits next to it.
 	const stickyClass = (id: string) => {
 		const shadow = ' shadow-[inset_1px_0_0_var(--border)]';
+		// A narrow table would squeeze the menu cell below the offset of the paid column, leaving a
+		// see-through strip between them. The minimum width keeps the cell, and its background, there.
 		// svelte-ignore state_referenced_locally
-		if (id === 'actions') return 'sticky right-0 w-14 bg-inherit px-2' + shadow;
+		if (id === 'actions') return 'sticky right-0 w-14 min-w-14 bg-inherit px-2' + shadow;
 		// svelte-ignore state_referenced_locally
 		if (id === 'paid')
 			return `sticky ${removable ? 'right-14' : 'right-0'} w-px bg-inherit px-3` + shadow;
