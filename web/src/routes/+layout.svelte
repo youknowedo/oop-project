@@ -15,9 +15,9 @@
 	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
-<div class="app-shell">
+<div class="flex min-h-svh flex-col">
 	<a class="skip-link" href="#main-content">Hoppa till innehållet</a>
 	<SiteHeader />
-	<main id="main-content" tabindex="-1">{@render children()}</main>
+	<main id="main-content" class="flex-1" tabindex="-1">{@render children()}</main>
 	<SiteFooter />
 </div>
