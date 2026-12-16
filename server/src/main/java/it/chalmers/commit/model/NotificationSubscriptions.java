@@ -1,6 +1,5 @@
-package it.chalmers.commit.persistence;
+package it.chalmers.commit.model;
 
-import it.chalmers.commit.model.Database;
 import it.chalmers.commit.notification.NotificationType;
 import java.util.List;
 
@@ -20,7 +19,7 @@ public class NotificationSubscriptions {
                 != null);
   }
 
-  public void setSubscribed(String userId, NotificationType type, boolean enabled) {
+  public void updateSubscription(String userId, NotificationType type, boolean enabled) {
     String sql =
         enabled
             ? """

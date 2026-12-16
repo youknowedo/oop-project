@@ -6,10 +6,10 @@ import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.Events;
+import it.chalmers.commit.model.NotificationSubscriptions;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.notification.NotificationType;
-import it.chalmers.commit.persistence.NotificationSubscriptions;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyDataView;
 import it.chalmers.commit.view.MyRegistrationView;
@@ -145,7 +145,8 @@ public class UserController {
             throw HttpException.badRequest("newTickets is required");
           }
 
-          subscriptions.setSubscribed(userId, NotificationType.NEW_TICKETS, update.newTickets());
+          subscriptions.updateSubscription(
+              userId, NotificationType.NEW_TICKETS, update.newTickets());
           return Response.ok(new NotificationPreferences(update.newTickets()));
         });
   }

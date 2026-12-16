@@ -23,7 +23,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -43,9 +42,6 @@ public class SignUpController {
 
   /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
   record PaidBody(boolean paid) {}
-
-  /** Registration IDs in the order shown before and after the organizer moved the rows. */
-  record QueueOrderBody(List<Long> expectedOrder, List<Long> newOrder) {}
 
   private final CurrentUser currentUser;
   private final EventAccess access;
@@ -99,31 +95,6 @@ public class SignUpController {
             notifications.notifyAdmitted(event.getName(), userId);
           }
           return Response.ok(EventView.of(event, LocalDateTime.now()));
-        });
-
-    router.delete(
-        "/api/events/{id}/attendees/{registrationId}",
-        request -> removeRegistration(request, Event::getAttendees));
-    router.delete(
-        "/api/events/{id}/queue/{registrationId}",
-        request -> removeRegistration(request, Event::getQueue));
-
-    router.put(
-        "/api/events/{id}/queue",
-        request -> {
-          User user = currentUser.of(request);
-          QueueOrderBody body = request.body(QueueOrderBody.class);
-          if (body.expectedOrder() == null || body.newOrder() == null) {
-            throw HttpException.badRequest("Both queue orders are required");
-          }
-          access.change(
-              request,
-              user,
-              stored -> {
-                requireManagerOf(stored, user);
-                stored.reorderQueue(body.expectedOrder(), body.newOrder(), LocalDateTime.now());
-              });
-          return Response.noContent();
         });
 
     // Marks whether a guest has paid. The guest is found among the event's registrations, so the
@@ -181,31 +152,6 @@ public class SignUpController {
                   "text/csv; charset=utf-8", RegistrationsCsv.of(RegistrationsView.of(event)))
               .withHeader("Content-Disposition", "attachment; filename=\"anmalda.csv\"");
         });
-  }
-
-  // Match the exact registration because a guest can move between lists or register again.
-  private Response removeRegistration(Request request, Function<Event, List<Registration>> list) {
-    User user = currentUser.of(request);
-    List<String> admittedUserIds = new ArrayList<>();
-    Event event =
-        access.change(
-            request,
-            user,
-            stored -> {
-              requireManagerOf(stored, user);
-              Long registrationId = Long.valueOf(request.pathParam("registrationId"));
-              Registration registration =
-                  list.apply(stored).stream()
-                      .filter(entry -> registrationId.equals(entry.getId()))
-                      .findFirst()
-                      .orElseThrow(() -> HttpException.notFound("Registration not found"));
-              admittedUserIds.addAll(
-                  stored.cancelSignup(registration.getUser(), LocalDateTime.now()));
-            });
-    for (String userId : admittedUserIds) {
-      notifications.notifyAdmitted(event.getName(), userId);
-    }
-    return Response.noContent();
   }
 
   /** The user with the ID, if they attend the event or are in its queue. Otherwise 404. */

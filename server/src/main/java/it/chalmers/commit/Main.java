@@ -16,8 +16,10 @@ import it.chalmers.commit.controller.UserController;
 import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.controller.http.Server;
 import it.chalmers.commit.model.Database;
+import it.chalmers.commit.model.EventRegistrationHistory;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.LoginSessions;
+import it.chalmers.commit.model.NotificationSubscriptions;
 import it.chalmers.commit.model.RegistrationHistory;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
@@ -25,9 +27,7 @@ import it.chalmers.commit.model.WeightCalculator;
 import it.chalmers.commit.model.Weighted;
 import it.chalmers.commit.notification.EmailNotifier;
 import it.chalmers.commit.notification.NotificationSystem;
-import it.chalmers.commit.persistence.EventRegistrationHistory;
-import it.chalmers.commit.persistence.NotificationSubscriptionEntity;
-import it.chalmers.commit.persistence.NotificationSubscriptions;
+import it.chalmers.commit.notification.SmtpEmailSender;
 import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -35,7 +35,6 @@ import java.util.TimeZone;
 
 /** Starts the server. Settings come from environment variables, see {@link Settings}. */
 public class Main {
-  static final Class<?>[] PERSISTENCE_ENTITIES = {NotificationSubscriptionEntity.class};
 
   public static void main(String[] args) throws IOException {
     // Event times are Swedish wall-clock times without a zone, so "now" has to be
@@ -44,9 +43,7 @@ public class Main {
     TimeZone.setDefault(TimeZone.getTimeZone("Europe/Stockholm"));
     Settings settings = Settings.fromEnvironment();
 
-    Database database =
-        new Database(
-            settings.dbUrl(), settings.dbUser(), settings.dbPassword(), PERSISTENCE_ENTITIES);
+    Database database = new Database(settings.dbUrl(), settings.dbUser(), settings.dbPassword());
 
     Router router = new Router();
     new HealthController().register(router);
@@ -66,26 +63,26 @@ public class Main {
     notifications.addObserver(
         notification ->
             System.out.println(notification.type() + " -> " + notification.recipientUserId()));
-    String sender = System.getenv("SMTP_USERNAME");
-    String appPassword = System.getenv("SMTP_APP_PASSWORD");
+
     String devStudentEmail = System.getenv("DEV_STUDENT_EMAIL");
 
-    if (sender != null && !sender.isBlank() && appPassword != null && !appPassword.isBlank()) {
-      notifications.addObserver(
-          new EmailNotifier(
-              sender,
-              appPassword.replace(" ", ""),
-              userId -> {
-                if (settings.devLogin()
-                    && "student".equals(userId)
-                    && devStudentEmail != null
-                    && !devStudentEmail.isBlank()) {
-                  return Optional.of(devStudentEmail.strip());
-                }
+    settings
+        .smtp()
+        .ifPresent(
+            config ->
+                notifications.addObserver(
+                    new EmailNotifier(
+                        new SmtpEmailSender(config),
+                        userId -> {
+                          if (settings.devLogin()
+                              && "student".equals(userId)
+                              && devStudentEmail != null
+                              && !devStudentEmail.isBlank()) {
+                            return Optional.of(devStudentEmail.strip());
+                          }
+                          return users.find(userId).flatMap(User::getEmail);
+                        })));
 
-                return users.find(userId).flatMap(User::getEmail);
-              }));
-    }
     new EventController(currentUser, events, subscriptions, notifications).register(router);
     new OrganizerController(currentUser, events, users).register(router);
     new SignUpController(currentUser, events, notifications).register(router);

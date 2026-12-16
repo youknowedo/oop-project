@@ -1,5 +1,6 @@
 package it.chalmers.commit.notification;
 
+import it.chalmers.commit.Settings;
 import java.util.Optional;
 
 public class NotificationDemo {
@@ -19,16 +20,21 @@ public class NotificationDemo {
     notifications.addObserver(consoleObserver);
 
     if (args.length == 1 && args[0].equals("--email")) {
-      String sender = System.getenv("DEMO_GMAIL_ADDRESS");
-      String appPassword = System.getenv("DEMO_GMAIL_APP_PASSWORD");
-      if (sender == null || sender.isBlank() || appPassword == null || appPassword.isBlank()) {
-        throw new IllegalStateException("Set DEMO_GMAIL_ADDRESS and DEMO_GMAIL_APP_PASSWORD");
+      SmtpEmailSender.Config config =
+          Settings.fromEnvironment()
+              .smtp()
+              .orElseThrow(() -> new IllegalStateException("Set SMTP_HOST and SMTP_FROM"));
+
+      String recipient = System.getenv("DEMO_EMAIL_TO");
+      if (recipient == null || recipient.isBlank()) {
+        throw new IllegalStateException("Set DEMO_EMAIL_TO");
       }
+
       notifications.addObserver(
           new EmailNotifier(
-              sender,
-              appPassword.replace(" ", ""),
-              userId -> DEMO_USER_ID.equals(userId) ? Optional.of(sender) : Optional.empty()));
+              new SmtpEmailSender(config),
+              userId ->
+                  DEMO_USER_ID.equals(userId) ? Optional.of(recipient.strip()) : Optional.empty()));
     }
 
     Notification notification =

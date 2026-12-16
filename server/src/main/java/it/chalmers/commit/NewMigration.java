@@ -31,12 +31,7 @@ public class NewMigration {
 
     Path draft = Files.createTempFile("schema-diff", ".sql");
     try {
-      Database.writeSchemaDiff(
-          settings.dbUrl(),
-          settings.dbUser(),
-          settings.dbPassword(),
-          draft,
-          Main.PERSISTENCE_ENTITIES);
+      Database.writeSchemaDiff(settings.dbUrl(), settings.dbUser(), settings.dbPassword(), draft);
 
       String sql = Files.readString(draft).strip();
       if (sql.isEmpty()) {

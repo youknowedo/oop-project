@@ -24,14 +24,15 @@ public class Database implements AutoCloseable {
           Registration.class,
           TicketOption.class,
           EventBanner.class,
-          SignUpQuestion.class);
+          SignUpQuestion.class,
+          NotificationSubscriptionEntity.class);
 
   private final SessionFactory sessionFactory;
 
-  public Database(String url, String user, String password, Class<?>... persistenceEntities) {
+  public Database(String url, String user, String password) {
     migrate(url, user, password);
 
-    Configuration configuration = configuration(url, user, password, persistenceEntities);
+    Configuration configuration = configuration(url, user, password);
     configuration.setProperty("hibernate.hbm2ddl.auto", "validate");
     sessionFactory = configuration.buildSessionFactory();
   }
@@ -50,9 +51,8 @@ public class Database implements AutoCloseable {
    * Writes the SQL that would bring the database's current schema in line with the entity classes
    * to {@code target}, without running it. The file is empty if they already match.
    */
-  public static void writeSchemaDiff(
-      String url, String user, String password, Path target, Class<?>... persistenceEntities) {
-    Configuration configuration = configuration(url, user, password, persistenceEntities);
+  public static void writeSchemaDiff(String url, String user, String password, Path target) {
+    Configuration configuration = configuration(url, user, password);
     configuration.setProperty("jakarta.persistence.schema-generation.database.action", "none");
     configuration.setProperty("jakarta.persistence.schema-generation.scripts.action", "update");
     configuration.setProperty(
@@ -62,17 +62,13 @@ public class Database implements AutoCloseable {
     configuration.buildSessionFactory().close();
   }
 
-  private static Configuration configuration(
-      String url, String user, String password, Class<?>... persistenceEntities) {
+  private static Configuration configuration(String url, String user, String password) {
     Configuration configuration =
         new Configuration()
             .setProperty("jakarta.persistence.jdbc.url", url)
             .setProperty("jakarta.persistence.jdbc.user", user)
             .setProperty("jakarta.persistence.jdbc.password", password);
     ENTITIES.forEach(configuration::addAnnotatedClass);
-    for (Class<?> entity : persistenceEntities) {
-      configuration.addAnnotatedClass(entity);
-    }
     return configuration;
   }
 
@@ -80,7 +76,7 @@ public class Database implements AutoCloseable {
    * Runs the work in one transaction and commits it, or rolls it back if the work throws. Changes
    * made to loaded entities are saved automatically on commit.
    */
-  public <T> T inTransaction(Function<Session, T> work) {
+  <T> T inTransaction(Function<Session, T> work) {
     try (Session session = sessionFactory.openSession()) {
       Transaction transaction = session.beginTransaction();
       try {

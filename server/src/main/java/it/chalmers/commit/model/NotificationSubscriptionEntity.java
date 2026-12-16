@@ -1,4 +1,4 @@
-package it.chalmers.commit.persistence;
+package it.chalmers.commit.model;
 
 import it.chalmers.commit.notification.NotificationType;
 import jakarta.persistence.EmbeddedId;
