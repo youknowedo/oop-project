@@ -78,7 +78,7 @@
 				>
 				{#if event.status === 'CANCELLED'}
 					<span class="ml-auto font-semibold text-destructive">Inställt</span>
-				{:else}
+				{:else if event.registrationStatus !== 'upcoming'}
 					<span
 						class={[
 							'ml-auto whitespace-nowrap',

@@ -52,7 +52,11 @@
 	}
 
 	let label = $derived.by(() => {
-		if (opensTime !== null && now < opensTime) return `Anmälan öppnar om ${timeLeft(opensTime)}`;
+		if (opensTime !== null && now < opensTime) {
+			return opensTime - now <= 24 * 60 * 60_000
+				? `Anmälan öppnar om ${timeLeft(opensTime)}`
+				: undefined;
+		}
 		if (showDeadline) return `Anmälan stänger om ${timeLeft(deadline)}`;
 		if (now >= startTime && now < endTime) return 'Eventet pågår!';
 		if (now < startTime && startTime - now <= 24 * 60 * 60_000) {

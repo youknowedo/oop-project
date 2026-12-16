@@ -134,7 +134,7 @@
 				<PageTitle>{registrationLabels[event.registrationStatus]}</PageTitle>
 				<p>
 					{event.registrationStatus === 'upcoming'
-						? 'Anmälan har inte öppnat än. Titta in på eventsidan när den öppnar.'
+						? 'Titta in på eventsidan när den öppnar.'
 						: 'Det går inte att anmäla sig till det här eventet. Kika gärna på vad mer som händer.'}
 				</p>
 				<Button class="h-11 px-5" href={`${resolve('/')}#events`}
