@@ -112,12 +112,12 @@
 		// A narrow table would squeeze the menu cell below the offset of the paid column, leaving a
 		// see-through strip between them. The minimum width keeps the cell, and its background, there.
 		// svelte-ignore state_referenced_locally
-		if (id === 'actions') return 'sticky right-0 w-14 min-w-14 bg-inherit px-2' + shadow;
+		if (id === 'actions') return 'sticky z-10 right-0 w-14 min-w-14 bg-inherit px-2' + shadow;
 		// svelte-ignore state_referenced_locally
 		if (id === 'paid')
-			return `sticky ${removable ? 'right-14' : 'right-0'} w-px bg-inherit px-3` + shadow;
+			return `sticky z-10 ${removable ? 'right-14' : 'right-0'} w-px bg-inherit px-3` + shadow;
 		// The name stays on the left, so you can tell who a row is about when the table scrolls.
-		if (id === 'userName') return 'sticky left-0 px-3 shadow-[inset_-1px_0_0_var(--border)]';
+		if (id === 'userName') return 'sticky z-10 left-0 px-3 shadow-[inset_-1px_0_0_var(--border)]';
 		return 'px-3';
 	};
 
