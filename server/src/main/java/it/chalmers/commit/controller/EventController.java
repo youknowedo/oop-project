@@ -375,6 +375,21 @@ public class EventController {
           return Response.ok(RegistrationsView.of(event));
         });
 
+    router.post(
+        "/api/events/{id}/signups/{userId}/no-show",
+        request -> {
+          User user = currentUser.of(request);
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.markNoShow(request.pathParam("userId"));
+                  });
+          return Response.ok(EventView.of(event));
+        });
+
     // An organizer removes a guest. The guest is found among the event's registrations, as for
     // paid.
     router.delete(

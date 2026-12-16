@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import org.hibernate.LockMode;
@@ -47,13 +48,20 @@ public class Events {
           .formatted(SEARCH_TEXT);
 
   private final Database database;
+  private AllocationStrategy allocationStrategy = new FirstComeFirstServed();
 
   public Events(Database database) {
     this.database = database;
   }
 
+  /** Sets the allocation rule used whenever an event is loaded or changed. */
+  public void useAllocationStrategy(AllocationStrategy strategy) {
+    this.allocationStrategy = Objects.requireNonNull(strategy, "Allocation strategy is required");
+  }
+
   /** Saves a new event. Its poster must already be stored. */
   public void add(Event event) {
+    event.useAllocationStrategy(allocationStrategy);
     database.inTransaction(
         session -> {
           session.persist(event);
@@ -62,21 +70,28 @@ public class Events {
   }
 
   public Optional<Event> find(String id) {
-    return database.inTransaction(
-        session ->
-            session
-                .createSelectionQuery(SELECT_WITH_REGISTRATIONS + " where e.id = :id", Event.class)
-                .setParameter("id", id)
-                .uniqueResultOptional());
+    return database
+        .inTransaction(
+            session ->
+                session
+                    .createSelectionQuery(
+                        SELECT_WITH_REGISTRATIONS + " where e.id = :id", Event.class)
+                    .setParameter("id", id)
+                    .uniqueResultOptional())
+        .map(this::configure);
   }
 
   /** Every event, soonest first. */
   public List<Event> all() {
-    return database.inTransaction(
-        session ->
-            session
-                .createSelectionQuery(SELECT_WITH_REGISTRATIONS + EVENT_ORDER, Event.class)
-                .getResultList());
+    return database
+        .inTransaction(
+            session ->
+                session
+                    .createSelectionQuery(SELECT_WITH_REGISTRATIONS + EVENT_ORDER, Event.class)
+                    .getResultList())
+        .stream()
+        .map(this::configure)
+        .toList();
   }
 
   /** Public events and, for a signed-in viewer, their own drafts. */
@@ -171,7 +186,10 @@ public class Events {
               .createSelectionQuery(
                   SELECT_WITH_REGISTRATIONS + " where e.id in (:ids)" + order, Event.class)
               .setParameter("ids", ids)
-              .getResultList();
+              .getResultList()
+              .stream()
+              .map(this::configure)
+              .toList();
         });
   }
 
@@ -185,6 +203,7 @@ public class Events {
     return database.inTransaction(
         session -> {
           Optional<Event> event = lock(session, id);
+          event.ifPresent(this::configure);
           event.ifPresent(change);
           return event;
         });
@@ -227,6 +246,7 @@ public class Events {
     return database.inTransaction(
         session -> {
           Optional<Event> event = lock(session, id);
+          event.ifPresent(this::configure);
           event.ifPresent(
               stored -> {
                 check.accept(stored);
@@ -255,5 +275,10 @@ public class Events {
           .setParameter("id", bannerId)
           .executeUpdate();
     }
+  }
+
+  private Event configure(Event event) {
+    event.useAllocationStrategy(allocationStrategy);
+    return event;
   }
 }

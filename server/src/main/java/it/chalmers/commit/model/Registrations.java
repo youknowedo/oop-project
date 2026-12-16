@@ -1,5 +1,6 @@
 package it.chalmers.commit.model;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -35,9 +36,35 @@ public class Registrations {
     return registration;
   }
 
-  /** Removes the user's registration, queued or attending. Returns whether they had one. */
-  public boolean remove(User user) {
-    return registrations.removeIf(r -> isFor(r, user));
+  /** Cancels the user's registration without deleting it. Returns whether they had one. */
+  public boolean remove(User user, LocalDateTime now) {
+    Optional<Registration> registration = find(user);
+
+    if (registration.isEmpty()) {
+      return false;
+    }
+
+    registration.get().cancel(now);
+    return true;
+  }
+
+  /**
+   * Deletes every registration the user has, cancelled and no-shows too. Used when their account is
+   * deleted, so unlike {@link #remove} it leaves no history behind.
+   */
+  public void forget(User user) {
+    registrations.removeIf(r -> isFor(r, user));
+  }
+
+  /** Marks an attending registration as a no-show. */
+  public boolean markNoShow(String userId) {
+    Optional<Registration> registration =
+        registrations.stream()
+            .filter(r -> r.getUser().getId().equals(userId))
+            .filter(r -> r.getStatus() == RegistrationStatus.ATTENDING)
+            .findFirst();
+    registration.ifPresent(Registration::markNoShow);
+    return registration.isPresent();
   }
 
   /** The user's 1-based place in the admission order, or empty if they are not queued. */
@@ -84,9 +111,12 @@ public class Registrations {
     return next;
   }
 
-  /** The user's registration, queued or attending. */
+  /** The user's active registration, queued or attending. */
   public Optional<Registration> find(User user) {
-    return registrations.stream().filter(r -> isFor(r, user)).findFirst();
+    return registrations.stream()
+        .filter(Registration::isActive)
+        .filter(r -> isFor(r, user))
+        .findFirst();
   }
 
   // Compare IDs, so two User objects for the same person count as one.

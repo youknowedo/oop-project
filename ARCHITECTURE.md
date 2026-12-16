@@ -363,7 +363,7 @@ classDiagram
 **Weight.** It works like a grid penalty in motorsport: a user's weight is a number of places they drop from where they would otherwise start, based on past behaviour. The `WeightCalculator` computes it from the user's past registrations across all events, which it gets through the model-defined `RegistrationHistory` interface (implemented in `model`, see [Persistence and schema](#persistence-and-schema)):
 
 ```
-weight = min(maxWeight, noShowWeight * noShows + lateCancelWeight * lateCancels)
+weight = number of no-shows in a row, counting back from the user's latest finished event
 ```
 
 A registration's position in the queue is then:
@@ -374,12 +374,11 @@ score = arrivalIndex + weight(user)
 
 The queue is sorted by `score` (lowest first). Ties go to the earliest `createdAt`.
 
-Example: Alice signed up 1st but has 1 no-show (weight 3), Bob signed up 3rd with a clean record. Alice's score is 1 + 3 = 4 and Bob's is 3 + 0 = 3, so Bob is promoted first.
+Example: Alice signed up 1st but has 1 no-show in a row (weight 1), Bob signed up 3rd with a clean record. Alice's score is 1 + 1 = 2 and Bob's is 3 + 0 = 3, so Alice is still promoted first. With 3 no-shows in a row her score is 4 and Bob goes first.
 
 - A no-show is a registration with status `NO_SHOW`.
-- A late cancellation is a `CANCELLED` registration where `cancelledAt` is less than a cutoff before the event date.
-- Only recent history counts (e.g. the last 12 months), so users can recover.
-- `maxWeight` caps the penalty so nobody is pushed down forever.
+- Each no-show in a row is 1 point, with no cap. Attending a finished event (an `ATTENDING` registration the organizer did not mark as a no-show) resets the weight to 0, so users recover by showing up.
+- Cancelling, late or not, gives 0 points and leaves the streak unchanged, since it frees the spot for someone else.
 - Weight is never stored. It is calculated from the user's past registrations, so it cannot get out of sync. The score is recalculated whenever the queue changes.
 - TODO(team): choose the numbers (`noShowWeight`, `lateCancelWeight`, `maxWeight`, cutoff for "late", history window). Decide whether they are global settings or set per event.
 

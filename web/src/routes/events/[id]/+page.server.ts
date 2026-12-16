@@ -1,7 +1,7 @@
 import { dev } from '$app/env';
 import { fail } from '@sveltejs/kit';
 import { ApiError, actionError, signUpsCsvUrl } from '#lib/server/api.ts';
-import { closeSignUp, listSignUps, removeGuest, setPaid } from '#lib/server/events.ts';
+import { closeSignUp, listSignUps, markNoShow, removeGuest, setPaid } from '#lib/server/events.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // The sign-up list is for the people who run the event. The API answers 403 or 404 for everyone
@@ -57,6 +57,17 @@ export const actions = {
 		} catch (cause) {
 			const { status } = actionError(cause, url.pathname);
 			return fail(status, { message: 'Det gick inte att ta bort deltagaren.' });
+		}
+	},
+	// Marks an attendee as a no-show, which weighs on their place in later queues.
+	noShow: async ({ params, cookies, request, url }) => {
+		const userId = (await request.formData()).get('userId');
+		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
+		try {
+			await markNoShow(cookies, params.id, userId);
+		} catch (cause) {
+			const { status } = actionError(cause, url.pathname);
+			return fail(status, { message: 'Det gick inte att markera deltagaren som uteblivande.' });
 		}
 	}
 } satisfies Actions;

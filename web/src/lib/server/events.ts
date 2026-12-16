@@ -302,6 +302,14 @@ export async function setPaid(cookies: Cookies, eventId: string, userId: string,
 	});
 }
 
+// Marks an attendee as a no-show. The API only answers the event's organizers, and only after the
+// event has finished.
+export async function markNoShow(cookies: Cookies, eventId: string, userId: string) {
+	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/no-show`, {
+		method: 'POST'
+	});
+}
+
 // Removes a guest from the event. The API only lets the event's organizers do it.
 export async function removeGuest(cookies: Cookies, eventId: string, userId: string) {
 	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}`, {
