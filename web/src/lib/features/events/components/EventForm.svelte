@@ -9,7 +9,11 @@
 	import { listPath, manageList } from '../manage';
 	import { bannerTypes, eventCategories, maxBannerBytes } from '#lib/features/events/types.ts';
 	import QuestionsEditor from './QuestionsEditor.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Container from '#lib/components/layout/Container.svelte';
+	import PageTitle from '#lib/components/layout/PageTitle.svelte';
+	import PageIntro from '#lib/components/layout/PageIntro.svelte';
 	import type { EventFormValues } from '#lib/server/event-form.ts';
 	let {
 		initial,
@@ -69,19 +73,18 @@
 
 <svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — commit</title></svelte:head>
 
-<div class="page-container container-narrow container">
+<Container page narrow>
 	<Button
 		variant="link"
 		class="mb-8 h-auto px-0 text-(--ui-muted)"
-		href={listPath(manageList(page.url))}
-		><Icon name="arrow-left" size={17} />Till eventlistan</Button
+		href={listPath(manageList(page.url))}><ArrowLeft size={17} />Till eventlistan</Button
 	>
-	<h1 class="page-title">{editing ? 'Redigera event' : 'Lägg upp ett event'}</h1>
-	<p class="page-intro">
+	<PageTitle>{editing ? 'Redigera event' : 'Lägg upp ett event'}</PageTitle>
+	<PageIntro>
 		{editing
 			? 'Ändringarna visas i gästlistan när du sparar.'
 			: 'När du publicerar visas eventet direkt i gästernas eventlista.'}
-	</p>
+	</PageIntro>
 	<Card.Root class="mt-7">
 		<Card.Content class="p-4">
 			<form
@@ -357,9 +360,9 @@
 				>
 				<QuestionsEditor initial={values?.questions ?? []} locked={values?.hasSignUps ?? false} />
 				<Button type="submit" class="h-11 justify-self-start px-5 sm:col-span-2"
-					>{editing ? 'Spara ändringar' : 'Publicera event'} <Icon name="arrow" size={18} /></Button
+					>{editing ? 'Spara ändringar' : 'Publicera event'} <ArrowRight size={18} /></Button
 				>
 			</form>
 		</Card.Content>
 	</Card.Root>
-</div>
+</Container>

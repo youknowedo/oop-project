@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import Clock from '@lucide/svelte/icons/clock';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import { resolve } from '$app/paths';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
@@ -42,7 +44,7 @@
 			)}
 			aria-label={`Åtgärder för ${event.title}`}
 		>
-			<Icon name="ellipsis-vertical" size={18} />
+			<EllipsisVertical size={18} />
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="min-w-56">
 			{#if canEditEvent(event)}
@@ -96,10 +98,10 @@
 				class="pointer-events-none absolute top-[calc(var(--banner,0px)+--spacing(2))] left-2 z-10 flex flex-wrap gap-2"
 			>
 				{#if signUp?.status === 'ATTENDING'}
-					<span class={cn(tag, brandTag)}><Icon name="check" size={16} />Du har en plats</span>
+					<span class={cn(tag, brandTag)}><Check size={16} />Du har en plats</span>
 				{:else if signUp?.status === 'QUEUED'}
 					<span class={cn(tag, quietTag)}
-						><Icon name="clock" size={16} />I kön · plats {signUp.queuePosition}</span
+						><Clock size={16} />I kön · plats {signUp.queuePosition}</span
 					>
 				{/if}
 				{#if event.status === 'DRAFT'}<span class={cn(tag, quietTag)}>Utkast</span>{/if}

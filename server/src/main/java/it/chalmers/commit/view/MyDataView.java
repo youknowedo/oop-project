@@ -2,10 +2,10 @@ package it.chalmers.commit.view;
 
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.PrivacyNotice;
-import it.chalmers.commit.model.RegistrationStatus;
 import it.chalmers.commit.model.User;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Everything the app has stored about the current user, for the page where they see their data. The
@@ -37,17 +37,12 @@ public record MyDataView(
         events.stream()
             .flatMap(
                 event ->
-                    java.util.stream.Stream.concat(
-                            event.getAttendees().stream(), event.getQueue().stream())
+                    Stream.concat(event.getAttendees().stream(), event.getQueue().stream())
                         .filter(r -> r.getUser().equals(user))
                         .map(
                             r ->
                                 new RegistrationEntry(
-                                    event.getId(),
-                                    event.getName(),
-                                    r.getStatus() == RegistrationStatus.ATTENDING
-                                        ? "ATTENDING"
-                                        : "QUEUED")))
+                                    event.getId(), event.getName(), r.getStatus().name())))
             .toList();
     List<EventEntry> organized =
         events.stream()

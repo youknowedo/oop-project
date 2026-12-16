@@ -14,6 +14,7 @@ import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.OrganizerView;
 import it.chalmers.commit.view.UserView;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -73,6 +74,10 @@ public class UserController {
         request -> {
           User user = currentUser.of(request);
           UpdateMe update = request.body(UpdateMe.class);
+          if (update.foodPreferences() != null
+              && update.foodPreferences().stream().anyMatch(preference -> preference == null)) {
+            throw HttpException.badRequest("A food preference cannot be null");
+          }
           User saved =
               users
                   .update(user.getId(), stored -> apply(update, stored))
@@ -97,17 +102,21 @@ public class UserController {
           CurrentUser.requireOrganizer(user);
           EventSearch search = EventController.eventSearch(request);
           EventPage page = EventController.eventPage(request);
+          LocalDateTime now = LocalDateTime.now();
           return Response.ok(
-              events.searchOwnedBy(user, search, page).stream().map(EventView::of).toList());
+              events.searchOwnedBy(user, search, page, now).stream()
+                  .map(event -> EventView.of(event, now))
+                  .toList());
         });
 
     router.get(
         "/api/me/signups",
         request -> {
           User user = currentUser.of(request);
+          LocalDateTime now = LocalDateTime.now();
           return Response.ok(
               events.withRegistrationOf(user).stream()
-                  .flatMap(event -> MyRegistrationView.of(event, user).stream())
+                  .flatMap(event -> MyRegistrationView.of(event, user, now).stream())
                   .toList());
         });
   }

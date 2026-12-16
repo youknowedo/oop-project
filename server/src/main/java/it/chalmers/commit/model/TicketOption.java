@@ -1,5 +1,7 @@
 package it.chalmers.commit.model;
 
+import static it.chalmers.commit.model.Text.requireText;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -31,14 +33,17 @@ public class TicketOption {
   }
 
   void change(String name, int price) {
-    if (name == null || name.isBlank()) {
-      throw new IllegalArgumentException("Ticket name must not be blank");
-    }
+    validate(name, price);
+    this.name = name.strip();
+    this.price = price;
+  }
+
+  /** Throws {@link IllegalArgumentException} if a ticket cannot have the name or the price. */
+  static void validate(String name, int price) {
+    requireText(name, "Ticket name");
     if (price < 0) {
       throw new IllegalArgumentException("Ticket price cannot be negative");
     }
-    this.name = name.strip();
-    this.price = price;
   }
 
   public Long getId() {
