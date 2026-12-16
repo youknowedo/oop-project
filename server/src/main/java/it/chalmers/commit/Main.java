@@ -9,7 +9,9 @@ import it.chalmers.commit.controller.GammaLoginController;
 import it.chalmers.commit.controller.GroupController;
 import it.chalmers.commit.controller.HealthController;
 import it.chalmers.commit.controller.LogoutController;
+import it.chalmers.commit.controller.OrganizerController;
 import it.chalmers.commit.controller.SessionCookies;
+import it.chalmers.commit.controller.SignUpController;
 import it.chalmers.commit.controller.UserController;
 import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.controller.http.Server;
@@ -41,7 +43,9 @@ public class Main {
     SessionCookies cookies = new SessionCookies(loginSessions);
     CurrentUser currentUser = new CurrentUser(cookies);
     new LogoutController(cookies).register(router);
-    new EventController(currentUser, events, users).register(router);
+    new EventController(currentUser, events).register(router);
+    new OrganizerController(currentUser, events, users).register(router);
+    new SignUpController(currentUser, events).register(router);
     new UserController(currentUser, cookies, users, events).register(router);
     new AdminController(currentUser, events).register(router);
 

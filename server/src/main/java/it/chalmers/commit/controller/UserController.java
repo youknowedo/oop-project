@@ -95,8 +95,8 @@ public class UserController {
         request -> {
           User user = currentUser.of(request);
           CurrentUser.requireOrganizer(user);
-          EventSearch search = EventController.eventSearch(request);
-          EventPage page = EventController.eventPage(request);
+          EventSearch search = EventQuery.eventSearch(request);
+          EventPage page = EventQuery.eventPage(request);
           return Response.ok(
               events.searchOwnedBy(user, search, page).stream().map(EventView::of).toList());
         });
