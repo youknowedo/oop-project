@@ -3,7 +3,7 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { page } from '$app/state';
 	import { listPath, manageList } from '../manage';
@@ -36,6 +36,10 @@
 	let organizerOptions = $derived([
 		...new Set(initial?.organizer ? [initial.organizer, ...groups] : groups)
 	]);
+	// svelte-ignore state_referenced_locally
+	let organizer = $state(values?.organizer || (organizerOptions[0] ?? ''));
+	// svelte-ignore state_referenced_locally
+	let category = $state<string>(values?.category ?? eventCategories[0]);
 	// The start decides what the other two times may be. The browser then refuses an end that is not
 	// after the start and a last sign-up time that is not before it, and the server checks the same.
 	// svelte-ignore state_referenced_locally
@@ -154,31 +158,29 @@
 							value={values?.organizer ?? ''}
 						/>
 					{:else}
-						<NativeSelect.Root
-							id="organizer"
-							name="organizer"
-							class="w-full [&>select]:h-11"
-							required
-							value={values?.organizer || organizerOptions[0]}
-						>
-							{#each organizerOptions as organizer}<NativeSelect.Option value={organizer}
-									>{organizer}</NativeSelect.Option
-								>{/each}
-						</NativeSelect.Root>
+						<Select.Root type="single" name="organizer" required bind:value={organizer}>
+							<Select.Trigger id="organizer" class="w-full data-[size=default]:h-11"
+								>{organizer}</Select.Trigger
+							>
+							<Select.Content>
+								{#each organizerOptions as option}<Select.Item
+										value={option}
+										label={option}
+									/>{/each}
+							</Select.Content>
+						</Select.Root>
 					{/if}
 				</div>
 				<div class="grid content-start gap-2">
 					<Label for="category">Kategori</Label>
-					<NativeSelect.Root
-						id="category"
-						name="category"
-						class="w-full [&>select]:h-11"
-						value={values?.category ?? eventCategories[0]}
-					>
-						{#each eventCategories as category}<NativeSelect.Option value={category}
-								>{category}</NativeSelect.Option
-							>{/each}
-					</NativeSelect.Root>
+					<Select.Root type="single" name="category" bind:value={category}>
+						<Select.Trigger id="category" class="w-full data-[size=default]:h-11"
+							>{category}</Select.Trigger
+						>
+						<Select.Content>
+							{#each eventCategories as option}<Select.Item value={option} label={option} />{/each}
+						</Select.Content>
+					</Select.Root>
 				</div>
 				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="summary">Kort sammanfattning</Label>
