@@ -1,5 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import Container from '#lib/components/layout/Container.svelte';
+	import PageTitle from '#lib/components/layout/PageTitle.svelte';
+	import Panel from '#lib/components/layout/Panel.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	// Keep ?next= when posting to the login action.
@@ -9,48 +13,33 @@
 
 <svelte:head><title>Logga in — commit</title></svelte:head>
 
-<div class="page-container container-narrow container">
-	<section class="panel">
-		<h1 class="page-title">Logga in</h1>
-		{#if data.gammaFailed}
-			<p class="form-error" role="alert">Inloggningen med Gamma gick inte. Försök igen.</p>
-		{/if}
-		{#if data.gammaUrl}
-			<a class="button" href={data.gammaUrl}>Logga in med Gamma</a>
-		{:else}
-			<p>Inloggning med Gamma är inte påslagen på servern.</p>
-		{/if}
-		{#if data.devLogin}
-			{#if form?.message}<p class="form-error" role="alert">{form.message}</p>{/if}
-			<form method="POST" {action}>
-				<button class="button button-secondary" name="userId" value="student"
-					>Logga in som student</button
+<Container page narrow>
+	<section>
+		<Panel class="grid gap-[18px]">
+			<PageTitle>Logga in</PageTitle>
+			{#if data.gammaFailed}
+				<p class="text-(--danger)" role="alert">Inloggningen med Gamma gick inte. Försök igen.</p>
+			{/if}
+			{#if data.gammaUrl}
+				<Button class="h-11 justify-self-start px-5" href={data.gammaUrl}>Logga in med Gamma</Button
 				>
-				<button class="button button-secondary" name="userId" value="organizer"
-					>Logga in som arrangör</button
-				>
-				<button class="button button-secondary" name="userId" value="admin"
-					>Logga in som admin</button
-				>
-			</form>
-		{/if}
+			{:else}
+				<p>Inloggning med Gamma är inte påslagen på servern.</p>
+			{/if}
+			{#if data.devLogin}
+				{#if form?.message}<p class="text-(--danger)" role="alert">{form.message}</p>{/if}
+				<form class="flex flex-wrap gap-3" method="POST" {action}>
+					<Button type="submit" variant="outline" class="h-11 px-5" name="userId" value="student"
+						>Logga in som student</Button
+					>
+					<Button type="submit" variant="outline" class="h-11 px-5" name="userId" value="organizer"
+						>Logga in som arrangör</Button
+					>
+					<Button type="submit" variant="outline" class="h-11 px-5" name="userId" value="admin"
+						>Logga in som admin</Button
+					>
+				</form>
+			{/if}
+		</Panel>
 	</section>
-</div>
-
-<style>
-	section {
-		display: grid;
-		gap: 18px;
-	}
-	form {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
-	}
-	.button {
-		justify-self: start;
-	}
-	.form-error {
-		color: var(--danger);
-	}
-</style>
+</Container>

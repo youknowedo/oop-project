@@ -1,5 +1,8 @@
 <!-- What the app stores about a person and who can see it. Keep in step with ARCHITECTURE.md. -->
-<section class="info" aria-labelledby="stored-heading">
+<section
+	class="grid gap-3 text-[14px] [&_h2]:mt-2 [&_h2]:text-[18px] [&_ul]:grid [&_ul]:gap-2 [&_ul]:pl-5"
+	aria-labelledby="stored-heading"
+>
 	<h2 id="stored-heading">Vad som sparas om dig</h2>
 	<ul>
 		<li>
@@ -82,20 +85,3 @@
 		skapare.
 	</p>
 </section>
-
-<style>
-	.info {
-		display: grid;
-		gap: 12px;
-		font-size: 14px;
-	}
-	h2 {
-		margin-top: 8px;
-		font-size: 18px;
-	}
-	ul {
-		display: grid;
-		gap: 8px;
-		padding-left: 20px;
-	}
-</style>

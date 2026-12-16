@@ -1,5 +1,7 @@
 package it.chalmers.commit.model;
 
+import static it.chalmers.commit.model.Text.requireText;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
@@ -19,6 +21,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -103,6 +106,9 @@ public class Event {
   @OrderBy("id")
   private List<Registration> registrations = new ArrayList<>();
 
+  // The chosen queue rule is application configuration, not event data stored in the database.
+  private transient AllocationStrategy allocationStrategy = new FirstComeFirstServed();
+
   // The tickets guests choose between, in the order they were added. Empty means the event has one
   // price, in info. Loaded with the event, like the registrations.
   @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
@@ -141,7 +147,8 @@ public class Event {
       LocalDateTime endDate,
       int capacity,
       LocalDateTime signupOpens,
-      LocalDateTime signupDeadline) {
+      LocalDateTime signupDeadline,
+      LocalDateTime now) {
     this.id = requireText(id, "ID");
     this.poster = Objects.requireNonNull(poster, "Poster is required");
     this.organizers.add(poster);
@@ -154,11 +161,12 @@ public class Event {
         endDate,
         capacity,
         signupOpens,
-        signupDeadline);
+        signupDeadline,
+        now);
   }
 
-  public void cancelEvent() {
-    this.status = getStatus().cancel(LocalDateTime.now(), date);
+  public void cancelEvent(LocalDateTime now) {
+    this.status = statusAt(now).cancel(now, date);
   }
 
   // Apply the new capacity before promoting waiting guests into available spots.
@@ -174,13 +182,13 @@ public class Event {
       LocalDateTime endDate,
       int capacity,
       LocalDateTime signupOpens,
-      LocalDateTime signupDeadline) {
-    EventStatus currentStatus = getStatus();
-    LocalDateTime now = LocalDateTime.now();
+      LocalDateTime signupDeadline,
+      LocalDateTime now) {
+    EventStatus currentStatus = statusAt(now);
 
     currentStatus.requireEditable(now, this.date);
 
-    requireText(name, "Name");
+    String validName = requireText(name, "Name");
     Objects.requireNonNull(description, "Description is required");
     Objects.requireNonNull(info, "Event info is required");
     Objects.requireNonNull(date, "Event date is required");
@@ -207,7 +215,7 @@ public class Event {
     currentStatus.validateNewStartDate(now, date);
 
     changeTicketOptions(ticketOptions);
-    this.name = name;
+    this.name = validName;
     this.description = description;
     // With ticket options, the event's price is the lowest of them, so "from X kr" can be shown.
     this.info =
@@ -261,9 +269,10 @@ public class Event {
             "The ticket \"" + option.getName() + "\" has been chosen, so it cannot be removed");
       }
     }
-    // Throws for a blank name or a negative price, before anything is changed.
+    // Every option is checked before the first one is changed, so a bad one leaves them all as
+    // they were.
     for (TicketOptionChange change : changes) {
-      new TicketOption(change.name(), change.price());
+      TicketOption.validate(change.name(), change.price());
     }
 
     ticketOptions.removeIf(option -> !kept.contains(option));
@@ -280,21 +289,20 @@ public class Event {
   }
 
   // Events stores and removes the image the ID belongs to. Null removes the banner.
-  void changeBanner(String bannerId) {
-    getStatus().requireEditable(LocalDateTime.now(), date);
+  void changeBanner(String bannerId, LocalDateTime now) {
+    statusAt(now).requireEditable(now, date);
     this.bannerId = bannerId;
   }
 
-  public void publishEvent() {
-    this.status = getStatus().publish(LocalDateTime.now(), date);
+  public void publishEvent(LocalDateTime now) {
+    this.status = statusAt(now).publish(now, date);
   }
 
   // A draft is private to its organizer and the admins. Any other event has been published, so it
   // is public, also
   // after it is cancelled or finished. The viewer is null when nobody is logged in.
   public boolean isVisibleTo(User viewer) {
-    return getStatus() != EventStatus.DRAFT
-        || (viewer != null && (viewer.isAdmin() || isOrganizedBy(viewer)));
+    return !isDraft() || (viewer != null && (viewer.isAdmin() || isOrganizedBy(viewer)));
   }
 
   /** Whether the user may change the event and see who has signed up. */
@@ -328,15 +336,15 @@ public class Event {
     return capacity - registrations().attendees().size();
   }
 
-  public boolean canSignup() {
-    return getStatus().canSignup(LocalDateTime.now(), signupOpens, signupDeadline);
+  public boolean canSignup(LocalDateTime now) {
+    return statusAt(now).canSignup(now, signupOpens, signupDeadline);
   }
 
   /** Whether signups have not opened yet, so guests can be told when they will. */
-  public boolean isSignupUpcoming() {
-    return getStatus() == EventStatus.PUBLISHED
+  public boolean isSignupUpcoming(LocalDateTime now) {
+    return statusAt(now) == EventStatus.PUBLISHED
         && signupOpens != null
-        && LocalDateTime.now().isBefore(signupOpens);
+        && now.isBefore(signupOpens);
   }
 
   /** The most questions an event can have. */
@@ -348,9 +356,9 @@ public class Event {
    * questions. Giving the questions the event already has changes nothing, so a form that always
    * sends them can be saved. Questions are given the position they have in the list.
    */
-  public void replaceQuestions(List<SignUpQuestion> newQuestions) {
+  public void replaceQuestions(List<SignUpQuestion> newQuestions, LocalDateTime now) {
     Objects.requireNonNull(newQuestions, "Questions are required");
-    getStatus().requireEditable(LocalDateTime.now(), date);
+    statusAt(now).requireEditable(now, date);
     if (newQuestions.size() > MAX_QUESTIONS) {
       throw new IllegalArgumentException(
           "An event can have at most " + MAX_QUESTIONS + " questions");
@@ -384,14 +392,15 @@ public class Event {
   // Join the queue with the answers to the questions (question ID -> chosen values), then admit
   // right away if there is a free spot. The ticket option is the ID of one of the event's options,
   // or null if it has none.
-  public Registration signUp(User guest, Long ticketOptionId, Map<Long, List<String>> answers) {
-    if (!canSignup()) {
+  public Registration signUp(
+      User guest, Long ticketOptionId, Map<Long, List<String>> answers, LocalDateTime now) {
+    if (!canSignup(now)) {
       throw new IllegalStateException("Signups are closed for this event");
     }
 
     requireUserId(guest);
     Registration registration =
-        registrations().add(guest, chooseTicketOption(ticketOptionId), validAnswers(answers));
+        registrations().add(guest, chooseTicketOption(ticketOptionId), validAnswers(answers), now);
     fillAvailableSpots();
     return registration;
   }
@@ -425,25 +434,32 @@ public class Event {
     registration.setPaid(paid);
   }
 
-  private void requireEditableSignups() {
-    if (!getStatus().canCancelSignup(LocalDateTime.now(), date)) {
+  private void requireEditableSignups(LocalDateTime now) {
+    if (!statusAt(now).canCancelSignup(now, date)) {
       throw new IllegalStateException("Signups can only be changed before the event starts");
     }
   }
 
-  public void reorderQueue(List<Long> expectedOrder, List<Long> newOrder) {
-    requireEditableSignups();
+  public void reorderQueue(List<Long> expectedOrder, List<Long> newOrder, LocalDateTime now) {
+    requireEditableSignups(now);
     registrations().reorderQueue(expectedOrder, newOrder);
   }
 
-  // Remove the guest's registration and give any freed spot to the next in the queue.
-  public void cancelSignup(User guest) {
-    requireEditableSignups();
-    requireUserId(guest);
-    if (!registrations().remove(guest)) {
-      throw new IllegalArgumentException("User is not registered or queued");
+  // Any freed spot goes to the next in the queue.
+  // Cancel the guest's registration without deleting its history.
+  public void cancelSignup(User guest, LocalDateTime now) {
+    requireEditableSignups(now);
+    removeRegistrationOf(guest, now);
+  }
+
+  /** Marks an attendee as a no-show after the event has finished. */
+  public void markNoShow(String userId, LocalDateTime now) {
+    if (statusAt(now) != EventStatus.FINISHED) {
+      throw new IllegalStateException("No-shows can only be marked after the event has finished");
     }
-    fillAvailableSpots();
+    if (!registrations().markNoShow(userId)) {
+      throw new IllegalArgumentException("User is not an attendee at this event");
+    }
   }
 
   /**
@@ -451,9 +467,13 @@ public class Event {
    * {@link #cancelSignup} it works until the event is over, since the guest has not asked for it. A
    * freed spot goes to the next in the queue.
    */
-  public void removeGuest(User guest) {
+  public void removeGuest(User guest, LocalDateTime now) {
+    removeRegistrationOf(guest, now);
+  }
+
+  private void removeRegistrationOf(User guest, LocalDateTime now) {
     requireUserId(guest);
-    if (!registrations().remove(guest)) {
+    if (!registrations().remove(guest, now)) {
       throw new IllegalArgumentException("User is not registered or queued");
     }
     fillAvailableSpots();
@@ -466,7 +486,7 @@ public class Event {
    * next in the queue.
    */
   void forget(User user) {
-    registrations().remove(user);
+    registrations().forget(user);
     organizers.remove(user);
     if (user.equals(poster)) {
       poster = null;
@@ -505,7 +525,7 @@ public class Event {
           stored.stream()
               .filter(answer -> answer.questionId().equals(question.getId()))
               .map(SignUpAnswer::value)
-              .sorted(java.util.Comparator.comparingInt(question.getOptions()::indexOf))
+              .sorted(Comparator.comparingInt(question.getOptions()::indexOf))
               .toList();
       if (!values.isEmpty()) {
         answers.put(question.getId(), values);
@@ -523,20 +543,17 @@ public class Event {
 
   // Made on each use, so it works on the list Hibernate has filled in.
   private Registrations registrations() {
-    return new Registrations(registrations, new FirstComeFirstServed());
+    return new Registrations(registrations, allocationStrategy);
+  }
+
+  void useAllocationStrategy(AllocationStrategy strategy) {
+    this.allocationStrategy = Objects.requireNonNull(strategy, "Allocation strategy is required");
   }
 
   private static void requireUserId(User user) {
     Objects.requireNonNull(user, "User is required");
     // The same user must keep the same ID across instances and signup/cancellation calls.
     requireText(user.getId(), "User ID");
-  }
-
-  private static String requireText(String value, String field) {
-    if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(field + " must not be blank");
-    }
-    return value;
   }
 
   public String getId() {
@@ -592,9 +609,18 @@ public class Event {
     return capacity;
   }
 
-  public EventStatus getStatus() {
-    this.status = this.status.atTime(LocalDateTime.now(), endDate);
-    return this.status;
+  /**
+   * The event's status at the given time. A published event is finished from its end time on. That
+   * follows from the clock, so it is worked out on every call and never stored: the column says
+   * {@code PUBLISHED} until something else changes it.
+   */
+  public EventStatus statusAt(LocalDateTime now) {
+    return status.atTime(now, endDate);
+  }
+
+  /** Whether the event has never been published. Time does not change this. */
+  public boolean isDraft() {
+    return status == EventStatus.DRAFT;
   }
 
   public List<SignUpQuestion> getQuestions() {
@@ -604,6 +630,11 @@ public class Event {
   // Immutable snapshots keep callers from bypassing signup rules.
   public List<Registration> getAttendees() {
     return registrations().attendees();
+  }
+
+  /** All registrations, including cancelled and no-show records, for history queries. */
+  public List<Registration> getRegistrations() {
+    return List.copyOf(registrations);
   }
 
   // The queue in the order guests will be admitted.
