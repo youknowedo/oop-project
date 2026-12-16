@@ -249,6 +249,20 @@
 						>Lämna tomt för att hålla anmälan öppen tills eventet börjar.</span
 					>
 				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="allocationStrategy">Turordning för väntelistan</Label>
+					<NativeSelect.Root
+						id="allocationStrategy"
+						name="allocationStrategy"
+						class="w-full sm:max-w-md [&>select]:h-11"
+						value={values?.allocationStrategy ?? 'FIRST_COME_FIRST_SERVED'}
+					>
+						<NativeSelect.Option value="FIRST_COME_FIRST_SERVED"
+							>Först till kvarn</NativeSelect.Option
+						>
+						<NativeSelect.Option value="WEIGHTED">Viktad fördelning</NativeSelect.Option>
+					</NativeSelect.Root>
+				</div>
 				<div class="grid content-start gap-2">
 					<Label for="capacity">Antal platser</Label>
 					<Input

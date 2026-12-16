@@ -22,6 +22,7 @@ export interface EventFilters {
 // 'upcoming' means that sign-up has not opened yet.
 export type RegistrationStatus = 'upcoming' | 'open' | 'full' | 'closed';
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'FINISHED';
+export type AllocationMethod = 'FIRST_COME_FIRST_SERVED' | 'WEIGHTED';
 
 // Mirrors EventStatus.canEdit in the server's model.
 export function canEditEvent(event: StudentEvent): boolean {
@@ -96,6 +97,7 @@ export interface StudentEvent {
 	price: number | null;
 	registrationStatus: RegistrationStatus;
 	capacity: number;
+	allocationStrategy: AllocationMethod;
 	spotsLeft: number;
 	// Null when sign-up opens as soon as the event is published.
 	registrationOpens: string | null;

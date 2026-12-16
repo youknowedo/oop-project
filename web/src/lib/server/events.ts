@@ -5,6 +5,7 @@ import {
 	eventCategoryLabels,
 	type EventCategory,
 	type EventCategoryCode,
+	type AllocationMethod,
 	type EventStatus,
 	type MySignUp,
 	type Organizer,
@@ -35,6 +36,7 @@ export interface EventBody {
 	date: string;
 	endDate: string;
 	capacity: number;
+	allocationStrategy: AllocationMethod;
 	signupOpens: string | null;
 	signupDeadline: string | null;
 }
@@ -52,6 +54,7 @@ interface ApiEvent extends Omit<
 	signupOpens: string | null;
 	signupDeadline: string;
 	availableSpots: number;
+	allocationStrategy: AllocationMethod;
 	signupOpen: boolean;
 	signupUpcoming: boolean;
 	bannerId?: string;
@@ -91,6 +94,7 @@ function toEvent(event: ApiEvent): StudentEvent {
 					? 'open'
 					: 'full',
 		capacity: event.capacity,
+		allocationStrategy: event.allocationStrategy,
 		spotsLeft: event.availableSpots,
 		registrationOpens: event.signupOpens ? instant(event.signupOpens) : null,
 		registrationDeadline: instant(event.signupDeadline),
@@ -235,6 +239,7 @@ export async function closeSignUp(cookies: Cookies, id: string) {
 		date: event.date,
 		endDate: event.endDate,
 		capacity: event.capacity,
+		allocationStrategy: event.allocationStrategy,
 		// Closing sign-up now also drops an opening time that has not come yet.
 		signupOpens: null,
 		signupDeadline: localDateTime(new Date().toISOString())

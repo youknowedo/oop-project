@@ -20,7 +20,7 @@ import it.chalmers.commit.model.RegistrationHistory;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.model.WeightCalculator;
 import it.chalmers.commit.model.Weighted;
-import it.chalmers.commit.persistence.EventRegistrationHistory;
+import it.chalmers.commit.model.EventRegistrationHistory;
 import java.io.IOException;
 import java.util.Optional;
 import java.util.TimeZone;

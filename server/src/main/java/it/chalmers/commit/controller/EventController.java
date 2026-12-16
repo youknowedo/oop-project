@@ -4,6 +4,7 @@ import it.chalmers.commit.controller.http.HttpException;
 import it.chalmers.commit.controller.http.Request;
 import it.chalmers.commit.controller.http.Response;
 import it.chalmers.commit.controller.http.Router;
+import it.chalmers.commit.model.AllocationMethod;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.EventBanner;
 import it.chalmers.commit.model.EventCategory;
@@ -61,7 +62,8 @@ public class EventController {
       LocalDateTime endDate,
       int capacity,
       LocalDateTime signupOpens,
-      LocalDateTime signupDeadline) {
+      LocalDateTime signupDeadline,
+      AllocationMethod allocationStrategy) {
 
     EventInfo info() {
       return new EventInfo(
@@ -150,7 +152,10 @@ public class EventController {
                   body.endDate(),
                   body.capacity(),
                   body.signupOpens(),
-                  body.signupDeadline());
+                  body.signupDeadline(),
+                  body.allocationStrategy() == null
+                      ? AllocationMethod.FIRST_COME_FIRST_SERVED
+                      : body.allocationStrategy());
           events.add(event);
           return Response.created(EventView.of(event));
         });
@@ -182,7 +187,8 @@ public class EventController {
                         body.endDate(),
                         body.capacity(),
                         body.signupOpens(),
-                        body.signupDeadline());
+                        body.signupDeadline(),
+                        body.allocationStrategy());
                   });
           return Response.ok(EventView.of(event));
         });

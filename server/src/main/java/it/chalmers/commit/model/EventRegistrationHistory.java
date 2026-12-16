@@ -1,4 +1,4 @@
-package it.chalmers.commit.persistence;
+package it.chalmers.commit.model;
 
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Events;
