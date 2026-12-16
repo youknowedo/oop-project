@@ -230,14 +230,15 @@ classDiagram
         +cancelEvent(now)
         +signUp(User, ticketOptionId, answers, now) Registration
         +cancelSignup(User, now)
-        +removeGuest(User)
+        +removeGuest(User, now)
+        +markNoShow(userId, now)
         +getAttendees() List~Registration~
         +getQueue() List~Registration~
     }
     class Registrations {
         -AllocationStrategy strategy
-        +add(User, TicketOption, answers) Registration
-        +remove(User) boolean
+        +add(User, TicketOption, answers, now) Registration
+        +remove(User, now) boolean
         +admitNext() Registration
         +attendees() List~Registration~
         +queue() List~Registration~
@@ -245,6 +246,8 @@ classDiagram
     class Registration {
         -String id
         -RegistrationStatus status
+        -DateTime createdAt
+        -DateTime cancelledAt
     }
 
     User "1" -- "*" Event : organizes
@@ -253,7 +256,7 @@ classDiagram
     Registrations "1" *-- "*" Registration : contains
 ```
 
-Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED). Planned, not implemented: the registration statuses `CANCELLED` and `NO_SHOW`, with a way for an organizer to mark a no-show and `createdAt` and `cancelledAt` times on `Registration`.
+Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
 
 - **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. No endpoint or page gives out the role: set it in the database with `update users set role = 'ADMIN' where id = '<gamma id>';`. A Gamma login leaves it as it is.
 - **An event can have several organizers.** They are users with the `ORGANIZER` or `ADMIN` role, kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is only the label guests see and has nothing to do with access.
@@ -267,7 +270,7 @@ Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANC
 - **Illegal changes are rejected by the model itself**, for example signing up twice or cancelling a sign-up that does not exist.
 - **Time is passed in.** Methods that depend on the current time take it as a parameter, so the model never reads the system clock and tests can choose the time. The controllers read the clock and pass it on, also to the views.
 
-There are no repository interfaces: the collection classes `Events` and `Users` load and save through Hibernate directly. The only interface other code would implement is the planned `NotificationObserver` (see [Notifications](#notifications-observer)).
+There are no repository interfaces: the collection classes `Events` and `Users` load and save through Hibernate directly. The model defines `RegistrationHistory` for the weighted queue (see [Allocation](#allocation-strategy)), and `NotificationObserver` is planned (see [Notifications](#notifications-observer)).
 
 ### State machines
 
@@ -281,13 +284,14 @@ stateDiagram-v2
     [*] --> QUEUED : event full
     QUEUED --> ATTENDING : promoted
     [*] --> ATTENDING : spot free
-    QUEUED --> [*] : leaves queue
-    ATTENDING --> [*] : cancels
+    QUEUED --> CANCELLED : leaves queue
+    ATTENDING --> CANCELLED : cancels
+    ATTENDING --> NO_SHOW : did not show up
+    CANCELLED --> [*]
+    NO_SHOW --> [*]
 ```
 
-A registration that is cancelled or removed is deleted. When it was an attending one, the next one in the queue is promoted.
-
-Planned, not implemented: keeping cancelled registrations as `CANCELLED`, and a `NO_SHOW` status that the organizer sets after the event.
+A registration that is cancelled, or removed by an organizer, is kept as `CANCELLED`. When it was an attending one, the next one in the queue is promoted. `NO_SHOW` is set by the organizer after the event. Deleting an account deletes the user's registrations.
 
 **Event**
 
@@ -313,9 +317,7 @@ Editing a published event does not change its status. Only a draft can be delete
 
 ### Allocation (Strategy)
 
-How spots are given out is behind an interface, so the rule can change without touching the rest. The event's `Registrations` holds it as an `AllocationStrategy` object. First come, first served is the only strategy so far.
-
-Planned, not implemented: the `Weighted` strategy with `WeightCalculator` and `RegistrationHistory`, and letting the organizer pick a strategy per event.
+How spots are given out is behind an interface, so the rule can change without touching the rest. The event's `Registrations` holds it as an `AllocationStrategy` object. The server uses `Weighted` for every event, set in `Main`. Planned, not implemented: letting the organizer pick a strategy per event.
 
 ```mermaid
 classDiagram
@@ -339,12 +341,12 @@ classDiagram
 ```
 
 - **FirstComeFirstServed:** orders the `QUEUED` registrations by arrival (their ID), except that an order saved by an organizer comes first.
-- **Weighted (planned, optional):** a weighted queue. People still join in sign-up order, but each user's weight bumps them down the queue, so reliable users move ahead of unreliable ones who signed up earlier. The strategy returns the queue sorted this way, so a user's queue position and who is promoted next always agree.
+- **Weighted:** a weighted queue. People still join in sign-up order, but each user's weight bumps them down the queue, so reliable users move ahead of unreliable ones who signed up earlier. The strategy returns the queue sorted this way, so a user's queue position and who is promoted next always agree.
 
 **Weight.** It works like a grid penalty in motorsport: a user's weight is a number of places they drop from where they would otherwise start, based on past behaviour. The `WeightCalculator` computes it from the user's past registrations across all events, which it gets through the model-defined `RegistrationHistory` interface (implemented in `model`, see [Persistence and schema](#persistence-and-schema)):
 
 ```
-weight = min(maxWeight, noShowWeight * noShows + lateCancelWeight * lateCancels)
+weight = number of no-shows in a row, counting back from the user's latest finished event
 ```
 
 A registration's position in the queue is then:
@@ -355,12 +357,11 @@ score = arrivalIndex + weight(user)
 
 The queue is sorted by `score` (lowest first). Ties go to the earliest sign-up.
 
-Example: Alice signed up 1st but has 1 no-show (weight 3), Bob signed up 3rd with a clean record. Alice's score is 1 + 3 = 4 and Bob's is 3 + 0 = 3, so Bob is promoted first.
+Example: Alice signed up 1st but has 1 no-show in a row (weight 1), Bob signed up 3rd with a clean record. Alice's score is 1 + 1 = 2 and Bob's is 3 + 0 = 3, so Alice is still promoted first. With 3 no-shows in a row her score is 4 and Bob goes first.
 
 - A no-show is a registration with status `NO_SHOW`.
-- A late cancellation is a `CANCELLED` registration where `cancelledAt` is less than a cutoff before the event date.
-- Only recent history counts (e.g. the last 12 months), so users can recover.
-- `maxWeight` caps the penalty so nobody is pushed down forever.
+- Each no-show in a row is 1 point, with no cap. Attending a finished event (an `ATTENDING` registration the organizer did not mark as a no-show) resets the weight to 0, so users recover by showing up.
+- Cancelling, late or not, gives 0 points and leaves the streak unchanged, since it frees the spot for someone else.
 - Weight is never stored. It is calculated from the user's past registrations, so it cannot get out of sync. The score is recalculated whenever the queue changes.
 - TODO(team): choose the numbers (`noShowWeight`, `lateCancelWeight`, `maxWeight`, cutoff for "late", history window). Decide whether they are global settings or set per event.
 
@@ -409,7 +410,7 @@ There is one thing to keep in sync: the database schema with the entity classes 
 - **Database access goes through `Database.inTransaction`.** Collection classes such as `Events` live in `model`. Controllers and views receive domain objects and never use Hibernate sessions.
 - **Changes to an event go through `Events.update`** (or `Events.deleteOrCancel`). It locks the event's row until the transaction ends, so changes to the same event run one at a time, also across several server processes, and two people cannot both get the last spot. An event returned by `Events` is a copy: changing it saves nothing.
 - **Order of arrival is the registration's ID**, which the database counts up. The queue order therefore survives a restart.
-- **Cross-event history will live in `model` too.** The `WeightCalculator` in the planned weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. A separate model class (for example `RegistrationHistory`) will query it.
+- **Cross-event history lives outside the aggregate.** The `WeightCalculator` in the weighted queue needs a user's past registrations across all events, which is not part of any `Event` aggregate. It gets them through the `RegistrationHistory` interface.
 - **Rejected: a separate persistence layer with hand-written entities and mappers.** It keeps the model free of annotations, but doubles the classes. We chose less code over a model with no framework imports.
 
 ### Sign-up questions

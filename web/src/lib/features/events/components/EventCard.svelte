@@ -1,7 +1,9 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { resolve } from '$app/paths';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import Clock from '@lucide/svelte/icons/clock';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Ticket from '@lucide/svelte/icons/ticket';
 	import Countdown from './Countdown.svelte';
 	import {
 		formatDay,
@@ -41,7 +43,7 @@
 				class="flex aspect-3/1 w-full items-center justify-center border-b bg-muted text-muted-foreground"
 				aria-hidden="true"
 			>
-				<Icon name="ticket" size={40} />
+				<Ticket size={40} />
 			</div>{/if}
 		<Card.Content class="flex flex-1 flex-col p-6">
 			<div class="mb-5 flex items-center gap-4">
@@ -63,11 +65,9 @@
 
 			<div class="mt-auto flex flex-wrap items-center gap-4 text-xs text-(--ui-muted)">
 				<span class="inline-flex items-center gap-1.5"
-					><Icon name="clock" size={15} />{formatTime(event.startsAt)}</span
+					><Clock size={15} />{formatTime(event.startsAt)}</span
 				>
-				<span class="inline-flex items-center gap-1.5"
-					><Icon name="pin" size={15} />{event.location}</span
-				>
+				<span class="inline-flex items-center gap-1.5"><MapPin size={15} />{event.location}</span>
 				<span class="font-semibold whitespace-nowrap text-(--ink)"
 					>{formatPriceRange(event.price, event.ticketOptions)}</span
 				>

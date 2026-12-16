@@ -105,6 +105,9 @@ public class Event {
   @OrderBy("id")
   private List<Registration> registrations = new ArrayList<>();
 
+  // The chosen queue rule is application configuration, not event data stored in the database.
+  private transient AllocationStrategy allocationStrategy = new FirstComeFirstServed();
+
   // The tickets guests choose between, in the order they were added. Empty means the event has one
   // price, in info. Loaded with the event, like the registrations.
   @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
@@ -381,7 +384,7 @@ public class Event {
 
     requireUserId(guest);
     Registration registration =
-        registrations().add(guest, chooseTicketOption(ticketOptionId), validAnswers(answers));
+        registrations().add(guest, chooseTicketOption(ticketOptionId), validAnswers(answers), now);
     fillAvailableSpots();
     return registration;
   }
@@ -426,10 +429,21 @@ public class Event {
     registrations().reorderQueue(expectedOrder, newOrder);
   }
 
-  // Remove the guest's registration and give any freed spot to the next in the queue.
+  // Any freed spot goes to the next in the queue.
+  // Cancel the guest's registration without deleting its history.
   public void cancelSignup(User guest, LocalDateTime now) {
     requireEditableSignups(now);
-    removeRegistrationOf(guest);
+    removeRegistrationOf(guest, now);
+  }
+
+  /** Marks an attendee as a no-show after the event has finished. */
+  public void markNoShow(String userId, LocalDateTime now) {
+    if (statusAt(now) != EventStatus.FINISHED) {
+      throw new IllegalStateException("No-shows can only be marked after the event has finished");
+    }
+    if (!registrations().markNoShow(userId)) {
+      throw new IllegalArgumentException("User is not an attendee at this event");
+    }
   }
 
   /**
@@ -437,13 +451,13 @@ public class Event {
    * {@link #cancelSignup} it works until the event is over, since the guest has not asked for it. A
    * freed spot goes to the next in the queue.
    */
-  public void removeGuest(User guest) {
-    removeRegistrationOf(guest);
+  public void removeGuest(User guest, LocalDateTime now) {
+    removeRegistrationOf(guest, now);
   }
 
-  private void removeRegistrationOf(User guest) {
+  private void removeRegistrationOf(User guest, LocalDateTime now) {
     requireUserId(guest);
-    if (!registrations().remove(guest)) {
+    if (!registrations().remove(guest, now)) {
       throw new IllegalArgumentException("User is not registered or queued");
     }
     fillAvailableSpots();
@@ -456,7 +470,7 @@ public class Event {
    * next in the queue.
    */
   void forget(User user) {
-    registrations().remove(user);
+    registrations().forget(user);
     organizers.remove(user);
     if (user.equals(poster)) {
       poster = null;
@@ -513,7 +527,11 @@ public class Event {
 
   // Made on each use, so it works on the list Hibernate has filled in.
   private Registrations registrations() {
-    return new Registrations(registrations, new FirstComeFirstServed());
+    return new Registrations(registrations, allocationStrategy);
+  }
+
+  void useAllocationStrategy(AllocationStrategy strategy) {
+    this.allocationStrategy = Objects.requireNonNull(strategy, "Allocation strategy is required");
   }
 
   private static void requireUserId(User user) {
@@ -596,6 +614,11 @@ public class Event {
   // Immutable snapshots keep callers from bypassing signup rules.
   public List<Registration> getAttendees() {
     return registrations().attendees();
+  }
+
+  /** All registrations, including cancelled and no-show records, for history queries. */
+  public List<Registration> getRegistrations() {
+    return List.copyOf(registrations);
   }
 
   // The queue in the order guests will be admitted.
