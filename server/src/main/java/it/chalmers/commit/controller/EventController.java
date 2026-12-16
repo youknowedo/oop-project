@@ -369,12 +369,7 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    User guest =
-                        Stream.concat(stored.getAttendees().stream(), stored.getQueue().stream())
-                            .map(Registration::getUser)
-                            .filter(registered -> registered.getId().equals(guestId))
-                            .findFirst()
-                            .orElseThrow(() -> HttpException.notFound("Registration not found"));
+                    User guest = registeredGuest(stored, guestId);
                     stored.markPaid(guest, body.paid());
                   });
           return Response.ok(RegistrationsView.of(event));
@@ -393,12 +388,7 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    User guest =
-                        Stream.concat(stored.getAttendees().stream(), stored.getQueue().stream())
-                            .map(Registration::getUser)
-                            .filter(registered -> registered.getId().equals(guestId))
-                            .findFirst()
-                            .orElseThrow(() -> HttpException.notFound("Registration not found"));
+                    User guest = registeredGuest(stored, guestId);
                     stored.removeGuest(guest);
                   });
           return Response.ok(RegistrationsView.of(event));
@@ -424,6 +414,15 @@ public class EventController {
                   "text/csv; charset=utf-8", RegistrationsCsv.of(RegistrationsView.of(event)))
               .withHeader("Content-Disposition", "attachment; filename=\"anmalda.csv\"");
         });
+  }
+
+  /** The user with the ID, if they attend the event or are in its queue. Otherwise 404. */
+  private static User registeredGuest(Event event, String userId) {
+    return Stream.concat(event.getAttendees().stream(), event.getQueue().stream())
+        .map(Registration::getUser)
+        .filter(registered -> registered.getId().equals(userId))
+        .findFirst()
+        .orElseThrow(() -> HttpException.notFound("Registration not found"));
   }
 
   /** The answers in a sign-up request, by question ID. No body means no answers. */
