@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import * as Avatar from '#lib/components/ui/avatar/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
+	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { User } from '#lib/features/users/types.ts';
 
 	let { user }: { user: User } = $props();
@@ -69,4 +71,9 @@
 	</DropdownMenu.Content>
 </DropdownMenu.Root>
 
-<form bind:this={logout} method="POST" action={`${resolve('/login')}?/logout`} hidden></form>
+<form
+	bind:this={logout}
+	method="POST"
+	action={withNext(`${resolve('/login')}?/logout`, currentPath(page.url))}
+	hidden
+></form>

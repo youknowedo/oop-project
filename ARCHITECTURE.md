@@ -90,7 +90,7 @@ Gamma at `https://auth.chalmers.it` is an OpenID Connect provider. The server us
 - Gamma redirects back to `GET /api/login/gamma/callback`. The server checks `state` against the cookie, exchanges the code at `/oauth2/token` (client secret sent with HTTP Basic), and reads `/oauth2/userinfo`.
 - The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`. The name is `given_name` and `family_name` (Gamma's `name` claim also holds the nick, so it is only a fallback), and the nick is `nickname` (or `cid`). Every later login stores both from Gamma again, and leaves the role as it is. Users cannot change either in the app. The `email` claim is also stored on every login. It is not returned by the API.
 - The address of the profile picture (`picture`) is stored at every login, because it changes when the user changes their picture. The picture itself stays at Gamma, and the browser loads it from there.
-- On success the server starts a session as for any login and redirects to `WEB_ORIGIN/`. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/login?gamma=failed`.
+- On success the server starts a session as for any login and redirects to the page given as `?next=` when the login started, or to `WEB_ORIGIN/`. Only paths on the web app are followed. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/login?gamma=failed`, with the same `next` for another try.
 
 Settings:
 

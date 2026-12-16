@@ -3,17 +3,16 @@ import { dev } from '$app/env';
 import { resolve } from '$app/paths';
 import { ApiError, devLoginEnabled, gammaLoginEnabled, gammaLoginUrl } from '#lib/server/api.ts';
 import { devLogin, logOut } from '#lib/server/session.ts';
+import { nextPath, returnPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-// Only follow paths on this site, so a crafted link cannot send someone elsewhere after login.
-function returnPath(next: string | null) {
-	return next && /^\/(?![/\\])[\w\-./%]*$/.test(next) ? next : resolve('/');
-}
+// Pages that are still there for someone who logged out. Logging out anywhere else goes home.
+const publicPage = /^\/(?:privacy|events\/[^/?#]+)?(?:[?#]|$)/;
 
 export const load: PageServerLoad = async ({ url }) => {
 	const [gamma, devLoginOn] = await Promise.all([gammaLoginEnabled(), devLoginEnabled()]);
 	return {
-		gammaUrl: gamma ? gammaLoginUrl(dev, url.searchParams.get('next')) : null,
+		gammaUrl: gamma ? gammaLoginUrl(dev, nextPath(url)) : null,
 		devLogin: devLoginOn,
 		// The API sends the browser back here with ?gamma=failed if Gamma refused or the user cancelled.
 		gammaFailed: url.searchParams.get('gamma') === 'failed'
@@ -30,10 +29,11 @@ export const actions = {
 			if (!(error instanceof ApiError) || error.status !== 404) throw error;
 			return fail(404, { message: 'Testinloggningen är avstängd på servern.' });
 		}
-		redirect(303, returnPath(url.searchParams.get('next')));
+		redirect(303, returnPath(url, resolve('/')));
 	},
-	logout: async ({ cookies }) => {
+	logout: async ({ cookies, url }) => {
 		await logOut(cookies);
-		redirect(303, resolve('/'));
+		const next = nextPath(url);
+		redirect(303, next && publicPage.test(next) ? next : resolve('/'));
 	}
 } satisfies Actions;

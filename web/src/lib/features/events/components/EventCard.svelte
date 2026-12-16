@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import Clock from '@lucide/svelte/icons/clock';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import Ticket from '@lucide/svelte/icons/ticket';
@@ -12,6 +13,7 @@
 		formatPriceRange,
 		registrationLabels
 	} from '../format';
+	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { StudentEvent } from '../types';
 	import { fromQuery, type ManageList } from '../manage';
 	// list is where the edit page of a draft leads back to.
@@ -22,7 +24,10 @@
 	id={`event-${event.id}`}
 	class="block min-w-0 rounded-xl no-underline target:outline-2 target:outline-offset-3 target:outline-(--brand-dark)"
 	href={event.status === 'DRAFT'
-		? resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list)
+		? withNext(
+				resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list),
+				currentPath(page.url)
+			)
 		: resolve('/events/[id]', { id: event.id })}
 >
 	<Card.Root class="h-full gap-0 py-0 wrap-anywhere transition-shadow hover:ring-foreground">

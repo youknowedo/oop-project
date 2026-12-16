@@ -1,6 +1,7 @@
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
 import type { ManageList } from '#lib/features/events/manage.ts';
+import { atEvent, currentPath, returnPath } from '#lib/return-path.ts';
 import { actionError } from './api.ts';
 import { closeSignUp } from './events.ts';
 import { requireAdmin, requireOrganizer } from './session.ts';
@@ -15,9 +16,9 @@ export function closeSignUpAction(list: ManageList) {
 		try {
 			await closeSignUp(cookies, id);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Anmälan kunde inte stängas. Försök igen.' });
 		}
-		redirect(303, `${resolve(`/${list}`)}#event-${id}`);
+		redirect(303, atEvent(returnPath(url, currentPath(url)), id));
 	};
 }
