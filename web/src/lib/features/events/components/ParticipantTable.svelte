@@ -29,6 +29,7 @@
 		sortable = false,
 		paymentStatus = false,
 		removable = false,
+		list = 'attendees',
 		noShowable = false,
 		eventId = ''
 	}: {
@@ -41,6 +42,8 @@
 		paymentStatus?: boolean;
 		// Adds a column with a menu for taking a person off the list.
 		removable?: boolean;
+		// Which list the people are in, since the API removes from the attendees and the queue apart.
+		list?: 'attendees' | 'queue';
 		// Adds "Uteblev" to that menu. Only for a finished event.
 		noShowable?: boolean;
 		eventId?: string;
@@ -156,7 +159,8 @@
 				action={`/events/${encodeURIComponent(eventId)}?/removeGuest`}
 				use:enhance
 			>
-				<input type="hidden" name="userId" value={person.userId} />
+				<input type="hidden" name="registrationId" value={person.registrationId} />
+				<input type="hidden" name="list" value={list} />
 				<DropdownMenu.Item variant="destructive" class="w-full">
 					{#snippet child({ props })}
 						<button {...props} type="submit">Ta bort från eventet</button>
