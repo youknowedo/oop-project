@@ -35,12 +35,11 @@ export function canEditEvent(event: StudentEvent): boolean {
 // they organize.
 export function canManageEvent(
 	event: StudentEvent,
-	user: { id: string; role: 'STUDENT' | 'ORGANIZER' | 'ADMIN' } | null | undefined
+	user:
+		{ id: string; role: 'STUDENT' | 'ORGANIZER' | 'ADMIN'; canOrganize: boolean } | null | undefined
 ): boolean {
 	if (!user) return false;
-	return (
-		user.role === 'ADMIN' || (user.role === 'ORGANIZER' && event.organizerIds.includes(user.id))
-	);
+	return user.role === 'ADMIN' || (user.canOrganize && event.organizerIds.includes(user.id));
 }
 
 // Mirrors EventBanner in the server's model.

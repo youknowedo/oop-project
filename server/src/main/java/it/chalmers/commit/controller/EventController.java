@@ -158,6 +158,7 @@ public class EventController {
           CurrentUser.requireOrganizer(user);
           EventBody body = request.body(EventBody.class);
           body.requireComplete();
+          requireOrganizerName(user, body.info());
           Event event =
               new Event(
                   UUID.randomUUID().toString(),
@@ -196,6 +197,10 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
+                    // Another organizer's choice of group can stay as it is.
+                    if (!body.info().organizer().equals(stored.getInfo().organizer())) {
+                      requireOrganizerName(user, body.info());
+                    }
                     admittedUserIds.addAll(
                         stored.updateEvent(
                             body.name(),
@@ -215,7 +220,8 @@ public class EventController {
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
-    // Creating and publishing are separate steps, so an event starts out as a private draft.
+    // Creating and publishing are separate steps, so an event starts out as a
+    // private draft.
     router.post(
         "/api/events/{id}/publish",
         request -> {
@@ -307,14 +313,16 @@ public class EventController {
               Optional.ofNullable(event.getBannerId())
                   .flatMap(events::banner)
                   .orElseThrow(() -> HttpException.notFound("The event has no banner"));
-          // Private, because a draft's banner is only for its organizer. The web app adds the
+          // Private, because a draft's banner is only for its organizer. The web app adds
+          // the
           // banner's ID to the URL, so a new banner is not hidden by a cached old one.
           return Response.file(banner.getContentType(), banner.getData())
               .withHeader("Cache-Control", "private, max-age=86400")
               .withHeader("X-Content-Type-Options", "nosniff");
         });
 
-    // The questions are replaced as a whole, so the organizer's form can always send all of them.
+    // The questions are replaced as a whole, so the organizer's form can always
+    // send all of them.
     router.put(
         "/api/events/{id}/questions",
         request -> {
@@ -346,6 +354,13 @@ public class EventController {
               userId,
               "Öppen anmälan för " + eventName,
               "Nu kan du anmäla dig till " + eventName + "!"));
+    }
+  }
+
+  /** Answers 403 if the user may not put the event's organizer name on an event. */
+  private static void requireOrganizerName(User user, EventInfo info) {
+    if (!user.canOrganizeAs(info.organizer())) {
+      throw HttpException.forbidden("The organizer has to be one of your groups");
     }
   }
 

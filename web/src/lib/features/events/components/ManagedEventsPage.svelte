@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Container from '#lib/components/layout/Container.svelte';
 	import PageTitle from '#lib/components/layout/PageTitle.svelte';
@@ -8,6 +9,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import EventFilters from './EventFilters.svelte';
 	import EventList from './EventList.svelte';
+	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { ComponentProps } from 'svelte';
 	import type { ManageList } from '../manage';
 	import type { Registration, StudentEvent } from '../types';
@@ -52,7 +54,7 @@
 			{#if intro}<PageIntro>{intro}</PageIntro>{/if}
 		</div>
 		{#if createLabel}
-			<Button class="h-11 px-5" href={resolve('/host/create')}
+			<Button class="h-11 px-5" href={withNext(resolve('/host/create'), currentPath(page.url))}
 				><Plus size={18} />{createLabel}</Button
 			>
 		{/if}

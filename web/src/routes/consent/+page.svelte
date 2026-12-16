@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import Container from '#lib/components/layout/Container.svelte';
 	import PageTitle from '#lib/components/layout/PageTitle.svelte';
 	import Panel from '#lib/components/layout/Panel.svelte';
+	import { nextPath, withNext } from '#lib/return-path.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	let next = $derived(nextPath(page.url));
 </script>
 
 <svelte:head><title>Samtycke — commit</title></svelte:head>
@@ -24,7 +27,9 @@
 			>.
 		</p>
 		<form class="flex flex-wrap gap-3" method="POST">
-			<Button type="submit" class="h-11 px-5" formaction="?/accept">Fortsätt</Button>
+			<Button type="submit" class="h-11 px-5" formaction={withNext('?/accept', next)}
+				>Fortsätt</Button
+			>
 			<Button type="submit" variant="destructive" class="h-11 px-5" formaction="?/decline"
 				>Ta bort mitt konto</Button
 			>

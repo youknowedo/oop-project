@@ -7,6 +7,7 @@ import {
 	searchOrganizers
 } from '#lib/server/events.ts';
 import { actionError } from '#lib/server/api.ts';
+import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ params, cookies, url }) => {
@@ -32,7 +33,7 @@ function change(change: typeof addOrganizer, failure: string): Actions[string] {
 		try {
 			await change(cookies, event.id, userId);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: failure });
 		}
 	};

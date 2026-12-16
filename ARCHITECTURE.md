@@ -59,7 +59,7 @@ Consequences:
 
 ## Authentication (Gamma)
 
-> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions, the dev login and the Gamma flow exist. Gamma's groups are shown on the profile page (see [Groups](#groups)).
+> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions, the dev login and the Gamma flow exist. Gamma's groups are shown on the profile page and let their members organize events (see [Groups](#groups)).
 
 Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization code flow.
 
@@ -106,7 +106,7 @@ Without both `GAMMA_CLIENT_ID` and `GAMMA_CLIENT_SECRET` the Gamma routes do not
 
 ### Groups
 
-Gamma has no groups scope or claim, so groups do not come with the login. `GET /api/me/groups` asks Gamma's client API (`/api/client/v1/groups/for/{sub}`, header `Authorization: pre-shared <id>:<token>`) on every request and stores nothing. The list is empty without `GAMMA_API_KEY`, for the dev users, and for users who have not approved the client. If Gamma cannot answer, the route returns 502 and the profile page says the groups could not be fetched. The groups give no permissions in the app.
+Gamma has no groups scope or claim, so groups do not come with the login. The server asks Gamma's client API (`/api/client/v1/groups/for/{sub}`, header `Authorization: pre-shared <id>:<token>`) at every Gamma login and on every `GET /api/me/groups`, and stores the names of the super groups (such as `digIT`) in `user_groups`. If Gamma cannot answer at login, the login works and the stored groups are kept. The list is empty without `GAMMA_API_KEY`, for the dev users, and for users who have not approved the client. If Gamma cannot answer, the route returns 502 and the profile page says the groups could not be fetched. Anyone with at least one stored group can create and manage events like an organizer (`User.canOrganize`), whatever their role. Someone who organizes only through their groups has to pick one of them as the event's `organizer` (`User.canOrganizeAs`), while organizers and admins can write anything.
 
 The API key is made when the client is created in Gamma, by choosing to generate one.
 
@@ -259,7 +259,7 @@ classDiagram
 Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
 
 - **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. No endpoint or page gives out the role: set it in the database with `update users set role = 'ADMIN' where id = '<gamma id>';`. A Gamma login leaves it as it is.
-- **An event can have several organizers.** They are users with the `ORGANIZER` or `ADMIN` role, kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is only the label guests see and has nothing to do with access.
+- **An event can have several organizers.** They are users who can organize (the `ORGANIZER` or `ADMIN` role, or a group in Gamma), kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is the label guests see and gives nobody access to the event.
 - **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price (empty until decided), dress code, whether food is included and optional payment instructions and an optional Swish number (digits only) that the site turns into a Swish link with the amount and message filled in. None of it affects signing up.
 - **TicketOption** is one kind of ticket (name and price) that an event can offer. With ticket options, a guest picks one when signing up and the event's price is the lowest of them. Each registration keeps the chosen ticket and whether an organizer has marked it as paid.
 - **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, ticketOptionId, answers, now)`.
@@ -445,7 +445,7 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | GET | `/me/groups` | The user's groups in Gamma | Any user |
 | POST | `/logout` | End the session and remove the cookie | Anyone, no login |
 | GET | `/events` | List and filter visible events, soonest first | Anyone, no login |
-| POST | `/events` | Create an event | Organizer |
+| POST | `/events` | Create an event | Organizer or group member |
 | GET | `/events/{id}` | Event details | Anyone, no login |
 | PUT | `/events/{id}` | Update an event | Event's organizer or admin |
 | POST | `/events/{id}/publish` | Publish a draft | Event's organizer or admin |

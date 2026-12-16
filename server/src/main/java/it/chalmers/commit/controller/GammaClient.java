@@ -146,6 +146,14 @@ public class GammaClient {
   }
 
   /**
+   * The names the groups organize events as: the super group, such as {@code digIT}, since a group
+   * itself is one year's members of it.
+   */
+  public static List<String> organizerNames(List<Group> groups) {
+    return groups.stream().map(Group::superGroup).distinct().toList();
+  }
+
+  /**
    * The first and last name. Gamma's {@code name} claim also holds the nickname ({@code First
    * 'nick' Last}), so it is only used if both parts are missing.
    */

@@ -8,6 +8,7 @@ import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.UserRole;
 import it.chalmers.commit.model.Users;
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -15,6 +16,8 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Login with Gamma.
@@ -28,7 +31,8 @@ import java.util.List;
  *       and nick from Gamma, is logged in, and is sent on to the web app.
  * </ol>
  *
- * <p>New users are students. Who is an organizer is decided on our side, not taken from Gamma.
+ * <p>New users are students. The role is decided on our side, but a student who is in a group in
+ * Gamma can organize events too.
  */
 public class GammaLoginController {
 
@@ -103,6 +107,7 @@ public class GammaLoginController {
       return failed(request);
     }
 
+    Optional<List<String>> groups = fetchGroups(gammaUser.id());
     // The name, nick and email are Gamma's to decide, so every login stores them again.
     users.addIfMissing(
         new User(gammaUser.id(), gammaUser.name(), gammaUser.nick(), UserRole.STUDENT, List.of()));
@@ -116,10 +121,10 @@ public class GammaLoginController {
                   stored.updateNick(gammaUser.nick());
                   stored.updateEmail(gammaUser.email());
                   stored.updatePictureUrl(gammaUser.pictureUrl());
+                  groups.ifPresent(stored::updateGroups);
                 })
             .orElseThrow(() -> new IllegalStateException("The Gamma user was not stored"));
-    String next =
-        returnPath(new String(Base64.getUrlDecoder().decode(started[2]), StandardCharsets.UTF_8));
+    String next = returnPath(decode(started[2]));
     Response response =
         Response.redirect(webOrigin + next)
             .withHeader("Set-Cookie", loginCookie(request, "", Duration.ZERO));
@@ -127,16 +132,51 @@ public class GammaLoginController {
   }
 
   /**
+   * The groups to store for the user, or empty if Gamma could not say. The login still works then,
+   * and the groups from last time are kept.
+   */
+  private Optional<List<String>> fetchGroups(String userId) throws InterruptedException {
+    try {
+      return Optional.of(GammaClient.organizerNames(gamma.fetchGroups(UUID.fromString(userId))));
+    } catch (IOException | IllegalArgumentException e) {
+      System.err.println("Gamma group lookup failed at login: " + e.getMessage());
+      return Optional.empty();
+    }
+  }
+
+  /** The return path from the login cookie, or null if the browser sent something else. */
+  private static String decode(String next) {
+    try {
+      return new String(Base64.getUrlDecoder().decode(next), StandardCharsets.UTF_8);
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
+  }
+
+  /**
    * Only paths on this site are followed, so a crafted link cannot send someone elsewhere after
    * login. Anything else goes to the start page.
    */
   private static String returnPath(String next) {
-    return next != null && next.matches("/(?![/\\\\])[\\w\\-./%]*") ? next : "/";
+    return next != null && next.matches("/(?![/\\\\])[\\w\\-./%?=&+~:,@!*'()#]*") ? next : "/";
   }
 
-  /** Back to the web app's login page, which tells the user the login did not work. */
+  /**
+   * Back to the web app's login page, which tells the user the login did not work. The page to come
+   * back to goes along, so that another try still ends up there.
+   */
   private Response failed(Request request) {
-    return Response.redirect(webOrigin + "/login?gamma=failed")
+    String next =
+        request
+            .cookie(COOKIE)
+            .map(value -> value.split("\\.", 3))
+            .filter(parts -> parts.length == 3)
+            .map(parts -> returnPath(decode(parts[2])))
+            .orElse("/");
+    return Response.redirect(
+            webOrigin
+                + "/login?gamma=failed&next="
+                + URLEncoder.encode(next, StandardCharsets.UTF_8))
         .withHeader("Set-Cookie", loginCookie(request, "", Duration.ZERO));
   }
 

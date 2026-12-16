@@ -117,6 +117,8 @@
 				<dd>{data.data.pictureUrl ?? 'Ingen'}</dd>
 				<dt class="font-[550]">Roll</dt>
 				<dd>{data.data.role}</dd>
+				<dt class="font-[550]">Grupper</dt>
+				<dd>{data.data.groups.join(', ') || 'Inga'}</dd>
 				<dt class="font-[550]">Matpreferenser</dt>
 				<dd>{data.data.foodPreferences.join(', ') || 'Inga'}</dd>
 				<dt class="font-[550]">Matpreferenser, samtycke</dt>

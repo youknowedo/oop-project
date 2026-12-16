@@ -11,10 +11,12 @@
 	import { listPath, manageList } from '#lib/features/events/manage.ts';
 	import Container from '#lib/components/layout/Container.svelte';
 	import PageTitle from '#lib/components/layout/PageTitle.svelte';
+	import { nextPath, withNext } from '#lib/return-path.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let list = $derived(manageList(page.url));
 	let event = $derived(data.event);
+	let next = $derived(nextPath(page.url));
 	// The search is a link to this page with ?q=, which keeps this page and the dialog open.
 	// svelte-ignore state_referenced_locally
 	let adding = $state(data.query !== '');
@@ -27,7 +29,8 @@
 	<Button
 		variant="link"
 		class="mb-8 h-auto px-0 text-(--ui-muted)"
-		href={`${listPath(list)}#event-${event.id}`}><ArrowLeft size={17} />Till eventlistan</Button
+		href={next ?? `${listPath(list)}#event-${event.id}`}
+		><ArrowLeft size={17} />{next ? 'Tillbaka' : 'Till eventlistan'}</Button
 	>
 	<header class="mb-7 max-w-[620px]">
 		<PageTitle class="mt-2 mb-5">Arrangörer</PageTitle>
@@ -56,6 +59,7 @@
 				</Dialog.Header>
 				<form class="grid gap-2" method="GET">
 					{#if list === 'admin'}<input type="hidden" name="from" value="admin" />{/if}
+					{#if next}<input type="hidden" name="next" value={next} />{/if}
 					<Label for="q">Sök på namn eller smeknamn</Label>
 					<div class="flex gap-2">
 						<Input id="q" name="q" value={data.query} autocomplete="off" />
@@ -66,7 +70,7 @@
 					{#if data.found.length}
 						<OrganizerTable
 							organizers={data.found}
-							action={`?/add${fromQuery}`}
+							action={withNext(`?/add${fromQuery}`, next)}
 							submitLabel="Lägg till"
 							primary
 							onDone={() => (adding = false)}
@@ -82,7 +86,7 @@
 	<section aria-labelledby="current-heading">
 		<OrganizerTable
 			organizers={data.organizers}
-			action={`?/remove${fromQuery}`}
+			action={withNext(`?/remove${fromQuery}`, next)}
 			submitLabel="Ta bort"
 		/>
 	</section>

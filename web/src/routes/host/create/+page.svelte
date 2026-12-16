@@ -1,7 +1,7 @@
 <script lang="ts">
 	import EventForm from '#lib/features/events/components/EventForm.svelte';
 	import type { PageProps } from './$types';
-	let { form }: PageProps = $props();
+	let { form, data }: PageProps = $props();
 </script>
 
-<EventForm {form} />
+<EventForm {form} groups={data.groups} anyOrganizer={data.anyOrganizer} />

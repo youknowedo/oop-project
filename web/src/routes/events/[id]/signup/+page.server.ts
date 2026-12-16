@@ -5,6 +5,7 @@ import { updateProfile } from '#lib/server/users.ts';
 import { actionError } from '#lib/server/api.ts';
 import { foodPreferencesFrom } from '#lib/server/food.ts';
 import { requireUser } from '#lib/server/session.ts';
+import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ cookies, url }) => {
@@ -40,7 +41,7 @@ export const actions = {
 			}
 			await signUp(cookies, event.id, answers, ticketOptionId);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Det går inte att anmäla sig till detta event.' });
 		}
 		redirect(303, resolve('/events/[id]/signup', { id: event.id }));
@@ -49,7 +50,7 @@ export const actions = {
 		try {
 			await cancelSignUp(cookies, params.id);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Det går inte att avanmäla sig från detta event.' });
 		}
 		redirect(303, resolve('/events/[id]', { id: params.id }));
