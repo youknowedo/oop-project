@@ -1,5 +1,7 @@
 package it.chalmers.commit.model;
 
+import static it.chalmers.commit.model.Text.requireText;
+
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -190,14 +192,6 @@ public class User {
   /** Sets the nickname, without surrounding whitespace. A blank nickname is rejected. */
   public void updateNick(String newNick) {
     this.nick = requireText(newNick, "Nick");
-  }
-
-  private static String requireText(String value, String field) {
-    Objects.requireNonNull(value, field + " is required");
-    if (value.isBlank()) {
-      throw new IllegalArgumentException(field + " must not be blank");
-    }
-    return value.strip();
   }
 
   @Override

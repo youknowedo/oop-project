@@ -15,7 +15,7 @@
 	} from '@tanstack/svelte-table';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enhance } from '$app/forms';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import { cn } from '#lib/utils.ts';
@@ -30,6 +30,7 @@
 		paymentStatus = false,
 		removable = false,
 		list = 'attendees',
+		noShowable = false,
 		eventId = ''
 	}: {
 		people: Participant[];
@@ -43,6 +44,8 @@
 		removable?: boolean;
 		// Which list the people are in, since the API removes from the attendees and the queue apart.
 		list?: 'attendees' | 'queue';
+		// Adds "Uteblev" to that menu. Only for a finished event.
+		noShowable?: boolean;
 		eventId?: string;
 	} = $props();
 
@@ -138,9 +141,19 @@
 			class={cn(buttonVariants({ variant: 'ghost', size: 'icon' }))}
 			aria-label={`Åtgärder för ${person.userName}`}
 		>
-			<Icon name="ellipsis-vertical" size={18} />
+			<EllipsisVertical size={18} />
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="min-w-44">
+			{#if noShowable}
+				<form method="POST" action={`/events/${encodeURIComponent(eventId)}?/noShow`} use:enhance>
+					<input type="hidden" name="userId" value={person.userId} />
+					<DropdownMenu.Item class="w-full">
+						{#snippet child({ props })}
+							<button {...props} type="submit">Markera som uteblev</button>
+						{/snippet}
+					</DropdownMenu.Item>
+				</form>
+			{/if}
 			<form
 				method="POST"
 				action={`/events/${encodeURIComponent(eventId)}?/removeGuest`}

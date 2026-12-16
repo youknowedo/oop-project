@@ -1,69 +1,24 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import Container from '#lib/components/layout/Container.svelte';
+
+	const link =
+		'inline-flex items-center justify-end gap-[5px] text-(--ink) no-underline hover:underline max-[560px]:justify-start';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 </script>
 
-<footer>
-	<div class="footer-inner container">
+<footer class="mt-auto border-t border-(--ui-border)">
+	<Container class="flex justify-between gap-6 py-8 text-[13px] max-[560px]:flex-col">
 		<div>
-			<strong>commit.</strong>
-			<p>Lite mer liv mellan föreläsningarna.</p>
+			<strong class="text-[19px] tracking-[-0.7px]">commit.</strong>
+			<p class="mt-[7px] text-(--ui-muted)">Lite mer liv mellan föreläsningarna.</p>
 		</div>
-		<div class="footer-meta">
-			<span>En prototyp för IT på Chalmers</span><a href={resolve('/privacy')}>Personuppgifter</a><a
-				href="https://chalmers.it/"
-				>Till sektionens hemsida <Icon name="arrow-up-right" size={16} /></a
+		<div class="grid gap-2 text-right text-(--ui-muted) max-[560px]:text-left">
+			<span>En prototyp för IT på Chalmers</span><a class={link} href={resolve('/privacy')}
+				>Personuppgifter</a
+			><a class={link} href="https://chalmers.it/"
+				>Till sektionens hemsida <ArrowUpRight size={16} /></a
 			>
 		</div>
-	</div>
+	</Container>
 </footer>
-
-<style>
-	footer {
-		margin-top: auto;
-		border-top: 1px solid var(--ui-border);
-	}
-	.footer-inner {
-		display: flex;
-		justify-content: space-between;
-		gap: 24px;
-		padding-block: 32px;
-		font-size: 13px;
-	}
-	strong {
-		font-size: 19px;
-		letter-spacing: -0.7px;
-	}
-	p {
-		color: var(--ui-muted);
-		margin: 7px 0 0;
-	}
-	.footer-meta {
-		display: grid;
-		gap: 8px;
-		color: var(--ui-muted);
-		text-align: right;
-	}
-	a {
-		display: inline-flex;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 5px;
-		text-decoration: none;
-		color: var(--ink);
-	}
-	a:hover {
-		text-decoration: underline;
-	}
-	@media (max-width: 560px) {
-		.footer-inner {
-			flex-direction: column;
-		}
-		.footer-meta {
-			text-align: left;
-		}
-		a {
-			justify-content: flex-start;
-		}
-	}
-</style>
