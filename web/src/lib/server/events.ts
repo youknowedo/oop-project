@@ -2,6 +2,7 @@ import { error, type Cookies } from '@sveltejs/kit';
 import { dev } from '$app/env';
 import {
 	canEditEvent,
+	canManageEvent,
 	eventCategoryLabels,
 	type EventCategory,
 	type EventCategoryCode,
@@ -141,19 +142,17 @@ export function listAllEvents(
 	return fetchEventList(cookies, '/admin/events', filters);
 }
 
-// For the host pages about one event. Organizers get their own events, and other organizers' events
-// answer 404. Admins get any event.
+// For the host pages about one event. Organizers get the events they organize and admins get any
+// event. An event the user cannot manage answers 404, like one that does not exist.
 export async function requireManagedEvent(
 	cookies: Cookies,
 	url: URL,
 	id: string
 ): Promise<StudentEvent> {
 	const user = await requireOrganizer(cookies, url);
-	const event =
-		user.role === 'ADMIN'
-			? await findEvent(cookies, id)
-			: (await listHostEvents(cookies)).find((item) => item.id === id);
-	if (!event) error(404, 'Eventet kunde inte hittas bland dina event.');
+	const event = await findEvent(cookies, id);
+	if (!event || !canManageEvent(event, user))
+		error(404, 'Eventet kunde inte hittas bland dina event.');
 	return event;
 }
 
