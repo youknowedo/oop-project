@@ -8,7 +8,16 @@
 	import ParticipantTable from '#lib/features/events/components/ParticipantTable.svelte';
 	import { canEditEvent } from '#lib/features/events/types.ts';
 	import { fromQuery } from '#lib/features/events/manage.ts';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Check from '@lucide/svelte/icons/check';
+	import Clock from '@lucide/svelte/icons/clock';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Shirt from '@lucide/svelte/icons/shirt';
+	import Ticket from '@lucide/svelte/icons/ticket';
+	import User from '@lucide/svelte/icons/user';
+	import Utensils from '@lucide/svelte/icons/utensils';
 	import Countdown from '#lib/features/events/components/Countdown.svelte';
 	import {
 		formatDate,
@@ -18,6 +27,9 @@
 		formatTime,
 		registrationLabels
 	} from '#lib/features/events/format.ts';
+	import Container from '#lib/components/layout/Container.svelte';
+	import PageTitle from '#lib/components/layout/PageTitle.svelte';
+	import PageIntro from '#lib/components/layout/PageIntro.svelte';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let event = $derived(data.event);
@@ -33,9 +45,9 @@
 	/></svelte:head
 >
 
-<div class="page-container container">
+<Container page>
 	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={`${resolve('/')}#events`}
-		><Icon name="arrow-left" size={17} />Alla event</Button
+		><ArrowLeft size={17} />Alla event</Button
 	>
 	<!-- An event without a banner gets the same placeholder as its card. The countdown, when there is
 	one, is joined to the bottom of the banner. -->
@@ -47,7 +59,7 @@
 				class="flex aspect-3/1 w-full items-center justify-center bg-muted text-muted-foreground"
 				aria-hidden="true"
 			>
-				<Icon name="ticket" size={40} />
+				<Ticket size={40} />
 			</div>
 		{/if}
 		{#if event.status === 'PUBLISHED'}
@@ -67,7 +79,7 @@
 				{#if cancelled}<Badge variant="destructive">Inställt</Badge>{/if}
 				{#if data.registration}
 					<Badge variant="secondary">
-						<Icon name="check" size={14} />
+						<Check size={14} />
 						{data.registration.status === 'ATTENDING'
 							? 'Du är anmäld'
 							: `Du står i kön${data.registration.queuePosition ? `, plats ${data.registration.queuePosition}` : ''}`}
@@ -84,23 +96,23 @@
 					>
 					<span class="text-xs tracking-widest uppercase">{formatMonth(event.startsAt)}</span>
 				</time>
-				<h1 class="page-title">{event.title}</h1>
+				<PageTitle>{event.title}</PageTitle>
 			</div>
-			<p class="page-intro">{event.summary}</p>
+			<PageIntro>{event.summary}</PageIntro>
 			<div class="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-[15px]">
-				<p class="flex items-center gap-2.5"><Icon name="user" size={18} />{event.organizer}</p>
+				<p class="flex items-center gap-2.5"><User size={18} />{event.organizer}</p>
 				<p class="flex items-center gap-2.5">
-					<Icon name="clock" size={18} />{formatTime(event.startsAt)}–{formatTime(event.endsAt)}
+					<Clock size={18} />{formatTime(event.startsAt)}–{formatTime(event.endsAt)}
 				</p>
-				<p class="flex items-center gap-2.5"><Icon name="pin" size={18} />{event.location}</p>
+				<p class="flex items-center gap-2.5"><MapPin size={18} />{event.location}</p>
 				<p class="flex items-center gap-2.5">
-					<Icon name="ticket" size={18} />{formatPriceRange(event.price, event.ticketOptions)}
+					<Ticket size={18} />{formatPriceRange(event.price, event.ticketOptions)}
 				</p>
 				{#if event.dressCode.trim()}<p class="flex items-center gap-2.5">
-						<Icon name="shirt" size={18} />{event.dressCode}
+						<Shirt size={18} />{event.dressCode}
 					</p>{/if}
 				{#if event.includesFood}<p class="flex items-center gap-2.5">
-						<Icon name="utensils" size={18} />Mat ingår
+						<Utensils size={18} />Mat ingår
 					</p>{/if}
 			</div>
 			{#if cancelled}
@@ -124,7 +136,7 @@
 					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
 						<Button class="h-11" href={resolve('/events/[id]/signup', { id: event.id })}
 							>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
-							<Icon name="arrow" size={18} /></Button
+							<ArrowRight size={18} /></Button
 						>
 					{:else}<Button class="h-11" disabled
 							>{registrationLabels[event.registrationStatus]}</Button
@@ -144,7 +156,7 @@
 								class={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'size-11')}
 								aria-label="Fler åtgärder"
 							>
-								<Icon name="ellipsis-vertical" size={18} />
+								<EllipsisVertical size={18} />
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="start" class="min-w-56">
 								{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
@@ -236,6 +248,7 @@
 							eventId={event.id}
 							paymentStatus
 							removable
+							noShowable={event.status === 'FINISHED'}
 						/>
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
@@ -248,7 +261,14 @@
 							nästa lediga plats.{/if}
 					</p>
 					{#if queue.length}
-						<ParticipantTable people={queue} {questions} numbered removable eventId={event.id} />
+						<ParticipantTable
+							people={queue}
+							{questions}
+							numbered
+							removable
+							list="queue"
+							eventId={event.id}
+						/>
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Ingen står i kö.</p>
 					{/if}
@@ -256,4 +276,4 @@
 			</section>
 		{/if}
 	</div>
-</div>
+</Container>

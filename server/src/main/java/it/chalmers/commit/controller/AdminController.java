@@ -7,6 +7,7 @@ import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.view.EventView;
+import java.time.LocalDateTime;
 
 /**
  * What only admins can see. Changing an event goes through {@link EventController}, which lets
@@ -28,9 +29,13 @@ public class AdminController {
         request -> {
           User user = currentUser.of(request);
           CurrentUser.requireAdmin(user);
-          EventSearch search = EventController.eventSearch(request);
-          EventPage page = EventController.eventPage(request);
-          return Response.ok(events.searchAll(search, page).stream().map(EventView::of).toList());
+          EventSearch search = EventQuery.eventSearch(request);
+          EventPage page = EventQuery.eventPage(request);
+          LocalDateTime now = LocalDateTime.now();
+          return Response.ok(
+              events.searchAll(search, page, now).stream()
+                  .map(event -> EventView.of(event, now))
+                  .toList());
         });
   }
 }

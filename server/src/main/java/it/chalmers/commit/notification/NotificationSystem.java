@@ -19,4 +19,13 @@ public class NotificationSystem {
       observer.onNotification(notification);
     }
   }
+
+  public void notifyAdmitted(String eventName, String userId) {
+    notifyObserver(
+        new Notification(
+            NotificationType.EVENT_ADMITTED,
+            userId,
+            "You're in!",
+            "Your spot at " + eventName + " is confirmed."));
+  }
 }

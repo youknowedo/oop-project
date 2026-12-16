@@ -9,20 +9,27 @@ import it.chalmers.commit.controller.GammaLoginController;
 import it.chalmers.commit.controller.GroupController;
 import it.chalmers.commit.controller.HealthController;
 import it.chalmers.commit.controller.LogoutController;
+import it.chalmers.commit.controller.OrganizerController;
 import it.chalmers.commit.controller.SessionCookies;
+import it.chalmers.commit.controller.SignUpController;
 import it.chalmers.commit.controller.UserController;
 import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.controller.http.Server;
 import it.chalmers.commit.model.Database;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.LoginSessions;
+import it.chalmers.commit.model.RegistrationHistory;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
+import it.chalmers.commit.model.WeightCalculator;
+import it.chalmers.commit.model.Weighted;
 import it.chalmers.commit.notification.EmailNotifier;
 import it.chalmers.commit.notification.NotificationSystem;
+import it.chalmers.commit.persistence.EventRegistrationHistory;
 import it.chalmers.commit.persistence.NotificationSubscriptionEntity;
 import it.chalmers.commit.persistence.NotificationSubscriptions;
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.TimeZone;
 
@@ -41,12 +48,14 @@ public class Main {
         new Database(
             settings.dbUrl(), settings.dbUser(), settings.dbPassword(), PERSISTENCE_ENTITIES);
 
-    Router router = new Router(settings.webOrigin());
+    Router router = new Router();
     new HealthController().register(router);
 
     Users users = new Users(database);
     LoginSessions loginSessions = new LoginSessions(database);
     Events events = new Events(database);
+    RegistrationHistory history = new EventRegistrationHistory(events);
+    events.useAllocationStrategy(new Weighted(new WeightCalculator(history, LocalDateTime::now)));
     SessionCookies cookies = new SessionCookies(loginSessions);
     CurrentUser currentUser = new CurrentUser(cookies);
     new LogoutController(cookies).register(router);
@@ -77,7 +86,9 @@ public class Main {
                 return users.find(userId).flatMap(User::getEmail);
               }));
     }
-    new EventController(currentUser, users, events, subscriptions, notifications).register(router);
+    new EventController(currentUser, events, subscriptions, notifications).register(router);
+    new OrganizerController(currentUser, events, users).register(router);
+    new SignUpController(currentUser, events, notifications).register(router);
     new UserController(currentUser, cookies, users, events, subscriptions).register(router);
     new AdminController(currentUser, events).register(router);
 

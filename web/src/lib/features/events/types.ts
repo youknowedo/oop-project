@@ -129,6 +129,8 @@ export interface MySignUp {
 
 // One person on an organizer's sign-up list.
 export interface Participant {
+	// The ID of the registration, which is what removing a guest goes by.
+	registrationId: string;
 	userId: string;
 	userName: string;
 	userNick: string;
@@ -139,17 +141,10 @@ export interface Participant {
 	answers: Record<string, string[]>;
 }
 
-// How many of the attendees have a food preference.
-export interface FoodPreferenceCount {
-	foodPreference: string;
-	count: number;
-}
-
 // The queue is in the order people will get a spot.
 export interface SignUpList {
 	attendees: Participant[];
 	queue: Participant[];
-	foodPreferenceCounts: FoodPreferenceCount[];
 	questions: SignUpQuestion[];
 }
 
