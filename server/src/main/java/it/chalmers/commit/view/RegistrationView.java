@@ -13,6 +13,7 @@ import java.util.Map;
  * left out. The ticket is null for an event without ticket options.
  */
 public record RegistrationView(
+    String registrationId,
     String userId,
     String userName,
     String userNick,
@@ -25,6 +26,7 @@ public record RegistrationView(
     User user = registration.getUser();
     TicketOption ticket = registration.getTicketOption();
     return new RegistrationView(
+        registration.getId().toString(),
         user.getId(),
         user.getName(),
         user.getNick(),

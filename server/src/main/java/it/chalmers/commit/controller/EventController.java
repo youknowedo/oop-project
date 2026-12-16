@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -116,6 +117,9 @@ public class EventController {
 
   /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
   record PaidBody(boolean paid) {}
+
+  /** Registration IDs in the order shown before and after the organizer moved the rows. */
+  record QueueOrderBody(List<Long> expectedOrder, List<Long> newOrder) {}
 
   private final CurrentUser currentUser;
   private final Events events;
@@ -397,6 +401,31 @@ public class EventController {
           return Response.ok(EventView.of(event));
         });
 
+    router.delete(
+        "/api/events/{id}/attendees/{registrationId}",
+        request -> removeRegistration(request, Event::getAttendees));
+    router.delete(
+        "/api/events/{id}/queue/{registrationId}",
+        request -> removeRegistration(request, Event::getQueue));
+
+    router.put(
+        "/api/events/{id}/queue",
+        request -> {
+          User user = currentUser.of(request);
+          QueueOrderBody body = request.body(QueueOrderBody.class);
+          if (body.expectedOrder() == null || body.newOrder() == null) {
+            throw HttpException.badRequest("Both queue orders are required");
+          }
+          change(
+              request,
+              user,
+              stored -> {
+                requireManagerOf(stored, user);
+                stored.reorderQueue(body.expectedOrder(), body.newOrder());
+              });
+          return Response.noContent();
+        });
+
     // Marks whether a guest has paid. The guest is found among the event's registrations, so the
     // user list is not exposed to anyone who only manages this event.
     router.put(
@@ -466,6 +495,31 @@ public class EventController {
                   "text/csv; charset=utf-8", RegistrationsCsv.of(RegistrationsView.of(event)))
               .withHeader("Content-Disposition", "attachment; filename=\"anmalda.csv\"");
         });
+  }
+
+  // Match the exact registration in the confirmed list. A queued guest may since have been
+  // admitted, or a person may have cancelled and signed up again.
+  private Response removeRegistration(Request request, Function<Event, List<Registration>> list) {
+    User user = currentUser.of(request);
+    List<String> admittedUserIds = new ArrayList<>();
+    Event event =
+        change(
+            request,
+            user,
+            stored -> {
+              requireManagerOf(stored, user);
+              Long registrationId = Long.valueOf(request.pathParam("registrationId"));
+              Registration registration =
+                  list.apply(stored).stream()
+                      .filter(entry -> registrationId.equals(entry.getId()))
+                      .findFirst()
+                      .orElseThrow(() -> HttpException.notFound("Registration not found"));
+              admittedUserIds.addAll(stored.cancelSignup(registration.getUser()));
+            });
+    for (String userId : admittedUserIds) {
+      notifyAdmitted(event.getName(), userId);
+    }
+    return Response.noContent();
   }
 
   /** The answers in a sign-up request, by question ID. No body means no answers. */
