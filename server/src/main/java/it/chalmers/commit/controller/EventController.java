@@ -1,5 +1,8 @@
 package it.chalmers.commit.controller;
 
+import static it.chalmers.commit.controller.EventAccess.requireManagerOf;
+import static it.chalmers.commit.controller.EventAccess.requireVisible;
+
 import it.chalmers.commit.controller.http.HttpException;
 import it.chalmers.commit.controller.http.Request;
 import it.chalmers.commit.controller.http.Response;
@@ -12,29 +15,20 @@ import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.QuestionType;
-import it.chalmers.commit.model.Registration;
 import it.chalmers.commit.model.SignUpQuestion;
 import it.chalmers.commit.model.TicketOptionChange;
 import it.chalmers.commit.model.User;
-import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
-import it.chalmers.commit.view.MyRegistrationView;
-import it.chalmers.commit.view.OrganizerView;
-import it.chalmers.commit.view.RegistrationsCsv;
-import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
-import java.util.stream.Stream;
 
 /**
- * The event endpoints, including signing up. The rules (capacity, queue, deadlines) live in {@link
- * Event}, so the handlers only check who is allowed, call the model and answer with a view.
+ * The endpoints for the events themselves. The rules live in {@link Event}, so the handlers only
+ * check who is allowed, call the model and answer with a view. Signing up is in {@link
+ * SignUpController} and the organizers are in {@link OrganizerController}.
  *
  * <p>The server handles requests in parallel, so every change goes through {@link Events}, which
  * runs the changes to one event one at a time. Who is allowed is checked inside the change, against
@@ -116,29 +110,17 @@ public class EventController {
   /** The body of {@code PUT /api/events/{id}/questions}: all the questions, in order. */
   record QuestionsBody(List<QuestionBody> questions) {}
 
-  /** One answer in the body of {@code POST /api/events/{id}/signups}. */
-  record AnswerBody(Long questionId, List<String> values) {}
-
-  /**
-   * The body of {@code POST /api/events/{id}/signups}. It may be left out for no answers, and the
-   * ticket option is only given for an event that has ticket options.
-   */
-  record SignUpBody(List<AnswerBody> answers, Long ticketOptionId) {}
-
   /** One of the ticket options in an {@link EventBody}. The ID is only set for existing ones. */
   record TicketOptionBody(Long id, String name, int price) {}
 
-  /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
-  record PaidBody(boolean paid) {}
-
   private final CurrentUser currentUser;
   private final Events events;
-  private final Users users;
+  private final EventAccess access;
 
-  public EventController(CurrentUser currentUser, Events events, Users users) {
+  public EventController(CurrentUser currentUser, Events events) {
     this.currentUser = currentUser;
-    this.users = users;
     this.events = events;
+    this.access = new EventAccess(events);
   }
 
   public void register(Router router) {
@@ -146,8 +128,8 @@ public class EventController {
         "/api/events",
         request -> {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
-          EventSearch search = eventSearch(request);
-          EventPage page = eventPage(request);
+          EventSearch search = EventQuery.eventSearch(request);
+          EventPage page = EventQuery.eventPage(request);
           LocalDateTime now = LocalDateTime.now();
           return Response.ok(
               events.searchVisibleTo(viewer, search, page, now).stream()
@@ -184,7 +166,7 @@ public class EventController {
         "/api/events/{id}",
         request -> {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
-          return Response.ok(EventView.of(find(request, viewer), LocalDateTime.now()));
+          return Response.ok(EventView.of(access.find(request, viewer), LocalDateTime.now()));
         });
 
     router.put(
@@ -194,7 +176,7 @@ public class EventController {
           EventBody body = request.body(EventBody.class);
           body.requireComplete();
           Event event =
-              change(
+              access.change(
                   request,
                   user,
                   stored -> {
@@ -220,7 +202,7 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           Event event =
-              change(
+              access.change(
                   request,
                   user,
                   stored -> {
@@ -235,7 +217,7 @@ public class EventController {
         request -> {
           User user = currentUser.of(request);
           Event event =
-              change(
+              access.change(
                   request,
                   user,
                   stored -> {
@@ -258,7 +240,7 @@ public class EventController {
                         requireVisible(stored, user);
                         requireManagerOf(stored, user);
                       })
-                  .orElseThrow(EventController::eventNotFound);
+                  .orElseThrow(EventAccess::eventNotFound);
           if (event.isDraft()) {
             return Response.ok(Map.of("deleted", true));
           }
@@ -280,7 +262,7 @@ public class EventController {
         "/api/events/{id}/banner",
         request -> {
           User viewer = currentUser.ifLoggedIn(request).orElse(null);
-          Event event = find(request, viewer);
+          Event event = access.find(request, viewer);
           EventBanner banner =
               Optional.ofNullable(event.getBannerId())
                   .flatMap(events::banner)
@@ -290,64 +272,6 @@ public class EventController {
           return Response.file(banner.getContentType(), banner.getData())
               .withHeader("Cache-Control", "private, max-age=86400")
               .withHeader("X-Content-Type-Options", "nosniff");
-        });
-
-    router.get(
-        "/api/events/{id}/organizers",
-        request -> {
-          User user = currentUser.of(request);
-          Event event = find(request, user);
-          requireManagerOf(event, user);
-          return Response.ok(OrganizerView.allOf(event));
-        });
-
-    // Whoever manages the event can give another organizer the same access.
-    router.put(
-        "/api/events/{id}/organizers/{userId}",
-        request -> {
-          User user = currentUser.of(request);
-          User organizer = organizerToChange(request, user);
-          Event event =
-              change(
-                  request,
-                  user,
-                  stored -> {
-                    requireManagerOf(stored, user);
-                    stored.addOrganizer(organizer);
-                  });
-          return Response.ok(OrganizerView.allOf(event));
-        });
-
-    router.delete(
-        "/api/events/{id}/organizers/{userId}",
-        request -> {
-          User user = currentUser.of(request);
-          User organizer = organizerToChange(request, user);
-          Event event =
-              change(
-                  request,
-                  user,
-                  stored -> {
-                    requireManagerOf(stored, user);
-                    stored.removeOrganizer(organizer);
-                  });
-          return Response.ok(OrganizerView.allOf(event));
-        });
-
-    router.post(
-        "/api/events/{id}/signups",
-        request -> {
-          User user = currentUser.of(request);
-          SignUpBody body = signUpBody(request);
-          Map<Long, List<String>> answers = answers(body);
-          Event event =
-              change(
-                  request,
-                  user,
-                  stored ->
-                      stored.signUp(user, body.ticketOptionId(), answers, LocalDateTime.now()));
-          return Response.created(
-              MyRegistrationView.of(event, user, LocalDateTime.now()).orElseThrow());
         });
 
     // The questions are replaced as a whole, so the organizer's form can always send all of them.
@@ -362,7 +286,7 @@ public class EventController {
           List<SignUpQuestion> questions =
               body.questions().stream().map(QuestionBody::question).toList();
           Event event =
-              change(
+              access.change(
                   request,
                   user,
                   stored -> {
@@ -371,145 +295,6 @@ public class EventController {
                   });
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
-
-    router.delete(
-        "/api/events/{id}/signups/me",
-        request -> {
-          User user = currentUser.of(request);
-          Event event =
-              change(request, user, stored -> stored.cancelSignup(user, LocalDateTime.now()));
-          return Response.ok(EventView.of(event, LocalDateTime.now()));
-        });
-
-    // Marks whether a guest has paid. The guest is found among the event's registrations, so the
-    // user list is not exposed to anyone who only manages this event.
-    router.put(
-        "/api/events/{id}/signups/{userId}/paid",
-        request -> {
-          User user = currentUser.of(request);
-          PaidBody body = request.body(PaidBody.class);
-          String guestId = request.pathParam("userId");
-          Event event =
-              change(
-                  request,
-                  user,
-                  stored -> {
-                    requireManagerOf(stored, user);
-                    User guest = registeredGuest(stored, guestId);
-                    stored.markPaid(guest, body.paid());
-                  });
-          return Response.ok(RegistrationsView.of(event));
-        });
-
-    router.post(
-        "/api/events/{id}/signups/{userId}/no-show",
-        request -> {
-          User user = currentUser.of(request);
-          Event event =
-              change(
-                  request,
-                  user,
-                  stored -> {
-                    requireManagerOf(stored, user);
-                    stored.markNoShow(request.pathParam("userId"), LocalDateTime.now());
-                  });
-          return Response.ok(EventView.of(event, LocalDateTime.now()));
-        });
-
-    router.get(
-        "/api/events/{id}/signups",
-        request -> {
-          User user = currentUser.of(request);
-          Event event = find(request, user);
-          requireManagerOf(event, user);
-          return Response.ok(RegistrationsView.of(event));
-        });
-
-    // The same list for a spreadsheet. The browser saves it as a file because of the header.
-    router.get(
-        "/api/events/{id}/signups.csv",
-        request -> {
-          User user = currentUser.of(request);
-          Event event = find(request, user);
-          requireManagerOf(event, user);
-          return Response.file(
-                  "text/csv; charset=utf-8", RegistrationsCsv.of(RegistrationsView.of(event)))
-              .withHeader("Content-Disposition", "attachment; filename=\"anmalda.csv\"");
-        });
-  }
-
-  /** The user with the ID, if they attend the event or are in its queue. Otherwise 404. */
-  private static User registeredGuest(Event event, String userId) {
-    return Stream.concat(event.getAttendees().stream(), event.getQueue().stream())
-        .map(Registration::getUser)
-        .filter(registered -> registered.getId().equals(userId))
-        .findFirst()
-        .orElseThrow(() -> HttpException.notFound("Registration not found"));
-  }
-
-  /** The answers in a sign-up request, by question ID. No body means no answers. */
-  private static SignUpBody signUpBody(Request request) {
-    return request.body().length == 0 ? new SignUpBody(null, null) : request.body(SignUpBody.class);
-  }
-
-  private static Map<Long, List<String>> answers(SignUpBody body) {
-    Map<Long, List<String>> answers = new HashMap<>();
-    for (AnswerBody answer : body.answers() == null ? List.<AnswerBody>of() : body.answers()) {
-      if (answer == null
-          || answer.questionId() == null
-          || answer.values() == null
-          || answer.values().stream().anyMatch(value -> value == null)) {
-        throw HttpException.badRequest("Each answer needs a questionId and values");
-      }
-      if (answers.put(answer.questionId(), answer.values()) != null) {
-        throw HttpException.badRequest("A question can only be answered once");
-      }
-    }
-    return answers;
-  }
-
-  static EventSearch eventSearch(Request request) {
-    return new EventSearch(
-        request.queryParam("q").orElse(null),
-        request.queryParam("category").orElse(null),
-        request.queryParam("from").orElse(null),
-        request.queryParam("to").orElse(null));
-  }
-
-  static EventPage eventPage(Request request) {
-    return new EventPage(
-        request
-            .queryParam("sort")
-            .filter(sort -> !sort.isBlank())
-            .map(sort -> EventPage.Sort.valueOf(sort.toUpperCase(Locale.ROOT).replace('-', '_')))
-            .orElse(EventPage.Sort.START_ASC),
-        request.queryParam("offset").map(Integer::parseInt).orElse(0),
-        request.queryParam("limit").map(Integer::valueOf).orElse(null),
-        request.queryParam("listed").map(Boolean::parseBoolean).orElse(false),
-        request.queryParam("hideFinished").map(Boolean::parseBoolean).orElse(false));
-  }
-
-  /**
-   * The user in the path. The caller must manage the event first, so nobody else can find out which
-   * IDs belong to users.
-   */
-  private User organizerToChange(Request request, User caller) {
-    requireManagerOf(find(request, caller), caller);
-    return users
-        .find(request.pathParam("userId"))
-        .orElseThrow(() -> HttpException.notFound("User not found"));
-  }
-
-  /** Changes the event in the path and saves it, if the user may see it. */
-  private Event change(Request request, User user, Consumer<Event> change) {
-    return events
-        .update(
-            request.pathParam("id"),
-            event -> {
-              requireVisible(event, user);
-              change.accept(event);
-            })
-        .orElseThrow(EventController::eventNotFound);
   }
 
   /** Replaces or, with null, removes the banner of an event the user manages. */
@@ -524,34 +309,7 @@ public class EventController {
                   requireManagerOf(stored, user);
                 },
                 banner)
-            .orElseThrow(EventController::eventNotFound);
+            .orElseThrow(EventAccess::eventNotFound);
     return Response.ok(EventView.of(event, LocalDateTime.now()));
-  }
-
-  /** The event in the path, if the viewer may see it. */
-  private Event find(Request request, User viewer) {
-    Event event = events.find(request.pathParam("id")).orElseThrow(EventController::eventNotFound);
-    requireVisible(event, viewer);
-    return event;
-  }
-
-  /**
-   * A hidden draft answers 404 just like an ID that does not exist, so nobody can tell that it is
-   * there.
-   */
-  private static void requireVisible(Event event, User viewer) {
-    if (!event.isVisibleTo(viewer)) {
-      throw eventNotFound();
-    }
-  }
-
-  private static HttpException eventNotFound() {
-    return HttpException.notFound("Event not found");
-  }
-
-  private static void requireManagerOf(Event event, User user) {
-    if (!event.isManagedBy(user)) {
-      throw HttpException.forbidden("Only the event's organizer or an admin can do this");
-    }
   }
 }

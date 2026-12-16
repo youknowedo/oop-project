@@ -29,8 +29,8 @@ public class AdminController {
         request -> {
           User user = currentUser.of(request);
           CurrentUser.requireAdmin(user);
-          EventSearch search = EventController.eventSearch(request);
-          EventPage page = EventController.eventPage(request);
+          EventSearch search = EventQuery.eventSearch(request);
+          EventPage page = EventQuery.eventPage(request);
           LocalDateTime now = LocalDateTime.now();
           return Response.ok(
               events.searchAll(search, page, now).stream()

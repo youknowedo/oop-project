@@ -100,8 +100,8 @@ public class UserController {
         request -> {
           User user = currentUser.of(request);
           CurrentUser.requireOrganizer(user);
-          EventSearch search = EventController.eventSearch(request);
-          EventPage page = EventController.eventPage(request);
+          EventSearch search = EventQuery.eventSearch(request);
+          EventPage page = EventQuery.eventPage(request);
           LocalDateTime now = LocalDateTime.now();
           return Response.ok(
               events.searchOwnedBy(user, search, page, now).stream()
