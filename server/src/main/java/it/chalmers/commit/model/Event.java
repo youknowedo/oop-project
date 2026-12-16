@@ -232,18 +232,18 @@ public class Event {
   }
 
   /** Moves the signup deadline to now, and drops an opening time that has not come yet. */
-  public void closeSignup() {
+  public void closeSignup(LocalDateTime now) {
+    statusAt(now).requireEditable(now, date);
     // Whole minutes, like the times in the edit form. With seconds, an opening time earlier in the
     // same minute would become equal to the deadline when the form sends both back.
-    LocalDateTime now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
-    getStatus().requireEditable(now, date);
-    if (now.isAfter(date)) {
+    LocalDateTime deadline = now.truncatedTo(ChronoUnit.MINUTES);
+    if (deadline.isAfter(date)) {
       throw new IllegalArgumentException("Signup deadline cannot be after the event starts");
     }
-    if (signupOpens != null && !signupOpens.isBefore(now)) {
+    if (signupOpens != null && !signupOpens.isBefore(deadline)) {
       signupOpens = null;
     }
-    signupDeadline = now;
+    signupDeadline = deadline;
   }
 
   // Existing options are matched by ID and changed in place, so the guests who chose them keep

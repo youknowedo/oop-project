@@ -240,9 +240,9 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    stored.closeSignup();
+                    stored.closeSignup(LocalDateTime.now());
                   });
-          return Response.ok(EventView.of(event));
+          return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
     router.delete(
