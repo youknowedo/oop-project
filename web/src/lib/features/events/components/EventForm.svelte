@@ -12,6 +12,7 @@
 	import QuestionsEditor from './QuestionsEditor.svelte';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import X from '@lucide/svelte/icons/x';
 	import Container from '#lib/components/layout/Container.svelte';
 	import PageTitle from '#lib/components/layout/PageTitle.svelte';
 	import PageIntro from '#lib/components/layout/PageIntro.svelte';
@@ -73,6 +74,7 @@
 	// A preview of the chosen file, before it is uploaded.
 	let chosen = $state<string>();
 	let removeBanner = $state(false);
+	let bannerInput = $state<HTMLInputElement | null>(null);
 	let preview = $derived(chosen ?? (removeBanner ? undefined : values?.bannerUrl));
 
 	function choose(input: HTMLInputElement) {
@@ -83,6 +85,13 @@
 		input.reportValidity();
 		if (chosen) URL.revokeObjectURL(chosen);
 		chosen = file && !tooLarge ? URL.createObjectURL(file) : undefined;
+	}
+
+	function clearBanner() {
+		if (bannerInput) bannerInput.value = '';
+		if (chosen) URL.revokeObjectURL(chosen);
+		chosen = undefined;
+		removeBanner = true;
 	}
 </script>
 
@@ -114,26 +123,34 @@
 				<div class="grid gap-2.5 sm:col-span-2">
 					<Label for="banner">Banner (valfri, JPEG, PNG eller WebP, högst 2 MB)</Label>
 					<Input
+						bind:ref={bannerInput}
 						id="banner"
 						type="file"
 						name="banner"
-						class="h-11"
+						class={preview ? 'hidden' : 'h-11'}
 						accept={bannerTypes.join(',')}
 						onchange={(event) => choose(event.currentTarget as HTMLInputElement)}
 					/>
-					{#if preview}<img
-							class="aspect-3/1 w-full rounded-md object-cover"
-							src={preview}
-							alt="Förhandsvisning av bannern"
+					{#if preview}<div class="relative">
+							<img
+								class="aspect-3/1 w-full rounded-md object-cover"
+								src={preview}
+								alt="Förhandsvisning av bannern"
+							/>
+							<Button
+								type="button"
+								variant="outline"
+								size="icon"
+								class="absolute top-2 right-2 rounded-full bg-card"
+								aria-label="Ta bort bannern"
+								onclick={clearBanner}><X /></Button
+							>
+						</div>{/if}
+					{#if removeBanner && values?.bannerUrl}<input
+							type="hidden"
+							name="removeBanner"
+							value="on"
 						/>{/if}
-					{#if values?.bannerUrl}<Label
-							><input
-								type="checkbox"
-								name="removeBanner"
-								class="size-4 accent-primary"
-								bind:checked={removeBanner}
-							/>Ta bort bannern</Label
-						>{/if}
 				</div>
 				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="title">Titel</Label>
