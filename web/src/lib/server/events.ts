@@ -14,7 +14,7 @@ import {
 	type StudentEvent,
 	type TicketOption
 } from '#lib/features/events/types.ts';
-import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
+import { stockholmTime } from '#lib/features/events/time.ts';
 import { api, ApiError, bannerUrl } from './api.ts';
 import { requireOrganizer } from './session.ts';
 
@@ -216,30 +216,8 @@ export async function updateEvent(cookies: Cookies, id: string, body: EventBody)
 	await api(cookies, eventPath(id), { method: 'PUT', body });
 }
 
-// Moves the deadline to now. The API takes the whole event, so the rest is sent back unchanged.
 export async function closeSignUp(cookies: Cookies, id: string) {
-	const event = await api<ApiEvent>(cookies, eventPath(id));
-	const body: EventBody = {
-		name: event.name,
-		summary: event.summary,
-		description: event.description,
-		category: event.category,
-		location: event.location,
-		organizer: event.organizer,
-		price: event.price,
-		dressCode: event.dressCode,
-		includesFood: event.includesFood,
-		paymentInstructions: event.paymentInstructions,
-		swishNumber: event.swishNumber ?? null,
-		ticketOptions: event.ticketOptions,
-		date: event.date,
-		endDate: event.endDate,
-		capacity: event.capacity,
-		// Closing sign-up now also drops an opening time that has not come yet.
-		signupOpens: null,
-		signupDeadline: localDateTime(new Date().toISOString())
-	};
-	await api(cookies, eventPath(id), { method: 'PUT', body });
+	await api(cookies, `${eventPath(id)}/close-signup`, { method: 'POST' });
 }
 
 // Deletes a draft, but cancels a published event, which stays visible.

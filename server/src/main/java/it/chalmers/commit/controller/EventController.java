@@ -207,6 +207,21 @@ public class EventController {
           return Response.ok(EventView.of(event));
         });
 
+    router.post(
+        "/api/events/{id}/close-signup",
+        request -> {
+          User user = currentUser.of(request);
+          Event event =
+              change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.closeSignup();
+                  });
+          return Response.ok(EventView.of(event));
+        });
+
     router.delete(
         "/api/events/{id}",
         request -> {
