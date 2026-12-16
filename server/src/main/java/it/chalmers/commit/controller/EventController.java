@@ -240,7 +240,7 @@ public class EventController {
                       })
                   .orElseThrow(EventController::eventNotFound);
           if (event.getStatus() == EventStatus.DRAFT) {
-            return Response.ok(java.util.Map.of("deleted", true));
+            return Response.ok(Map.of("deleted", true));
           }
           return Response.ok(EventView.of(event));
         });
