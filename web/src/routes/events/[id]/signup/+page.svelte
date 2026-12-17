@@ -5,7 +5,6 @@
 	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
-	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -111,22 +110,6 @@
 						</Panel>
 					{/if}
 					{#if form?.message}<p class="text-destructive" role="alert">{form.message}</p>{/if}
-					<form
-						class="grid justify-items-center gap-2"
-						method="POST"
-						action="?/visibility"
-						use:enhance={submit}
-					>
-						<p class="text-sm text-(--ui-muted)">
-							{registration.showInList
-								? 'Ditt nick visas i deltagarlistan för andra som är inloggade.'
-								: 'Ditt nick är dolt i deltagarlistan.'}
-						</p>
-						<input type="hidden" name="showInList" value={String(!registration.showInList)} />
-						<Button type="submit" variant="outline" disabled={submitting}
-							>{registration.showInList ? 'Dölj mitt nick' : 'Visa mitt nick'}</Button
-						>
-					</form>
 					<form method="POST" action="?/cancel" use:enhance={submit}>
 						<Button
 							type="submit"
@@ -217,10 +200,6 @@
 					{#if event.questions.length}<div class={['grid gap-5', event.includesFood && 'mt-6']}>
 							<SignUpQuestions questions={event.questions} />
 						</div>{/if}
-					<Label class="mt-6 flex items-center gap-2.5 font-normal"
-						><Checkbox name="showInList" checked />Visa mitt nick i deltagarlistan för andra som är
-						inloggade</Label
-					>
 					<div class={[boxed ? 'mt-6' : 'mt-8', 'flex flex-wrap items-center gap-6']}>
 						<Button type="submit" class="h-11 px-5" disabled={submitting}
 							>{submitting ? 'Skickar…' : full ? 'Ställ mig i kö' : 'Anmäl mig'}<ArrowRight

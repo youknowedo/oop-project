@@ -1,3 +1,3 @@
--- Whether the attendee's nick is shown to other logged-in users on the event page. They can opt out
--- per event.
-alter table registrations add column show_in_list boolean not null default true;
+-- Whether the user's nick is shown to other logged-in users in the participant lists of events they
+-- attend. They can opt out on their profile.
+alter table users add column show_in_participant_lists boolean not null default true;

@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { resolve } from '$app/paths';
-import { cancelSignUp, findEvent, showInParticipantList, signUp } from '#lib/server/events.ts';
+import { cancelSignUp, findEvent, signUp } from '#lib/server/events.ts';
 import { updateProfile } from '#lib/server/users.ts';
 import { actionError } from '#lib/server/api.ts';
 import { foodPreferencesFrom } from '#lib/server/food.ts';
@@ -39,21 +39,12 @@ export const actions = {
 				const food = foodPreferencesFrom(data);
 				if (food.foodConsent) await updateProfile(cookies, food);
 			}
-			await signUp(cookies, event.id, answers, data.has('showInList'), ticketOptionId);
+			await signUp(cookies, event.id, answers, ticketOptionId);
 		} catch (cause) {
 			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Det går inte att anmäla sig till detta event.' });
 		}
 		redirect(303, resolve('/events/[id]/signup', { id: event.id }));
-	},
-	visibility: async ({ params, cookies, request, url }) => {
-		const shown = (await request.formData()).get('showInList') === 'true';
-		try {
-			await showInParticipantList(cookies, params.id, shown);
-		} catch (cause) {
-			const { status } = actionError(cause, currentPath(url));
-			return fail(status, { message: 'Det gick inte att ändra hur du visas.' });
-		}
 	},
 	cancel: async ({ params, cookies, url }) => {
 		try {

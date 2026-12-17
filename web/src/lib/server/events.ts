@@ -227,9 +227,9 @@ export async function deleteOrCancelEvent(cookies: Cookies, id: string) {
 // Every event the current user is attending or queued for, in the API's order.
 export async function listMySignUps(cookies: Cookies): Promise<MySignUp[]> {
 	const registrations = await api<(Registration & { event: ApiEvent })[]>(cookies, '/me/signups');
-	return registrations.map(({ event, ...registration }) => ({
+	return registrations.map(({ event, status, queuePosition, ticket, paid }) => ({
 		event: toEvent(event),
-		registration
+		registration: { status, queuePosition, ticket, paid }
 	}));
 }
 
@@ -257,16 +257,10 @@ export function listSignUps(cookies: Cookies, eventId: string): Promise<SignUpLi
 	return api<SignUpList>(cookies, `${eventPath(eventId)}/signups`);
 }
 
-// The nicks of the attendees, left out for those who opted out. The API only answers a logged in user.
+// The nicks of the attendees, left out for those who opted out. The API only answers a logged in
+// user.
 export function listParticipants(cookies: Cookies, eventId: string) {
 	return api<{ nick?: string }[]>(cookies, `${eventPath(eventId)}/participants`);
-}
-
-export async function showInParticipantList(cookies: Cookies, eventId: string, shown: boolean) {
-	await api(cookies, `${eventPath(eventId)}/signups/me/visibility`, {
-		method: 'PUT',
-		body: { showInList: shown }
-	});
 }
 
 // The answers are the values given to each question, by question id. The ticket option is only
@@ -275,13 +269,11 @@ export async function signUp(
 	cookies: Cookies,
 	eventId: string,
 	answers: Map<number, string[]>,
-	showInList: boolean,
 	ticketOptionId?: number
 ) {
 	const body = {
 		answers: [...answers].map(([questionId, values]) => ({ questionId, values })),
-		ticketOptionId,
-		showInList
+		ticketOptionId
 	};
 	await api(cookies, `${eventPath(eventId)}/signups`, { method: 'POST', body });
 }

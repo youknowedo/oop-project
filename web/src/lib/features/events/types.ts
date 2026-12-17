@@ -118,8 +118,6 @@ export interface Registration {
 	queuePosition?: number;
 	ticket?: TicketOption;
 	paid: boolean;
-	// Whether other users see the nick in the event's participant list.
-	showInList: boolean;
 }
 
 // An event the current user is attending or queued for.

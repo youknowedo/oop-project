@@ -14,6 +14,8 @@ export interface User {
 	noticeAccepted: boolean;
 	/** Whether the user agreed to their food preferences being saved. */
 	foodConsent: boolean;
+	/** Whether other users see the nick in the participant lists of events the user attends. */
+	showInParticipantLists: boolean;
 }
 
 // Everything stored about the user, from GET /api/me/data.
@@ -30,6 +32,7 @@ export interface MyData {
 	acceptedNoticeVersion: number | null;
 	currentNoticeVersion: number;
 	foodConsent: boolean;
+	showInParticipantLists: boolean;
 	registrations: { eventId: string; eventName: string; status: 'ATTENDING' | 'QUEUED' }[];
 	organizedEvents: { eventId: string; eventName: string; creator: boolean }[];
 }

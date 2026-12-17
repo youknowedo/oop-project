@@ -14,12 +14,7 @@ import java.util.stream.Stream;
  * the queue position (starting at 1) is only set while queued.
  */
 public record MyRegistrationView(
-    EventView event,
-    String status,
-    Integer queuePosition,
-    TicketOptionView ticket,
-    boolean paid,
-    boolean showInList) {
+    EventView event, String status, Integer queuePosition, TicketOptionView ticket, boolean paid) {
 
   /** The user's registration for the event, or empty if they have none. */
   public static Optional<MyRegistrationView> of(Event event, User user, LocalDateTime now) {
@@ -38,7 +33,6 @@ public record MyRegistrationView(
                     registration.getTicketOption() == null
                         ? null
                         : TicketOptionView.of(registration.getTicketOption()),
-                    registration.isPaid(),
-                    registration.isShownInList()));
+                    registration.isPaid()));
   }
 }

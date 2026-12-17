@@ -89,6 +89,10 @@ public class User {
   @Column(name = "food_consented_at")
   private Instant foodConsentedAt;
 
+  // Whether other users see the nick in the participant lists of events this user attends.
+  @Column(name = "show_in_participant_lists", nullable = false)
+  private boolean shownInParticipantLists = true;
+
   /** For Hibernate, which fills in the fields itself. */
   protected User() {}
 
@@ -191,6 +195,15 @@ public class User {
   public void acceptNotice(Instant now) {
     this.consentedAt = Objects.requireNonNull(now, "Time is required");
     this.noticeVersion = PrivacyNotice.VERSION;
+  }
+
+  public boolean isShownInParticipantLists() {
+    return shownInParticipantLists;
+  }
+
+  /** Shows or hides the user's nick in the participant lists of the events they attend. */
+  public void showInParticipantLists(boolean shown) {
+    this.shownInParticipantLists = shown;
   }
 
   public boolean hasFoodConsent() {

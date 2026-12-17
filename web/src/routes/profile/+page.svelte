@@ -2,6 +2,8 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
+	import { Label } from '#lib/components/ui/label/index.ts';
 	import Check from '@lucide/svelte/icons/check';
 	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
 	import Container from '#lib/components/layout/Container.svelte';
@@ -64,8 +66,17 @@
 				</div>
 				<p class={help}>
 					Namn och nick hämtas från Gamma vid varje inloggning. De visas för arrangörer när du
-					anmäler dig till ett event. Ditt nick visas också i deltagarlistan, om du inte döljer det.
+					anmäler dig till ett event.
 				</p>
+			</div>
+			<div class="mb-6 grid gap-2">
+				<Label class="flex items-center gap-2.5 font-normal"
+					><Checkbox
+						name="showInParticipantLists"
+						checked={form?.showInParticipantLists ?? data.profile.showInParticipantLists}
+					/>Visa mitt nick i deltagarlistor</Label
+				>
+				<p class={help}>Andra som är inloggade kan se att du ska på ett event.</p>
 			</div>
 			<div class="mb-6 grid gap-2">
 				<FoodPreferences preferences={foodPreferences} />
@@ -123,6 +134,8 @@
 				<dd>{data.data.foodPreferences.join(', ') || 'Inga'}</dd>
 				<dt class="font-[550]">Matpreferenser, samtycke</dt>
 				<dd>{data.data.foodConsent ? 'Ja' : 'Nej'}</dd>
+				<dt class="font-[550]">Visas i deltagarlistor</dt>
+				<dd>{data.data.showInParticipantLists ? 'Ja' : 'Nej'}</dd>
 				<dt class="font-[550]">Läst integritetsinformation</dt>
 				<dd>
 					{data.data.consentedAt

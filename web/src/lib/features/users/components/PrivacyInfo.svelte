@@ -32,8 +32,8 @@
 		</li>
 		<li>
 			<strong>Andra som är inloggade</strong> ser ditt nick i deltagarlistan för event där du har fått
-			en plats. Du kan dölja det för varje event, när du anmäler dig eller senare på anmälningssidan.
-			Då står det bara att en plats är tagen. De ser inte om du står i kö.
+			en plats. Du kan dölja det för alla event på din profil. Då står det bara att en plats är tagen.
+			De ser inte om du står i kö.
 		</li>
 		<li>
 			<strong>Besökare som inte är inloggade</strong> ser ingenting om dig. E-postadressen visas aldrig

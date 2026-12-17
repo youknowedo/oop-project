@@ -26,6 +26,8 @@ public record ParticipantView(String nick) {
 
   private static ParticipantView of(Registration registration) {
     return new ParticipantView(
-        registration.isShownInList() ? registration.getUser().getNick() : null);
+        registration.getUser().isShownInParticipantLists()
+            ? registration.getUser().getNick()
+            : null);
   }
 }

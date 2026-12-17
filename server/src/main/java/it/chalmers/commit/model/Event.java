@@ -434,18 +434,6 @@ public class Event {
     registration.setPaid(paid);
   }
 
-  /**
-   * Sets whether other users see the guest's nick in the participant list. It can be changed at any
-   * time, also after the event, since it is how the guest objects to being shown.
-   */
-  public void showInParticipantList(User guest, boolean shown) {
-    Registration registration =
-        registrations()
-            .find(guest)
-            .orElseThrow(() -> new IllegalArgumentException("User is not registered or queued"));
-    registration.setShownInList(shown);
-  }
-
   private void requireEditableSignups(LocalDateTime now) {
     if (!statusAt(now).canCancelSignup(now, date)) {
       throw new IllegalStateException("Signups can only be changed before the event starts");
