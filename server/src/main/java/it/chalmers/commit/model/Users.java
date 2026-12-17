@@ -64,6 +64,17 @@ public class Users {
                 .getResultList());
   }
 
+  /** The users who were in the group the last time their groups were fetched from Gamma. */
+  public List<User> inGroup(String group) {
+    return database.inTransaction(
+        session ->
+            session
+                .createSelectionQuery(
+                    "select u from User u where :group member of u.groups", User.class)
+                .setParameter("group", group)
+                .getResultList());
+  }
+
   /**
    * Deletes the user and everything that identifies them: their food preferences, logins and
    * registrations (a freed spot goes to the next in the queue), and their access to events as an

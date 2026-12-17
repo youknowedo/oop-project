@@ -22,6 +22,7 @@ export interface MyData {
 	name: string;
 	nick: string;
 	email: string | null;
+	cid: string | null;
 	pictureUrl: string | null;
 	role: User['role'];
 	groups: string[];
@@ -30,7 +31,12 @@ export interface MyData {
 	acceptedNoticeVersion: number | null;
 	currentNoticeVersion: number;
 	foodConsent: boolean;
-	registrations: { eventId: string; eventName: string; status: 'ATTENDING' | 'QUEUED' }[];
+	registrations: {
+		eventId: string;
+		eventName: string;
+		status: 'ATTENDING' | 'QUEUED';
+		checkedInAt: string | null;
+	}[];
 	organizedEvents: { eventId: string; eventName: string; creator: boolean }[];
 }
 

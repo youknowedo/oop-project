@@ -6,7 +6,7 @@
 	<h2 id="stored-heading">Vad som sparas om dig</h2>
 	<ul>
 		<li>
-			<strong>Namn, nick, e-postadress och profilbild</strong> hämtas från Gamma vid varje inloggning.
+			<strong>Namn, nick, CID, e-postadress och profilbild</strong> hämtas från Gamma vid varje inloggning.
 			Bilden ligger kvar hos Gamma, vi sparar bara adressen till den.
 		</li>
 		<li><strong>Matpreferenser</strong> om du har sparat några på din profil.</li>
@@ -14,10 +14,15 @@
 			<strong>Anmälningar och köplatser</strong> till events, med dina svar på eventens frågor, vald biljett
 			och om du har betalat.
 		</li>
+		<li>
+			<strong>När du checkade in</strong> på ett event. Vid dörren kan arrangören skanna din QR-kod från
+			kårappen. Vi läser ditt CID ur den för att hitta din anmälan, och sparar inte koden.
+		</li>
 		<li><strong>Din roll</strong> i appen (student, arrangör eller admin) och när du samtyckte.</li>
 		<li>
 			<strong>Namnen på dina grupper i Gamma</strong>, hämtade vid inloggning och när du öppnar
-			profilen. Är du med i en grupp kan du lägga upp event som den.
+			profilen. Är du med i en grupp kan du lägga upp event som den, och du är arrangör för alla
+			event som gruppen arrangerar.
 		</li>
 		<li><strong>Inloggningar</strong> som en hashad nyckel med utgångstid.</li>
 	</ul>
@@ -28,7 +33,8 @@
 		</li>
 		<li>
 			<strong>Arrangörer och admins</strong> för ett event ser namn och nick för alla som är anmälda eller
-			köar. Arrangörer ser också namn och nick på andra arrangörer av samma event.
+			köar, och vilka som har checkat in. Arrangörer ser också namn och nick på andra arrangörer av samma
+			event.
 		</li>
 		<li>
 			<strong>Andra besökare</strong> ser ingenting om dig. E-postadressen visas aldrig i appen.

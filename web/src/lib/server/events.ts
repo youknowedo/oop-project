@@ -4,6 +4,7 @@ import {
 	canEditEvent,
 	canManageEvent,
 	eventCategoryLabels,
+	type CheckInResult,
 	type EventCategory,
 	type EventCategoryCode,
 	type EventStatus,
@@ -298,6 +299,30 @@ export async function markNoShow(cookies: Cookies, eventId: string, userId: stri
 	});
 }
 
+export async function undoNoShow(cookies: Cookies, eventId: string, userId: string) {
+	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/no-show`, {
+		method: 'DELETE'
+	});
+}
+
+// Marks everyone with a spot who has not been checked in as a no-show.
+export async function markRemainingNoShow(cookies: Cookies, eventId: string) {
+	await api(cookies, `${eventPath(eventId)}/no-shows`, { method: 'POST' });
+}
+
+// Checks an attendee in, or takes the check-in back. Possible once the event has started.
+export async function setCheckedIn(
+	cookies: Cookies,
+	eventId: string,
+	userId: string,
+	checkedIn: boolean
+) {
+	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/check-in`, {
+		method: 'PUT',
+		body: { checkedIn }
+	});
+}
+
 // Removes a guest, found by the ID of their registration, from the attendees or from the queue.
 // The API only lets the event's organizers do it.
 export async function removeGuest(
@@ -334,5 +359,13 @@ export async function addOrganizer(cookies: Cookies, eventId: string, userId: st
 export async function removeOrganizer(cookies: Cookies, eventId: string, userId: string) {
 	await api(cookies, `${eventPath(eventId)}/organizers/${encodeURIComponent(userId)}`, {
 		method: 'DELETE'
+	});
+}
+
+// Sends the text of a scanned QR code to the API, which checks the guest in if it can.
+export function scanCode(cookies: Cookies, eventId: string, code: string): Promise<CheckInResult> {
+	return api<CheckInResult>(cookies, `${eventPath(eventId)}/check-ins`, {
+		method: 'POST',
+		body: { code }
 	});
 }
