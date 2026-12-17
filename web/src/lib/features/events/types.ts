@@ -135,6 +135,9 @@ export interface Participant {
 	userNick: string;
 	ticket?: TicketOption;
 	paid: boolean;
+	checkedIn: boolean;
+	// Set by the event page for the people in SignUpList.noShows.
+	noShow?: boolean;
 	foodPreferences: string[];
 	// The values they gave, by question id. A question they did not answer is left out.
 	answers: Record<string, string[]>;
@@ -143,6 +146,8 @@ export interface Participant {
 // The queue is in the order people will get a spot.
 export interface SignUpList {
 	attendees: Participant[];
+	// Had a spot, but were marked as not having shown up.
+	noShows: Participant[];
 	queue: Participant[];
 	questions: SignUpQuestion[];
 }
