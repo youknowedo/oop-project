@@ -17,7 +17,8 @@
 		<li><strong>Din roll</strong> i appen (student, arrangör eller admin) och när du samtyckte.</li>
 		<li>
 			<strong>Namnen på dina grupper i Gamma</strong>, hämtade vid inloggning och när du öppnar
-			profilen. Är du med i en grupp kan du lägga upp event som den.
+			profilen. Är du med i en grupp kan du lägga upp event som den, och du är arrangör för alla
+			event som gruppen arrangerar.
 		</li>
 		<li><strong>Inloggningar</strong> som en hashad nyckel med utgångstid.</li>
 	</ul>

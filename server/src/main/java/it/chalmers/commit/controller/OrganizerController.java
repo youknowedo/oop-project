@@ -11,6 +11,7 @@ import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.OrganizerView;
+import java.util.List;
 
 /** The endpoints for who organizes an event. */
 public class OrganizerController {
@@ -32,7 +33,7 @@ public class OrganizerController {
           User user = currentUser.of(request);
           Event event = access.find(request, user);
           requireManagerOf(event, user);
-          return Response.ok(OrganizerView.allOf(event));
+          return Response.ok(viewOf(event));
         });
 
     // Whoever manages the event can give another organizer the same access.
@@ -49,7 +50,7 @@ public class OrganizerController {
                     requireManagerOf(stored, user);
                     stored.addOrganizer(organizer);
                   });
-          return Response.ok(OrganizerView.allOf(event));
+          return Response.ok(viewOf(event));
         });
 
     router.delete(
@@ -65,8 +66,12 @@ public class OrganizerController {
                     requireManagerOf(stored, user);
                     stored.removeOrganizer(organizer);
                   });
-          return Response.ok(OrganizerView.allOf(event));
+          return Response.ok(viewOf(event));
         });
+  }
+
+  private List<OrganizerView> viewOf(Event event) {
+    return OrganizerView.allOf(event, users.inGroup(event.getInfo().organizer()));
   }
 
   /**
