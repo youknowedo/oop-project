@@ -39,9 +39,10 @@
 	let cancelled = $derived(event.status === 'CANCELLED');
 	// People can leave until the event starts.
 	let canLeave = $derived(Date.parse(event.startsAt) > Date.now());
+	// Check-in opens an hour before the start. Mirrors Event.checkIn in the server's model.
 	let takesAttendance = $derived(
 		(event.status === 'PUBLISHED' || event.status === 'FINISHED') &&
-			Date.parse(event.startsAt) <= Date.now()
+			Date.parse(event.startsAt) - 60 * 60 * 1000 <= Date.now()
 	);
 	let confirmingNoShows = $state(false);
 </script>

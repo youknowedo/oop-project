@@ -49,7 +49,7 @@
 		removable?: boolean;
 		// Which list the people are in, since the API removes from the attendees and the queue apart.
 		list?: 'attendees' | 'queue';
-		// Once the event has started, the check-in button takes the place of the paid button, which
+		// Once check-in has opened, the check-in button takes the place of the paid button, which
 		// moves into the menu. Guests who owe money get a badge by their name instead.
 		attendance?: boolean;
 		// Adds marking and unmarking a no-show to the menu.
