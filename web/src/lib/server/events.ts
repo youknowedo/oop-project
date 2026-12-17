@@ -4,8 +4,10 @@ import {
 	canEditEvent,
 	canManageEvent,
 	eventCategoryLabels,
+	type CheckInResult,
 	type EventCategory,
 	type EventCategoryCode,
+	type AllocationMethod,
 	type EventStatus,
 	type MySignUp,
 	type Organizer,
@@ -35,7 +37,9 @@ export interface EventBody {
 	ticketOptions: TicketOption[];
 	date: string;
 	endDate: string;
-	capacity: number;
+	// Null means no cap on attendees.
+	capacity: number | null;
+	allocationStrategy: AllocationMethod;
 	signupOpens: string | null;
 	signupDeadline: string | null;
 }
@@ -43,7 +47,12 @@ export interface EventBody {
 // An event as the API returns it.
 interface ApiEvent extends Omit<
 	EventBody,
-	'signupOpens' | 'signupDeadline' | 'paymentInstructions' | 'swishNumber' | 'ticketOptions'
+	| 'capacity'
+	| 'signupOpens'
+	| 'signupDeadline'
+	| 'paymentInstructions'
+	| 'swishNumber'
+	| 'ticketOptions'
 > {
 	paymentInstructions: string | null;
 	swishNumber: string | null;
@@ -52,7 +61,11 @@ interface ApiEvent extends Omit<
 	status: EventStatus;
 	signupOpens: string | null;
 	signupDeadline: string;
-	availableSpots: number;
+	// Both are left out when the event has no cap on attendees.
+	capacity?: number | null;
+	availableSpots?: number | null;
+	attendeeCount: number;
+	allocationStrategy: AllocationMethod;
 	signupOpen: boolean;
 	signupUpcoming: boolean;
 	bannerId?: string;
@@ -88,11 +101,13 @@ function toEvent(event: ApiEvent): StudentEvent {
 			? 'upcoming'
 			: !event.signupOpen
 				? 'closed'
-				: event.availableSpots > 0
+				: event.availableSpots == null || event.availableSpots > 0
 					? 'open'
 					: 'full',
-		capacity: event.capacity,
-		spotsLeft: event.availableSpots,
+		capacity: event.capacity ?? null,
+		allocationStrategy: event.allocationStrategy,
+		spotsLeft: event.availableSpots ?? null,
+		attendeeCount: event.attendeeCount,
 		registrationOpens: event.signupOpens ? instant(event.signupOpens) : null,
 		registrationDeadline: instant(event.signupDeadline),
 		dressCode: event.dressCode,
@@ -257,6 +272,12 @@ export function listSignUps(cookies: Cookies, eventId: string): Promise<SignUpLi
 	return api<SignUpList>(cookies, `${eventPath(eventId)}/signups`);
 }
 
+// The nicks of the attendees, left out for those who opted out. The API only answers a logged in
+// user.
+export function listParticipants(cookies: Cookies, eventId: string) {
+	return api<{ nick?: string }[]>(cookies, `${eventPath(eventId)}/participants`);
+}
+
 // The answers are the values given to each question, by question id. The ticket option is only
 // given for an event that has some.
 export async function signUp(
@@ -285,6 +306,30 @@ export async function setPaid(cookies: Cookies, eventId: string, userId: string,
 export async function markNoShow(cookies: Cookies, eventId: string, userId: string) {
 	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/no-show`, {
 		method: 'POST'
+	});
+}
+
+export async function undoNoShow(cookies: Cookies, eventId: string, userId: string) {
+	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/no-show`, {
+		method: 'DELETE'
+	});
+}
+
+// Marks everyone with a spot who has not been checked in as a no-show.
+export async function markRemainingNoShow(cookies: Cookies, eventId: string) {
+	await api(cookies, `${eventPath(eventId)}/no-shows`, { method: 'POST' });
+}
+
+// Checks an attendee in, or takes the check-in back. Possible once the event has started.
+export async function setCheckedIn(
+	cookies: Cookies,
+	eventId: string,
+	userId: string,
+	checkedIn: boolean
+) {
+	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/check-in`, {
+		method: 'PUT',
+		body: { checkedIn }
 	});
 }
 
@@ -324,5 +369,13 @@ export async function addOrganizer(cookies: Cookies, eventId: string, userId: st
 export async function removeOrganizer(cookies: Cookies, eventId: string, userId: string) {
 	await api(cookies, `${eventPath(eventId)}/organizers/${encodeURIComponent(userId)}`, {
 		method: 'DELETE'
+	});
+}
+
+// Sends the text of a scanned QR code to the API, which checks the guest in if it can.
+export function scanCode(cookies: Cookies, eventId: string, code: string): Promise<CheckInResult> {
+	return api<CheckInResult>(cookies, `${eventPath(eventId)}/check-ins`, {
+		method: 'POST',
+		body: { code }
 	});
 }

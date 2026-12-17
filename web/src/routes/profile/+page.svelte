@@ -2,6 +2,8 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
+	import { Label } from '#lib/components/ui/label/index.ts';
 	import Check from '@lucide/svelte/icons/check';
 	import FoodPreferences from '#lib/features/users/components/FoodPreferences.svelte';
 	import Container from '#lib/components/layout/Container.svelte';
@@ -68,6 +70,15 @@
 				</p>
 			</div>
 			<div class="mb-6 grid gap-2">
+				<Label class="flex items-center gap-2.5 font-normal"
+					><Checkbox
+						name="showInParticipantLists"
+						checked={form?.showInParticipantLists ?? data.profile.showInParticipantLists}
+					/>Visa mitt nick i deltagarlistor</Label
+				>
+				<p class={help}>Andra som är inloggade kan se att du ska på ett event.</p>
+			</div>
+			<div class="mb-6 grid gap-2">
 				<FoodPreferences preferences={foodPreferences} />
 			</div>
 			<Button class="h-11 px-5" type="submit" disabled={submitting}>
@@ -113,6 +124,8 @@
 				<dd>{data.data.nick}</dd>
 				<dt class="font-[550]">E-post</dt>
 				<dd>{data.data.email ?? 'Ingen'}</dd>
+				<dt class="font-[550]">CID</dt>
+				<dd>{data.data.cid ?? 'Inget'}</dd>
 				<dt class="font-[550]">Profilbild</dt>
 				<dd>{data.data.pictureUrl ?? 'Ingen'}</dd>
 				<dt class="font-[550]">Roll</dt>
@@ -123,6 +136,8 @@
 				<dd>{data.data.foodPreferences.join(', ') || 'Inga'}</dd>
 				<dt class="font-[550]">Matpreferenser, samtycke</dt>
 				<dd>{data.data.foodConsent ? 'Ja' : 'Nej'}</dd>
+				<dt class="font-[550]">Visas i deltagarlistor</dt>
+				<dd>{data.data.showInParticipantLists ? 'Ja' : 'Nej'}</dd>
 				<dt class="font-[550]">Läst integritetsinformation</dt>
 				<dd>
 					{data.data.consentedAt

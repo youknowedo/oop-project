@@ -17,6 +17,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -41,6 +42,12 @@ public class User {
   // column was added.
   @Column(length = Length.LONG32)
   private String email;
+
+  // The Chalmers ID, which the kårapp's QR code holds, so it is how a scanned code finds its
+  // sign-up. Null for users without one: the dev users, and Gamma users who have not logged in
+  // since the column was added.
+  @Column(length = Length.LONG32)
+  private String cid;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
@@ -89,6 +96,10 @@ public class User {
   @Column(name = "food_consented_at")
   private Instant foodConsentedAt;
 
+  // Whether other users see the nick in the participant lists of events this user attends.
+  @Column(name = "show_in_participant_lists", nullable = false)
+  private boolean shownInParticipantLists = true;
+
   /** For Hibernate, which fills in the fields itself. */
   protected User() {}
 
@@ -135,6 +146,19 @@ public class User {
   /** Sets the email address. {@code null} or a blank one means the user has none. */
   public void updateEmail(String newEmail) {
     this.email = newEmail == null || newEmail.isBlank() ? null : newEmail.strip();
+  }
+
+  public Optional<String> getCid() {
+    return Optional.ofNullable(cid);
+  }
+
+  /** Sets the Chalmers ID, in lower case. {@code null} or a blank one means the user has none. */
+  public void updateCid(String newCid) {
+    this.cid = newCid == null || newCid.isBlank() ? null : normalizeCid(newCid);
+  }
+
+  static String normalizeCid(String cid) {
+    return cid.strip().toLowerCase(Locale.ROOT);
   }
 
   public UserRole getRole() {
@@ -191,6 +215,15 @@ public class User {
   public void acceptNotice(Instant now) {
     this.consentedAt = Objects.requireNonNull(now, "Time is required");
     this.noticeVersion = PrivacyNotice.VERSION;
+  }
+
+  public boolean isShownInParticipantLists() {
+    return shownInParticipantLists;
+  }
+
+  /** Shows or hides the user's nick in the participant lists of the events they attend. */
+  public void showInParticipantLists(boolean shown) {
+    this.shownInParticipantLists = shown;
   }
 
   public boolean hasFoodConsent() {

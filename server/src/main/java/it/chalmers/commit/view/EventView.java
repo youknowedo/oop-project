@@ -1,5 +1,6 @@
 package it.chalmers.commit.view;
 
+import it.chalmers.commit.model.AllocationMethod;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.User;
 import java.time.LocalDateTime;
@@ -24,8 +25,10 @@ public record EventView(
     LocalDateTime endDate,
     LocalDateTime signupOpens,
     LocalDateTime signupDeadline,
-    int capacity,
-    int availableSpots,
+    Integer capacity,
+    AllocationMethod allocationStrategy,
+    Integer availableSpots,
+    int attendeeCount,
     boolean signupOpen,
     boolean signupUpcoming,
     String status,
@@ -53,7 +56,9 @@ public record EventView(
         event.getSignupOpens(),
         event.getSignupDeadline(),
         event.getCapacity(),
+        event.getAllocationMethod(),
         event.getAvailableSpots(),
+        event.getAttendees().size(),
         event.canSignup(now),
         event.isSignupUpcoming(now),
         event.statusAt(now).name(),

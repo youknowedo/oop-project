@@ -6,7 +6,7 @@
 	<h2 id="stored-heading">Vad som sparas om dig</h2>
 	<ul>
 		<li>
-			<strong>Namn, nick, e-postadress och profilbild</strong> hämtas från Gamma vid varje inloggning.
+			<strong>Namn, nick, CID, e-postadress och profilbild</strong> hämtas från Gamma vid varje inloggning.
 			Bilden ligger kvar hos Gamma, vi sparar bara adressen till den.
 		</li>
 		<li><strong>Matpreferenser</strong> om du har sparat några på din profil.</li>
@@ -14,10 +14,15 @@
 			<strong>Anmälningar och köplatser</strong> till events, med dina svar på eventens frågor, vald biljett
 			och om du har betalat.
 		</li>
+		<li>
+			<strong>När du checkade in</strong> på ett event. Vid dörren kan arrangören skanna din QR-kod från
+			kårappen. Vi läser ditt CID ur den för att hitta din anmälan, och sparar inte koden.
+		</li>
 		<li><strong>Din roll</strong> i appen (student, arrangör eller admin) och när du samtyckte.</li>
 		<li>
 			<strong>Namnen på dina grupper i Gamma</strong>, hämtade vid inloggning och när du öppnar
-			profilen. Är du med i en grupp kan du lägga upp event som den.
+			profilen. Är du med i en grupp kan du lägga upp event som den, och du är arrangör för alla
+			event som gruppen arrangerar.
 		</li>
 		<li><strong>Inloggningar</strong> som en hashad nyckel med utgångstid.</li>
 	</ul>
@@ -28,10 +33,17 @@
 		</li>
 		<li>
 			<strong>Arrangörer och admins</strong> för ett event ser namn och nick för alla som är anmälda eller
-			köar. Arrangörer ser också namn och nick på andra arrangörer av samma event.
+			köar, och vilka som har checkat in. Arrangörer ser också namn och nick på andra arrangörer av samma
+			event.
 		</li>
 		<li>
-			<strong>Andra besökare</strong> ser ingenting om dig. E-postadressen visas aldrig i appen.
+			<strong>Andra som är inloggade</strong> ser ditt nick i deltagarlistan för event där du har fått
+			en plats. Du kan dölja det för alla event på din profil. Då står det bara att en plats är tagen.
+			De ser inte om du står i kö.
+		</li>
+		<li>
+			<strong>Besökare som inte är inloggade</strong> ser ingenting om dig. E-postadressen visas aldrig
+			i appen.
 		</li>
 		<li>
 			<strong>De som driver tjänsten</strong> kan läsa databasen där allt ovan ligger.
@@ -44,6 +56,10 @@
 			och för att arrangörerna ska kunna genomföra dem. Rättslig grund: berättigat intresse (artikel
 			6.1 f), eftersom sektionen behöver kunna ordna sina event. Du behöver inte samtycka till det,
 			men du behöver kunna läsa den här informationen.
+		</li>
+		<li>
+			Ditt nick visas i deltagarlistan för att man ska kunna se vilka andra som ska gå. Rättslig
+			grund: berättigat intresse (artikel 6.1 f). Du kan invända genom att dölja ditt nick.
 		</li>
 		<li>
 			Matpreferenser kan avslöja uppgifter om hälsa eller religion. De sparas därför bara om du

@@ -40,7 +40,7 @@
 	// The last column is drawn by the table below, since it holds a form.
 	const columns: ColumnDef<typeof features, Organizer>[] = [
 		{ accessorKey: 'name', header: 'Namn' },
-		{ accessorKey: 'nick', header: 'Smeknamn' },
+		{ accessorKey: 'nick', header: 'Nick' },
 		{ id: 'actions', header: () => '', enableSorting: false }
 	];
 
@@ -99,6 +99,8 @@
 							{#if cell.column.id === 'actions'}
 								{#if row.original.creator}
 									<span class="text-xs text-(--ui-muted)">Skapade eventet</span>
+								{:else if row.original.group}
+									<span class="text-xs text-(--ui-muted)">Med i {row.original.group}</span>
 								{:else}
 									<form
 										method="POST"

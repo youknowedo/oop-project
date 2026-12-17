@@ -119,6 +119,7 @@ public class GammaLoginController {
                 stored -> {
                   stored.updateName(gammaUser.name());
                   stored.updateNick(gammaUser.nick());
+                  stored.updateCid(gammaUser.cid());
                   stored.updateEmail(gammaUser.email());
                   stored.updatePictureUrl(gammaUser.pictureUrl());
                   groups.ifPresent(stored::updateGroups);
