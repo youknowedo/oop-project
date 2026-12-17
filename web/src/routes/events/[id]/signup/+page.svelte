@@ -91,17 +91,16 @@
 					<PageTitle id="confirmation-heading">
 						{registration.status === 'ATTENDING' ? 'Du är anmäld!' : 'Du står i kö.'}
 					</PageTitle>
-					<p>
-						{registration.status === 'ATTENDING'
-							? 'Din plats är bokad.'
-							: `Din köplats är ${registration.queuePosition}. Du får en plats om någon framför dig avanmäler sig.`}
-					</p>
+					{#if registration.status === 'QUEUED'}<p>
+							Din köplats är {registration.queuePosition}. Du får en plats om någon framför dig
+							avanmäler sig.
+						</p>{/if}
 					{#if registration.ticket}<p>
 							Biljett: <strong class="font-medium">{registration.ticket.name}</strong>,
 							{formatPrice(registration.ticket.price)}.
 							{#if registration.paid}Betalningen är registrerad.{/if}
 						</p>{/if}
-					{#if event.swishNumber && amountToPay && !registration.paid}
+					{#if event.swishNumber && amountToPay && registration.status === 'ATTENDING' && !registration.paid}
 						{@const qr = renderSVG(swishQrText(event.swishNumber, amountToPay, event.title), {
 							border: 4
 						})}
@@ -125,7 +124,7 @@
 							href={swishLink(event.swishNumber, amountToPay, event.title)}
 							>Betala {formatPrice(amountToPay)} med Swish</Button
 						>
-					{:else if event.paymentInstructions && !registration.paid}
+					{:else if event.paymentInstructions && registration.status === 'ATTENDING' && !registration.paid}
 						<Panel class="w-full text-left">
 							<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
 							<p class="text-sm whitespace-pre-line">{event.paymentInstructions}</p>
