@@ -53,12 +53,11 @@ public class Users {
         session ->
             session
                 .createSelectionQuery(
-                    "select u from User u where (u.role in (:roles) or u.groups is not empty)"
+                    "select u from User u where (u.authorities is not empty or u.groups is not empty)"
                         + " and (lower(u.name) like :pattern escape '\\'"
                         + " or lower(u.nick) like :pattern escape '\\')"
                         + " order by u.name, u.id",
                     User.class)
-                .setParameter("roles", List.of(UserRole.ORGANIZER, UserRole.ADMIN))
                 .setParameter("pattern", pattern)
                 .setMaxResults(limit)
                 .getResultList());

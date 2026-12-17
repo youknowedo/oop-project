@@ -3,6 +3,7 @@ package it.chalmers.commit.controller;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import it.chalmers.commit.model.Authority;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -13,11 +14,13 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -146,6 +149,40 @@ public class GammaClient {
               string(group.getAsJsonObject("post"), "svName")));
     }
     return groups;
+  }
+
+  /**
+   * The authorities the user has on our client in Gamma, leaving out any we don't know. Empty
+   * optional if there is no API key to ask with, and an empty set if Gamma does not know the user
+   * as one who has approved this client. Throws {@link IOException} if Gamma refuses or cannot be
+   * reached.
+   */
+  public Optional<Set<Authority>> fetchAuthorities(UUID userId)
+      throws IOException, InterruptedException {
+    if (config.apiKey().isEmpty()) {
+      return Optional.empty();
+    }
+    HttpRequest request =
+        HttpRequest.newBuilder(
+                URI.create(config.baseUrl() + "/api/client/v1/authorities/for/" + userId))
+            .timeout(TIMEOUT)
+            .header("Authorization", "pre-shared " + config.apiKey().get())
+            .header("Accept", "application/json")
+            .GET()
+            .build();
+    HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+    if (response.statusCode() == 404) {
+      return Optional.of(Set.of());
+    }
+    Set<Authority> authorities = EnumSet.noneOf(Authority.class);
+    for (JsonElement element : JsonParser.parseString(body(request, response)).getAsJsonArray()) {
+      switch (element.getAsString()) {
+        case "admin" -> authorities.add(Authority.ADMIN);
+        case "organizer" -> authorities.add(Authority.ORGANIZER);
+        default -> {}
+      }
+    }
+    return Optional.of(authorities);
   }
 
   /**

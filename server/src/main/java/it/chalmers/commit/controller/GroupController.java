@@ -13,7 +13,8 @@ import java.util.UUID;
 
 /**
  * The current user's groups in Gamma. They are asked for on every request, so a change in Gamma
- * shows up directly, and the names are stored since they decide what the user may organize.
+ * shows up directly, and the names are stored since they decide what the user may organize. The
+ * user's authorities are refreshed at the same time.
  */
 public class GroupController {
 
@@ -36,6 +37,7 @@ public class GroupController {
           if (gamma.isEmpty() || gammaId.isEmpty()) {
             return Response.ok(List.of());
           }
+          refreshAuthorities(user, gamma.get(), gammaId.get());
           try {
             List<GammaClient.Group> groups = gamma.get().fetchGroups(gammaId.get());
             users.update(
@@ -49,6 +51,20 @@ public class GroupController {
             throw new HttpException(502, "Could not get the groups from Gamma");
           }
         });
+  }
+
+  /** Keeps the stored authorities if Gamma cannot say. The groups are still worth showing then. */
+  private void refreshAuthorities(User user, GammaClient client, UUID gammaId)
+      throws InterruptedException {
+    try {
+      client
+          .fetchAuthorities(gammaId)
+          .ifPresent(
+              authorities ->
+                  users.update(user.getId(), stored -> stored.updateAuthorities(authorities)));
+    } catch (IOException | RuntimeException e) {
+      System.err.println("Gamma authority lookup failed: " + e.getMessage());
+    }
   }
 
   /** Gamma's user IDs are UUIDs. Other users, such as the dev users, are not in Gamma. */
