@@ -69,7 +69,7 @@
 	});
 	const nameColumns: ColumnDef<typeof features, Participant>[] = [
 		{ accessorKey: 'userName', header: 'Namn' },
-		{ accessorKey: 'userNick', header: 'Smeknamn' },
+		{ accessorKey: 'userNick', header: 'Nick' },
 		{
 			id: 'foodPreferences',
 			header: 'Matpreferenser',

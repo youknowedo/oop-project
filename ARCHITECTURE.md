@@ -115,6 +115,7 @@ The API key is made when the client is created in Gamma, by choosing to generate
 GDPR does not need consent for everything, so there are two separate things:
 
 - **The privacy notice** says what is stored, who sees it, why and for how long (`/privacy`, public, linked from the footer). A user must have read it before using the app: `users.consented_at` and `users.notice_version` are set when they continue on `/consent`, and are null for everyone who existed before. Raising `PrivacyNotice.VERSION` asks everyone to read it again. This is not consent to processing, which the account and sign-ups do not rely on.
+- **The participant list** shows the attendees' nicks to other logged-in users. It is opt-out for all events at once (`users.show_in_participant_lists`, default true), changed on the profile with `PUT /api/me`. Someone who opted out is a row without a nick. Guests who are not logged in see no list, and the queue is never in it.
 - **Consent to food preferences**, which can reveal health or religion. It is its own checkbox next to the preferences (profile and sign-up form), stored as `users.food_consented_at`. Without it `User.addFoodPreference` refuses, and `PUT /api/me` with `foodConsent: false` withdraws it and removes the saved preferences.
 
 - `CurrentUser.of` answers 403 for a user who has not accepted the current notice, so every route that needs a login refuses until they do. Only `GET /api/me`, `POST /api/me/consent`, `GET /api/me/data` and `DELETE /api/me` use `CurrentUser.ofUnconsented`. The web app sends such a user to `/consent` from the layout and from `requireUser`.
@@ -468,6 +469,7 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | PUT | `/events/{id}/questions` | Replace the questions asked when people sign up (see [Sign-up questions](#sign-up-questions)) | Event's organizer or admin |
 | POST | `/events/{id}/signups` | Sign up for an event, with answers to its questions. Joins the queue if the event is full. `ticketOptionId` is required when the event has ticket options | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
+| GET | `/events/{id}/participants` | The attendees' nicks, left out for those who opted out. Hidden rows last, the queue left out | Any user |
 | GET | `/events/{id}/signups` | See attendees and queue, with the questions, everyone's answers, tickets and whether they have paid | Event's organizer or admin |
 | PUT | `/events/{id}/signups/{userId}/paid` | Mark an attending guest as paid or not paid, body `{"paid"}` | Event's organizer or admin |
 | POST | `/events/{id}/check-ins` | Check in the guest a scanned kårapp QR code belongs to, body `{"code"}`. Answers 200 with an `outcome`, also when nobody is let in | Event's organizer or admin |

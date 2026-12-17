@@ -37,7 +37,13 @@
 			event.
 		</li>
 		<li>
-			<strong>Andra besökare</strong> ser ingenting om dig. E-postadressen visas aldrig i appen.
+			<strong>Andra som är inloggade</strong> ser ditt nick i deltagarlistan för event där du har fått
+			en plats. Du kan dölja det för alla event på din profil. Då står det bara att en plats är tagen.
+			De ser inte om du står i kö.
+		</li>
+		<li>
+			<strong>Besökare som inte är inloggade</strong> ser ingenting om dig. E-postadressen visas aldrig
+			i appen.
 		</li>
 		<li>
 			<strong>De som driver tjänsten</strong> kan läsa databasen där allt ovan ligger.
@@ -50,6 +56,10 @@
 			och för att arrangörerna ska kunna genomföra dem. Rättslig grund: berättigat intresse (artikel
 			6.1 f), eftersom sektionen behöver kunna ordna sina event. Du behöver inte samtycka till det,
 			men du behöver kunna läsa den här informationen.
+		</li>
+		<li>
+			Ditt nick visas i deltagarlistan för att man ska kunna se vilka andra som ska gå. Rättslig
+			grund: berättigat intresse (artikel 6.1 f). Du kan invända genom att dölja ditt nick.
 		</li>
 		<li>
 			Matpreferenser kan avslöja uppgifter om hälsa eller religion. De sparas därför bara om du

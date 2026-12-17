@@ -15,6 +15,7 @@ import it.chalmers.commit.model.User;
 import it.chalmers.commit.view.CheckInView;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
+import it.chalmers.commit.view.ParticipantView;
 import it.chalmers.commit.view.RegistrationsCsv;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.Instant;
@@ -83,6 +84,14 @@ public class SignUpController {
               access.change(
                   request, user, stored -> stored.cancelSignup(user, LocalDateTime.now()));
           return Response.ok(EventView.of(event, LocalDateTime.now()));
+        });
+
+    // Who is going, for any logged-in user. Nicks only; the full list below is for organizers.
+    router.get(
+        "/api/events/{id}/participants",
+        request -> {
+          User user = currentUser.of(request);
+          return Response.ok(ParticipantView.of(access.find(request, user)));
         });
 
     // Marks whether a guest has paid. The guest is found among the event's registrations, so the

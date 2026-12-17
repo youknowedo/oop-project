@@ -40,7 +40,7 @@
 	// The last column is drawn by the table below, since it holds a form.
 	const columns: ColumnDef<typeof features, Organizer>[] = [
 		{ accessorKey: 'name', header: 'Namn' },
-		{ accessorKey: 'nick', header: 'Smeknamn' },
+		{ accessorKey: 'nick', header: 'Nick' },
 		{ id: 'actions', header: () => '', enableSorting: false }
 	];
 

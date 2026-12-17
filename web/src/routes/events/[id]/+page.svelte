@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Table from '#lib/components/ui/table/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
@@ -248,6 +249,35 @@
 						</p>{/each}
 				</div>{/if}
 		</article>
+		{#if data.participants}
+			<section aria-labelledby="participants-heading">
+				<h2 id="participants-heading" class="text-xl tracking-tight">Deltagare</h2>
+				<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
+					{data.participants.length} av {event.capacity} platser
+				</p>
+				{#if data.participants.length}
+					<div class="overflow-hidden rounded-lg border bg-background">
+						<Table.Root>
+							<Table.Header class="bg-muted">
+								<Table.Row><Table.Head class="bg-muted px-3">Nick</Table.Head></Table.Row>
+							</Table.Header>
+							<Table.Body>
+								{#each data.participants as participant}
+									<Table.Row>
+										<Table.Cell class="bg-background px-3">
+											{#if !participant.nick}<span class="text-(--ui-muted)">Dold</span
+												>{:else}{participant.nick}{/if}
+										</Table.Cell>
+									</Table.Row>
+								{/each}
+							</Table.Body>
+						</Table.Root>
+					</div>
+				{:else}
+					<p class="text-sm text-(--ui-muted)">Inga deltagare än.</p>
+				{/if}
+			</section>
+		{/if}
 		{#if data.signUps}
 			{@const { attendees, noShows, queue, questions } = data.signUps}
 			{@const people = [...attendees, ...noShows.map((person) => ({ ...person, noShow: true }))]}

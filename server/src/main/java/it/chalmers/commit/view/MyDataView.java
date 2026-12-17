@@ -25,6 +25,7 @@ public record MyDataView(
     Integer acceptedNoticeVersion,
     int currentNoticeVersion,
     boolean foodConsent,
+    boolean showInParticipantLists,
     List<RegistrationEntry> registrations,
     List<EventEntry> organizedEvents) {
 
@@ -74,6 +75,7 @@ public record MyDataView(
         user.getNoticeVersion().orElse(null),
         PrivacyNotice.VERSION,
         user.hasFoodConsent(),
+        user.isShownInParticipantLists(),
         registrations,
         organized);
   }

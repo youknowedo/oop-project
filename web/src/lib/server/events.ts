@@ -268,6 +268,12 @@ export function listSignUps(cookies: Cookies, eventId: string): Promise<SignUpLi
 	return api<SignUpList>(cookies, `${eventPath(eventId)}/signups`);
 }
 
+// The nicks of the attendees, left out for those who opted out. The API only answers a logged in
+// user.
+export function listParticipants(cookies: Cookies, eventId: string) {
+	return api<{ nick?: string }[]>(cookies, `${eventPath(eventId)}/participants`);
+}
+
 // The answers are the values given to each question, by question id. The ticket option is only
 // given for an event that has some.
 export async function signUp(

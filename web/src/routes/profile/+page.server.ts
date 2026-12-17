@@ -21,11 +21,16 @@ export const actions = {
 	save: async ({ cookies, request, url }) => {
 		const data = await request.formData();
 		const food = foodPreferencesFrom(data);
+		const showInParticipantLists = data.has('showInParticipantLists');
 		try {
-			await updateProfile(cookies, food);
+			await updateProfile(cookies, { ...food, showInParticipantLists });
 		} catch (cause) {
 			const { status } = actionError(cause, currentPath(url));
-			return fail(status, { message: 'Det gick inte att spara profilen.', ...food });
+			return fail(status, {
+				message: 'Det gick inte att spara profilen.',
+				...food,
+				showInParticipantLists
+			});
 		}
 		return { saved: true };
 	}

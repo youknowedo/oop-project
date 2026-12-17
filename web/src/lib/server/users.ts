@@ -5,6 +5,8 @@ import { api, ApiError, sessionCookie } from './api.ts';
 export interface ProfileUpdate {
 	foodPreferences: string[];
 	foodConsent: boolean;
+	// Left out on the sign-up form, which only saves food preferences.
+	showInParticipantLists?: boolean;
 }
 
 export function updateProfile(cookies: Cookies, update: ProfileUpdate): Promise<User> {

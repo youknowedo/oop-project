@@ -22,7 +22,8 @@ import java.util.List;
 public class UserController {
 
   /** The body of {@code PUT /api/me}. A field that is left out is not changed. */
-  record UpdateMe(List<String> foodPreferences, Boolean foodConsent) {}
+  record UpdateMe(
+      List<String> foodPreferences, Boolean foodConsent, Boolean showInParticipantLists) {}
 
   private final CurrentUser currentUser;
   private final SessionCookies cookies;
@@ -122,6 +123,9 @@ public class UserController {
   }
 
   private static void apply(UpdateMe update, User user) {
+    if (update.showInParticipantLists() != null) {
+      user.showInParticipantLists(update.showInParticipantLists());
+    }
     // The consent comes first, so preferences can be saved in the same request that agrees to it.
     // Withdrawing it removes the preferences, and sending some together with it is refused.
     if (update.foodConsent() != null) {
