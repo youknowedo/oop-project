@@ -9,14 +9,16 @@ export default defineConfig({
 			'/api': 'http://localhost:8080'
 		}
 	},
-	// The table package imports its own .svelte.js files without the extension. Node cannot resolve
-	// those, so Vite bundles the package instead of loading it as it is.
+	/**
+	 * The table package imports its own .svelte.js files without the extension. Node cannot resolve
+	 * those, so Vite bundles the package instead of loading it as it is.
+	 */
 	ssr: { noExternal: ['@tanstack/svelte-table'] },
 	plugins: [
 		tailwindcss(),
 		sveltekit({
 			compilerOptions: {
-				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
+				/** Force runes mode for the project, except for libraries. Can be removed in svelte 6. */
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},

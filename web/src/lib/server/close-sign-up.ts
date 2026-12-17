@@ -6,8 +6,10 @@ import { actionError } from './api.ts';
 import { closeSignUp } from './events.ts';
 import { requireAdmin, requireOrganizer } from './session.ts';
 
-// The closeSignUp form action of the pages that list events to manage. It goes back to the event in
-// the same list.
+/**
+ * The closeSignUp form action of the pages that list events to manage. It goes back to the event in
+ * the same list.
+ */
 export function closeSignUpAction(list: ManageList) {
 	return async ({ cookies, request, url }: Pick<RequestEvent, 'cookies' | 'request' | 'url'>) => {
 		await (list === 'admin' ? requireAdmin : requireOrganizer)(cookies, url);

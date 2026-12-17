@@ -39,29 +39,33 @@
 		eventId = ''
 	}: {
 		people: Participant[];
-		// The columns after the food preferences, one per question.
+		/** The columns after the food preferences, one per question. */
 		questions?: SignUpQuestion[];
 		numbered?: boolean;
 		sortable?: boolean;
-		// Adds the ticket and a button for marking each guest as paid or not.
+		/** Adds the ticket and a button for marking each guest as paid or not. */
 		paymentStatus?: boolean;
-		// Adds a column with a menu for taking a person off the list.
+		/** Adds a column with a menu for taking a person off the list. */
 		removable?: boolean;
-		// Which list the people are in, since the API removes from the attendees and the queue apart.
+		/**
+		 * Which list the people are in, since the API removes from the attendees and the queue apart.
+		 */
 		list?: 'attendees' | 'queue';
-		// Once check-in has opened, the check-in button takes the place of the paid button, which
-		// moves into the menu. Guests who owe money get a badge by their name instead.
+		/**
+		 * Once check-in has opened, the check-in button takes the place of the paid button, which
+		 * moves into the menu. Guests who owe money get a badge by their name instead.
+		 */
 		attendance?: boolean;
-		// Adds marking and unmarking a no-show to the menu.
+		/** Adds marking and unmarking a no-show to the menu. */
 		finished?: boolean;
-		// The event's price, for guests without a ticket option.
+		/** The event's price, for guests without a ticket option. */
 		price?: number | null;
 		eventId?: string;
 	} = $props();
 
 	const costs = (person: Participant) => (person.ticket?.price ?? price ?? 0) > 0;
 
-	// Sorting is switched on per table. A queue stays in the order people will get a spot.
+	/** Sorting is switched on per table. A queue stays in the order people will get a spot. */
 	const features = tableFeatures({
 		rowSortingFeature,
 		sortedRowModel: createSortedRowModel(),
@@ -77,8 +81,10 @@
 			cell: ({ row }) => row.original.foodPreferences.join(', ') || '–'
 		}
 	];
-	// The answers of a person, with the values of a question separated by commas. The questions do
-	// not change while the table is shown.
+	/**
+	 * The answers of a person, with the values of a question separated by commas. The questions do
+	 * not change while the table is shown.
+	 */
 	// svelte-ignore state_referenced_locally
 	const questionColumns: ColumnDef<typeof features, Participant>[] = questions.map((question) => ({
 		id: `question-${question.id}`,
@@ -86,8 +92,10 @@
 		accessorFn: (person) => (person.answers[String(question.id)] ?? []).join(', '),
 		cell: ({ row }) => (row.original.answers[String(question.id)] ?? []).join(', ') || '–'
 	}));
-	// The ticket column only has something to show for an event with ticket options. The paid
-	// column is drawn by the table below, since it holds a form.
+	/**
+	 * The ticket column only has something to show for an event with ticket options. The paid
+	 * column is drawn by the table below, since it holds a form.
+	 */
 	const paymentColumns: ColumnDef<typeof features, Participant>[] = [
 		{
 			id: 'ticket',
@@ -97,8 +105,10 @@
 		},
 		{ id: 'paid', header: 'Betalt', enableSorting: false }
 	];
-	// A queue is numbered because the order is what matters there. Whether the table is a queue
-	// does not change while it is shown.
+	/**
+	 * A queue is numbered because the order is what matters there. Whether the table is a queue
+	 * does not change while it is shown.
+	 */
 	const columns: ColumnDef<typeof features, Participant>[] = [
 		// svelte-ignore state_referenced_locally
 		...(numbered
@@ -119,18 +129,22 @@
 		// svelte-ignore state_referenced_locally
 		...(removable ? [{ id: 'actions', header: () => '', enableSorting: false }] : [])
 	];
-	// The name, paid and menu columns stay in view when the table is wider than the page. The menu is
-	// on the far right, and the paid column sits next to it.
+	/**
+	 * The name, paid and menu columns stay in view when the table is wider than the page. The menu is
+	 * on the far right, and the paid column sits next to it.
+	 *
+	 * The name stays on the left, so you can tell who a row is about when the table scrolls.
+	 *
+	 * A narrow table would squeeze the menu cell below the offset of the paid column, leaving a
+	 * see-through strip between them. The minimum width keeps the cell, and its background, there.
+	 */
 	const stickyClass = (id: string) => {
 		const shadow = ' shadow-[inset_1px_0_0_var(--border)]';
-		// A narrow table would squeeze the menu cell below the offset of the paid column, leaving a
-		// see-through strip between them. The minimum width keeps the cell, and its background, there.
 		// svelte-ignore state_referenced_locally
 		if (id === 'actions') return 'sticky z-10 right-0 w-14 min-w-14 bg-inherit px-2' + shadow;
 		// svelte-ignore state_referenced_locally
 		if (id === 'paid' || id === 'attendance')
 			return `sticky z-10 ${removable ? 'right-14' : 'right-0'} w-px bg-inherit px-3` + shadow;
-		// The name stays on the left, so you can tell who a row is about when the table scrolls.
 		if (id === 'userName') return 'sticky z-10 left-0 px-3 shadow-[inset_-1px_0_0_var(--border)]';
 		return 'px-3';
 	};

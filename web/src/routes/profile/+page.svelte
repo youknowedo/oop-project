@@ -19,7 +19,7 @@
 	let { data, form }: PageProps = $props();
 	let submitting = $state(false);
 	let confirmingDelete = $state(false);
-	// After a failed save, keep what the user typed instead of the stored values.
+	/** After a failed save, keep what the user typed instead of the stored values. */
 	let foodPreferences = $derived(form?.foodPreferences ?? data.profile.foodPreferences);
 
 	function submit() {

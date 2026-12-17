@@ -13,16 +13,21 @@ export const load = (async ({ cookies, url }) => {
 }) satisfies PageServerLoad;
 
 export const actions = {
+	/**
+	 * Leaving everything unticked here keeps what is saved. Removing it is done on the profile.
+	 *
+	 * Each question's values are in the fields named after its id. Empty ones are left out.
+	 *
+	 * An event with ticket options needs a chosen one. The API checks that it is one of them.
+	 */
 	signup: async ({ params, cookies, request, url }) => {
 		const event = await findEvent(cookies, params.id);
 		if (!event) error(404, 'Eventet kunde inte hittas.');
 		const data = await request.formData();
-		// An event with ticket options needs a chosen one. The API checks that it is one of them.
 		const choice = data.get('ticket');
 		const ticketOptionId = typeof choice === 'string' && choice ? Number(choice) : undefined;
 		if (event.ticketOptions.length && !Number.isSafeInteger(ticketOptionId))
 			return fail(400, { message: 'Välj en biljett.' });
-		// Each question's values are in the fields named after its id. Empty ones are left out.
 		const answers = new Map<number, string[]>();
 		for (const question of event.questions) {
 			const values = data
@@ -35,7 +40,6 @@ export const actions = {
 		}
 		try {
 			if (event.includesFood) {
-				// Leaving everything unticked here keeps what is saved. Removing it is done on the profile.
 				const food = foodPreferencesFrom(data);
 				if (food.foodConsent) await updateProfile(cookies, food);
 			}

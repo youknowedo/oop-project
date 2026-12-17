@@ -10,10 +10,10 @@ import { actionError } from '#lib/server/api.ts';
 import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
+/** Only searches when asked to, and leaves out the ones who are organizers already. */
 export const load = (async ({ params, cookies, url }) => {
 	const event = await requireManagedEvent(cookies, url, params.id);
 	const organizers = await listOrganizers(cookies, event.id);
-	// Only searches when asked to, and leaves out the ones who are organizers already.
 	const query = url.searchParams.get('q');
 	const found =
 		query === null
@@ -24,7 +24,9 @@ export const load = (async ({ params, cookies, url }) => {
 	return { event, organizers, query: query ?? '', found };
 }) satisfies PageServerLoad;
 
-// Adds or removes the user in the form. The page loads again afterwards, so it shows the new list.
+/**
+ * Adds or removes the user in the form. The page loads again afterwards, so it shows the new list.
+ */
 function change(change: typeof addOrganizer, failure: string): Actions[string] {
 	return async ({ params, cookies, request, url }) => {
 		const userId = (await request.formData()).get('userId');

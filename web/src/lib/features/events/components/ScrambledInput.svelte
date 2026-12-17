@@ -1,3 +1,8 @@
+<!--
+@component
+Stops the form from being sent without an answer when the question is required.
+-->
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import * as Select from '#lib/components/ui/select/index.ts';
@@ -27,8 +32,10 @@
 		return copy;
 	}
 
-	// Every dropdown has its own order. They are made in the browser, so the server and the
-	// browser do not render different orders.
+	/**
+	 * Every dropdown has its own order. They are made in the browser, so the server and the
+	 * browser do not render different orders.
+	 */
 	let slots = $state<{ key: number; options: string[]; value: string }[]>([]);
 	let nextKey = 0;
 	const answer = $derived(slots.map((slot) => slot.value).join(''));
@@ -43,7 +50,6 @@
 </script>
 
 <input type="hidden" {name} value={answer} />
-<!-- Stops the form from being sent without an answer when the question is required. -->
 <input
 	class="sr-only"
 	tabindex="-1"

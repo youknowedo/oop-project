@@ -13,11 +13,15 @@ export const load = (async ({ params, cookies, url }) => {
 }) satisfies PageServerLoad;
 
 export const actions = {
+	/**
+	 * A deleted draft has no page of its own to go back to, and no card to scroll to.
+	 *
+	 * A draft that was published after the page was shown would be cancelled instead of deleted,
+	 * so the organizer has to confirm again.
+	 */
 	default: async ({ params, cookies, request, url }) => {
 		const data = await request.formData();
 		const event = await removableEvent(cookies, url, params.id);
-		// A draft that was published after the page was shown would be cancelled instead of deleted,
-		// so the organizer has to confirm again.
 		if (data.get('status') !== event.status) {
 			return fail(409, { message: 'Eventet har ändrats. Kontrollera och bekräfta igen.' });
 		}
@@ -32,7 +36,6 @@ export const actions = {
 		}
 		const list = listPath(manageList(url));
 		const next = nextPath(url);
-		// A deleted draft has no page of its own to go back to, and no card to scroll to.
 		if (draft) redirect(303, next && !next.startsWith(`/events/${event.id}`) ? next : list);
 		redirect(303, next ? atEvent(next, event.id) : `${list}#event-${event.id}`);
 	}

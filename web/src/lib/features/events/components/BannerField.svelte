@@ -20,16 +20,17 @@
 	let loading = $state(false);
 	let error = $state('');
 
-	// Only the confirmed file belongs in the event form, including when a replacement is cancelled.
+	/** Only the confirmed file belongs in the event form, including when a replacement is cancelled. */
 	function setUpload(file?: File) {
 		const transfer = new DataTransfer();
 		if (file) transfer.items.add(file);
 		input.files = transfer.files;
 	}
 
+	/** Keeps the original for future edits to avoid cropping a cropped image. */
 	function select(file?: File, settings?: CropSettings) {
 		setUpload(file);
-		// Reopen the original on later edits to avoid cropping an already cropped file.
+
 		original = settings ? pending?.file : file;
 		adjustments = settings;
 		selected = file;

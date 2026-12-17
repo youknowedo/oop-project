@@ -17,8 +17,10 @@ function filtersFrom(params: URLSearchParams): EventFilters {
 	};
 }
 
-// One page of the events that the filters match. With listed, drafts, cancelled and finished
-// events are left out. With hideFinished, only the finished ones are. One event more than the page is asked for, to tell whether there is a next page.
+/**
+ * One page of the events that the filters match. With listed, drafts, cancelled and finished
+ * events are left out. With hideFinished, only the finished ones are. One event more than the page is asked for, to tell whether there is a next page.
+ */
 export async function eventPage(
 	params: URLSearchParams,
 	list: List,

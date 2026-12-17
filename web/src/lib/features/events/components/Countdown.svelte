@@ -1,7 +1,14 @@
+<!--
+@component
+The event list measures cards by the "countdown" class.
+-->
+
 <script module lang="ts">
 	import { createSubscriber } from 'svelte/reactivity';
 
-	// One timer for all countdowns on the page. It only runs while some countdown is shown.
+	/**
+	 * One timer for all countdowns on the page. It only runs while some countdown is shown.
+	 */
 	const subscribe = createSubscriber((update) => {
 		const interval = setInterval(update, 1000);
 		return () => clearInterval(interval);
@@ -37,12 +44,12 @@
 	let opensTime = $derived(signupOpens ? Date.parse(signupOpens) : null);
 
 	let deadline = $derived(Date.parse(signupDeadline));
-	// A deadline at the start would only repeat the start countdown.
+	/** A deadline at the start would only repeat the start countdown. */
 	let showDeadline = $derived(
 		deadline < startTime && now < deadline && deadline - now <= 24 * 60 * 60_000
 	);
 
-	// Rounded up, so it never says zero minutes before the time is reached.
+	/** Rounded up, so it never says zero minutes before the time is reached. */
 	function timeLeft(until: number) {
 		const total = Math.ceil((until - now) / 60_000);
 		const days = Math.floor(total / (24 * 60));
@@ -66,7 +73,6 @@
 </script>
 
 {#if label}
-	<!-- The event list measures cards by the "countdown" class. -->
 	<div
 		class={cn(
 			'countdown border-b border-(--brand-border) bg-(--brand-soft) px-6 py-2 text-center text-[13px] font-semibold text-(--brand-dark)',

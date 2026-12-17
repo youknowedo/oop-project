@@ -16,7 +16,7 @@
 	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { StudentEvent } from '../types';
 	import { fromQuery, type ManageList } from '../manage';
-	// list is where the edit page of a draft leads back to.
+	/** list is where the edit page of a draft leads back to. */
 	let { event, list = 'host' }: { event: StudentEvent; list?: ManageList } = $props();
 </script>
 

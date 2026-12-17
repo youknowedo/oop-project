@@ -26,6 +26,7 @@ export const load = (async ({ params, cookies, url }) => {
 }) satisfies PageServerLoad;
 
 export const actions = {
+	/** A draft has no public page yet, so it goes back to the list. */
 	default: async ({ params, cookies, request, url }) => {
 		const data = await request.formData();
 		const event = await editableEvent(cookies, url, params.id);
@@ -59,10 +60,8 @@ export const actions = {
 				values: result.values
 			});
 		}
-		// A draft has no public page yet, so it goes back to the list.
 		const next = nextPath(url);
 		if (next) redirect(303, atEvent(next, event.id));
-		// A draft has no public page yet, so it goes back to the list.
 		redirect(
 			303,
 			event.status === 'DRAFT'

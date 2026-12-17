@@ -34,7 +34,7 @@ function fieldError(field: Field) {
 	}
 }
 
-// Collect every error in form order, including fields added for tickets and questions.
+/** Collect every error in form order, including fields added for tickets and questions. */
 export function eventFieldErrors(form: HTMLFormElement) {
 	const errors: Record<string, string> = {};
 	for (const field of form.querySelectorAll<Field>('[data-missing]')) {

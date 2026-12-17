@@ -12,7 +12,9 @@
 
 	let { data }: PageProps = $props();
 
-	// The status above each card is looked up by event, since the grid only knows the events.
+	/**
+	 * The status above each card is looked up by event, since the grid only knows the events.
+	 */
 	let signUps = $derived(
 		Object.fromEntries(data.upcoming.map(({ event, registration }) => [event.id, registration]))
 	);

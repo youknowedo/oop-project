@@ -1,4 +1,16 @@
-<!-- What the app stores about a person and who can see it. Keep in step with ARCHITECTURE.md. -->
+<!--
+@component
+What the app stores about a person and who can see it. Keep in step with ARCHITECTURE.md.
+
+TODO(team): bestäm gallringstid för anmälningar efter eventet (förslag 12 månader) och för inaktiva konton (förslag 24 månader, med varning 30 dagar innan). Texten måste stämma med vad servern faktiskt gör.
+
+TODO(team): ange hostingleverantör (personuppgiftsbiträde) och om Swish ska nämnas
+
+TODO(team): kontaktadress för frågor och klagomål, t.ex. dataskydd@chalmers.it
+
+TODO(team): lägg till "Skriv till <kontaktadress> så svarar vi inom en månad" och ev. dataexport när det finns
+-->
+
 <section
 	class="grid gap-3 text-[14px] [&_h2]:mt-2 [&_h2]:text-[18px] [&_ul]:grid [&_ul]:gap-2 [&_ul]:pl-5"
 	aria-labelledby="stored-heading"
@@ -68,19 +80,12 @@
 			samtycket när som helst genom att ta bort alla val och spara på din profil, utan att ta bort
 			kontot. Då raderas de.
 		</li>
-		<li>
-			Uppgifterna sparas tills du tar bort ditt konto.
-			<!-- TODO(team): bestäm gallringstid för anmälningar efter eventet (förslag 12 månader) och för inaktiva konton (förslag 24 månader, med varning 30 dagar innan). Texten måste stämma med vad servern faktiskt gör. -->
-		</li>
+		<li>Uppgifterna sparas tills du tar bort ditt konto.</li>
 		<li>
 			Uppgifterna delas inte med någon utanför tjänsten, förutom att vi hämtar dina uppgifter från
 			Gamma vid inloggning.
-			<!-- TODO(team): ange hostingleverantör (personuppgiftsbiträde) och om Swish ska nämnas -->
 		</li>
-		<li>
-			Personuppgiftsansvarig: IT-sektionen vid Chalmers.
-			<!-- TODO(team): kontaktadress för frågor och klagomål, t.ex. dataskydd@chalmers.it -->
-		</li>
+		<li>Personuppgiftsansvarig: IT-sektionen vid Chalmers.</li>
 	</ul>
 	<h2 id="rights-heading">Dina rättigheter</h2>
 	<p>Du har rätt att</p>
@@ -91,10 +96,7 @@
 		<li>invända mot behandlingen som bygger på berättigat intresse,</li>
 		<li>begära att behandlingen begränsas.</li>
 	</ul>
-	<p>
-		Du kan också klaga hos Integritetsskyddsmyndigheten (imy.se).
-		<!-- TODO(team): lägg till "Skriv till <kontaktadress> så svarar vi inom en månad" och ev. dataexport när det finns -->
-	</p>
+	<p>Du kan också klaga hos Integritetsskyddsmyndigheten (imy.se).</p>
 	<h2 id="delete-heading">Radera dina uppgifter</h2>
 	<p>
 		Du kan när som helst ta bort ditt konto från din profil. Då raderas dina uppgifter,

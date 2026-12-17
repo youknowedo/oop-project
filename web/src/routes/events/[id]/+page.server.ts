@@ -17,15 +17,17 @@ import {
 import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-// The sign-up list is for the people who run the event. The API answers 403 or 404 for everyone
-// else, so those get no list and the page leaves the section out. Having the list is also how the
-// page knows the viewer runs the event. A draft has no list, but only its organizer can open it.
+/**
+ * The sign-up list is for the people who run the event. The API answers 403 or 404 for everyone
+ * else, so those get no list and the page leaves the section out. Having the list is also how the
+ * page knows the viewer runs the event. A draft has no list, but only its organizer can open it.
+ * Other signed-in users see attendee nicknames instead.
+ */
 export const load = (async ({ parent, cookies }) => {
 	const { event, user } = await parent();
 	if (!user) return { signUps: undefined, canManage: false };
 	const reminder =
 		event.registrationStatus === 'upcoming' && (await signupReminder(cookies, event.id)).enabled;
-	// Everyone else who is logged in gets the nicks of the attendees instead.
 	const guestView = async () => ({
 		signUps: undefined,
 		reminder,
@@ -61,6 +63,7 @@ export const actions = {
 		}
 	},
 
+	/** Only event organizers can change a guest’s payment status. */
 	paid: async ({ params, cookies, request, url }) => {
 		const data = await request.formData();
 		const userId = data.get('userId');
@@ -72,8 +75,10 @@ export const actions = {
 			return fail(status, { message: 'Det gick inte att ändra betalningsstatusen.' });
 		}
 	},
-	// Closes the sign-up and stays on the event page. The lists have their own version that goes back
-	// to the list.
+	/**
+	 * Closes the sign-up and stays on the event page. The lists have their own version that goes back
+	 * to the list.
+	 */
 	closeSignUp: async ({ params, cookies, url }) => {
 		try {
 			await closeSignUp(cookies, params.id);
@@ -82,7 +87,9 @@ export const actions = {
 			return fail(status, { message: 'Anmälan kunde inte stängas. Försök igen.' });
 		}
 	},
-	// Takes a guest off the list, or out of the queue. A freed spot goes to the next in the queue.
+	/**
+	 * Takes a guest off the list, or out of the queue. A freed spot goes to the next in the queue.
+	 */
 	removeGuest: async ({ params, cookies, request, url }) => {
 		const data = await request.formData();
 		const registrationId = data.get('registrationId');
@@ -129,7 +136,7 @@ export const actions = {
 			return fail(status, { message: 'Det gick inte att markera deltagarna som uteblivna.' });
 		}
 	},
-	// Marks an attendee as a no-show, which weighs on their place in later queues.
+	/** Marks an attendee as a no-show, which weighs on their place in later queues. */
 	noShow: async ({ params, cookies, request, url }) => {
 		const userId = (await request.formData()).get('userId');
 		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });

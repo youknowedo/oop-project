@@ -16,8 +16,10 @@
 	import * as Table from '#lib/components/ui/table/index.ts';
 	import type { Organizer } from '../types.ts';
 
-	// One table for both lists of people: the current organizers, with a button for removing each,
-	// and the search results, with a button for adding each. onDone runs when the form worked.
+	/**
+	 * One table for both lists of people: the current organizers, with a button for removing each,
+	 * and the search results, with a button for adding each. onDone runs when the form worked.
+	 */
 	let {
 		organizers,
 		action,
@@ -37,7 +39,7 @@
 		sortedRowModel: createSortedRowModel(),
 		sortFns: { text: sortFn_text }
 	});
-	// The last column is drawn by the table below, since it holds a form.
+	/** The last column is drawn by the table below, since it holds a form. */
 	const columns: ColumnDef<typeof features, Organizer>[] = [
 		{ accessorKey: 'name', header: 'Namn' },
 		{ accessorKey: 'nick', header: 'Nick' },
