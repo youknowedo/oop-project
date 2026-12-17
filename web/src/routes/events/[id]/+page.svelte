@@ -16,6 +16,7 @@
 	import Clock from '@lucide/svelte/icons/clock';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import MapPin from '@lucide/svelte/icons/map-pin';
+	import ScanQrCode from '@lucide/svelte/icons/scan-qr-code';
 	import Shirt from '@lucide/svelte/icons/shirt';
 	import Ticket from '@lucide/svelte/icons/ticket';
 	import User from '@lucide/svelte/icons/user';
@@ -40,6 +41,12 @@
 	let cancelled = $derived(event.status === 'CANCELLED');
 	// People can leave until the event starts.
 	let canLeave = $derived(Date.parse(event.startsAt) > Date.now());
+	// Check-in opens an hour before the start. Mirrors Event.checkIn in the server's model.
+	let takesAttendance = $derived(
+		(event.status === 'PUBLISHED' || event.status === 'FINISHED') &&
+			Date.parse(event.startsAt) - 60 * 60 * 1000 <= Date.now()
+	);
+	let confirmingNoShows = $state(false);
 </script>
 
 <svelte:head
@@ -270,29 +277,85 @@
 			</section>
 		{/if}
 		{#if data.signUps}
-			{@const { attendees, queue, questions } = data.signUps}
+			{@const { attendees, noShows, queue, questions } = data.signUps}
+			{@const people = [...attendees, ...noShows.map((person) => ({ ...person, noShow: true }))]}
+			{@const here = attendees.filter((person) => person.checkedIn).length}
 			<section id="anmalda" class="grid scroll-mt-6 gap-8">
 				<div class="min-w-0">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<h2 class="text-xl tracking-tight">Deltagare</h2>
+						{#if takesAttendance && event.status === 'PUBLISHED'}
+							<Button
+								size="sm"
+								class="ml-auto"
+								href={resolve('/events/[id]/checkin', { id: event.id })}
+								><ScanQrCode />Skanna</Button
+							>
+						{/if}
 						<!-- Attendees and queue, for a spreadsheet. The file name comes from the server. -->
 						<Button variant="outline" size="sm" href={data.signUpsCsvUrl} download
 							>Exportera som CSV</Button
 						>
 					</div>
 					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
-						{attendees.length} av {event.capacity} platser
+						{#if takesAttendance}{here} av {people.length} här{:else}{attendees.length} av {event.capacity}
+							platser{/if}
 					</p>
-					{#if attendees.length}
-						<ParticipantTable
-							people={attendees}
-							{questions}
-							sortable
-							eventId={event.id}
-							paymentStatus
-							removable
-							noShowable={event.status === 'FINISHED'}
-						/>
+					{#if people.length}
+						{#key takesAttendance}
+							<ParticipantTable
+								{people}
+								{questions}
+								sortable
+								eventId={event.id}
+								paymentStatus
+								removable
+								attendance={takesAttendance}
+								finished={event.status === 'FINISHED'}
+								price={event.price}
+							/>
+						{/key}
+						{#if event.status === 'FINISHED' && attendees.length > here}
+							<div class="mt-4">
+								{#if confirmingNoShows}
+									<p class="mb-3 text-sm">
+										Alla som inte är incheckade markeras som uteblivna, vilket påverkar deras plats
+										i framtida köer.
+									</p>
+									<form
+										class="flex flex-wrap gap-2"
+										method="POST"
+										action="?/markRemainingNoShow"
+										use:enhance={() =>
+											async ({ update }) => {
+												await update();
+												confirmingNoShows = false;
+											}}
+									>
+										<Button type="submit" variant="destructive"
+											>Markera {attendees.length - here} som uteblivna</Button
+										>
+										<Button
+											type="button"
+											variant="outline"
+											onclick={() => (confirmingNoShows = false)}>Avbryt</Button
+										>
+									</form>
+								{:else}
+									<Button
+										variant="outline"
+										disabled={!here}
+										onclick={() => (confirmingNoShows = true)}
+										>Markera {attendees.length - here} som uteblivna</Button
+									>
+									{#if !here}
+										<p class="mt-2 text-xs text-(--ui-muted)">
+											Checka in de som var där först, annars markeras alla.
+										</p>
+									{/if}
+								{/if}
+							</div>
+						{/if}
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
 					{/if}

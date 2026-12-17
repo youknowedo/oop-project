@@ -31,8 +31,11 @@ public class Events {
   private static final String IS_REGISTERED =
       "exists (select 1 from e.registrations own where own.user.id = :userId"
           + " and own.status in (QUEUED, ATTENDING))";
+  // The same rule as Event.isOrganizedBy.
   private static final String IS_ORGANIZER =
-      "exists (select 1 from e.organizers o where o.id = :userId)";
+      "(exists (select 1 from e.organizers o where o.id = :userId)"
+          + " or exists (select 1 from User u join u.groups g"
+          + " where u.id = :userId and g = e.info.organizer))";
   private static final String EVENT_ORDER_TIEBREAK = ", e.date, e.id";
   private static final String SEARCH_TEXT =
       """
@@ -138,8 +141,8 @@ public class Events {
             search,
             page,
             now,
-            "(e.status <> :draft or exists (select 1 from e.organizers o where o.id = :viewerId))",
-            Map.of("draft", EventStatus.DRAFT, "viewerId", viewer.getId()));
+            "(e.status <> :draft or " + IS_ORGANIZER + ")",
+            Map.of("draft", EventStatus.DRAFT, "userId", viewer.getId()));
   }
 
   /** Every organizer's events, including drafts. */
@@ -150,12 +153,7 @@ public class Events {
   /** Events the user organizes, including drafts. */
   public List<Event> searchOwnedBy(
       User organizer, EventSearch search, EventPage page, LocalDateTime now) {
-    return search(
-        search,
-        page,
-        now,
-        "exists (select 1 from e.organizers o where o.id = :organizerId)",
-        Map.of("organizerId", organizer.getId()));
+    return search(search, page, now, IS_ORGANIZER, Map.of("userId", organizer.getId()));
   }
 
   private List<Event> search(

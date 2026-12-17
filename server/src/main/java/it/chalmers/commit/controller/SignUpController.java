@@ -6,19 +6,25 @@ import it.chalmers.commit.controller.http.HttpException;
 import it.chalmers.commit.controller.http.Request;
 import it.chalmers.commit.controller.http.Response;
 import it.chalmers.commit.controller.http.Router;
+import it.chalmers.commit.model.CheckIn;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Events;
+import it.chalmers.commit.model.KarappCode;
 import it.chalmers.commit.model.Registration;
 import it.chalmers.commit.model.User;
+import it.chalmers.commit.view.CheckInView;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.ParticipantView;
 import it.chalmers.commit.view.RegistrationsCsv;
 import it.chalmers.commit.view.RegistrationsView;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 /**
@@ -38,6 +44,12 @@ public class SignUpController {
 
   /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
   record PaidBody(boolean paid) {}
+
+  /** The body of {@code PUT /api/events/{id}/signups/{userId}/check-in}. */
+  record CheckInBody(boolean checkedIn) {}
+
+  /** The body of {@code POST /api/events/{id}/check-ins}: the text of the scanned QR code. */
+  record ScanBody(String code) {}
 
   private final CurrentUser currentUser;
   private final EventAccess access;
@@ -117,6 +129,81 @@ public class SignUpController {
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
+    router.put(
+        "/api/events/{id}/signups/{userId}/check-in",
+        request -> {
+          User user = currentUser.of(request);
+          CheckInBody body = request.body(CheckInBody.class);
+          String guestId = request.pathParam("userId");
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    if (body.checkedIn()) {
+                      stored.checkIn(guestId, LocalDateTime.now());
+                    } else {
+                      stored.undoCheckIn(guestId, LocalDateTime.now());
+                    }
+                  });
+          return Response.ok(RegistrationsView.of(event));
+        });
+
+    router.post(
+        "/api/events/{id}/check-ins",
+        request -> {
+          User user = currentUser.of(request);
+          Optional<KarappCode> code = KarappCode.parse(request.body(ScanBody.class).code());
+          AtomicReference<CheckIn> result = new AtomicReference<>();
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    if (code.isEmpty()) {
+                      result.set(CheckIn.of(CheckIn.Outcome.INVALID));
+                    } else if (code.get().isExpiredAt(Instant.now())) {
+                      result.set(CheckIn.of(CheckIn.Outcome.EXPIRED));
+                    } else {
+                      result.set(stored.checkInByCid(code.get().cid(), LocalDateTime.now()));
+                    }
+                  });
+          return Response.ok(CheckInView.of(event, result.get()));
+        });
+
+    router.delete(
+        "/api/events/{id}/signups/{userId}/no-show",
+        request -> {
+          User user = currentUser.of(request);
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.undoNoShow(request.pathParam("userId"), LocalDateTime.now());
+                  });
+          return Response.ok(RegistrationsView.of(event));
+        });
+
+    // Everyone with a spot who was not checked in.
+    router.post(
+        "/api/events/{id}/no-shows",
+        request -> {
+          User user = currentUser.of(request);
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.markRemainingNoShow(LocalDateTime.now());
+                  });
+          return Response.ok(RegistrationsView.of(event));
+        });
+
     router.get(
         "/api/events/{id}/signups",
         request -> {
@@ -139,9 +226,13 @@ public class SignUpController {
         });
   }
 
-  /** The user with the ID, if they attend the event or are in its queue. Otherwise 404. */
+  /**
+   * The user with the ID, if they attend the event, are in its queue or were marked as a no-show.
+   * Otherwise 404.
+   */
   private static User registeredGuest(Event event, String userId) {
-    return Stream.concat(event.getAttendees().stream(), event.getQueue().stream())
+    return Stream.of(event.getAttendees(), event.getQueue(), event.getNoShows())
+        .flatMap(List::stream)
         .map(Registration::getUser)
         .filter(registered -> registered.getId().equals(userId))
         .findFirst()

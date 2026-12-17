@@ -99,6 +99,8 @@
 							{#if cell.column.id === 'actions'}
 								{#if row.original.creator}
 									<span class="text-xs text-(--ui-muted)">Skapade eventet</span>
+								{:else if row.original.group}
+									<span class="text-xs text-(--ui-muted)">Med i {row.original.group}</span>
 								{:else}
 									<form
 										method="POST"

@@ -6,8 +6,11 @@ import {
 	listParticipants,
 	listSignUps,
 	markNoShow,
+	markRemainingNoShow,
 	removeGuest,
-	setPaid
+	setCheckedIn,
+	setPaid,
+	undoNoShow
 } from '#lib/server/events.ts';
 import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -78,6 +81,35 @@ export const actions = {
 		} catch (cause) {
 			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Det gick inte att ta bort deltagaren.' });
+		}
+	},
+	checkIn: async ({ params, cookies, request, url }) => {
+		const data = await request.formData();
+		const userId = data.get('userId');
+		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
+		try {
+			await setCheckedIn(cookies, params.id, userId, data.get('checkedIn') === 'true');
+		} catch (cause) {
+			const { status } = actionError(cause, currentPath(url));
+			return fail(status, { message: 'Det gick inte att ändra närvaron.' });
+		}
+	},
+	undoNoShow: async ({ params, cookies, request, url }) => {
+		const userId = (await request.formData()).get('userId');
+		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
+		try {
+			await undoNoShow(cookies, params.id, userId);
+		} catch (cause) {
+			const { status } = actionError(cause, currentPath(url));
+			return fail(status, { message: 'Det gick inte att ångra markeringen.' });
+		}
+	},
+	markRemainingNoShow: async ({ params, cookies, url }) => {
+		try {
+			await markRemainingNoShow(cookies, params.id);
+		} catch (cause) {
+			const { status } = actionError(cause, currentPath(url));
+			return fail(status, { message: 'Det gick inte att markera deltagarna som uteblivna.' });
 		}
 	},
 	// Marks an attendee as a no-show, which weighs on their place in later queues.

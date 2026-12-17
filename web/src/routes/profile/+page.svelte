@@ -124,6 +124,8 @@
 				<dd>{data.data.nick}</dd>
 				<dt class="font-[550]">E-post</dt>
 				<dd>{data.data.email ?? 'Ingen'}</dd>
+				<dt class="font-[550]">CID</dt>
+				<dd>{data.data.cid ?? 'Inget'}</dd>
 				<dt class="font-[550]">Profilbild</dt>
 				<dd>{data.data.pictureUrl ?? 'Ingen'}</dd>
 				<dt class="font-[550]">Roll</dt>
