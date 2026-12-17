@@ -27,6 +27,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import org.hibernate.Length;
 import org.hibernate.annotations.BatchSize;
@@ -497,6 +498,33 @@ public class Event {
         .or(() -> all.findWithStatus(userId, RegistrationStatus.NO_SHOW))
         .orElseThrow(() -> new IllegalArgumentException("User is not an attendee at this event"))
         .checkIn(now);
+  }
+
+  /**
+   * Checks in the attendee with the Chalmers ID, if there is one, on the same terms as {@link
+   * #checkIn}. Someone who is already checked in stays as they are, and someone in the queue is not
+   * let in.
+   */
+  public CheckIn checkInByCid(String cid, LocalDateTime now) {
+    requireCheckInOpen(now);
+    String scanned = User.normalizeCid(cid);
+    Optional<Registration> found =
+        registrations.stream()
+            .filter(r -> r.getStatus() != RegistrationStatus.CANCELLED)
+            .filter(r -> r.getUser().getCid().filter(scanned::equals).isPresent())
+            .findFirst();
+    if (found.isEmpty()) {
+      return CheckIn.of(CheckIn.Outcome.NOT_SIGNED_UP);
+    }
+    Registration registration = found.get();
+    if (registration.getStatus() == RegistrationStatus.QUEUED) {
+      return new CheckIn(CheckIn.Outcome.QUEUED, registration);
+    }
+    if (registration.isCheckedIn()) {
+      return new CheckIn(CheckIn.Outcome.ALREADY_CHECKED_IN, registration);
+    }
+    registration.checkIn(now);
+    return new CheckIn(CheckIn.Outcome.CHECKED_IN, registration);
   }
 
   public void undoCheckIn(String userId, LocalDateTime now) {

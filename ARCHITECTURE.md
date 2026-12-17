@@ -88,7 +88,7 @@ Gamma at `https://auth.chalmers.it` is an OpenID Connect provider. The server us
 
 - `GET /api/login/gamma` redirects the browser to Gamma. A random `state` and PKCE verifier are kept in the `commit_gamma_login` cookie (`HttpOnly`, `SameSite=Lax`, path `/api/login/gamma`, 10 minutes).
 - Gamma redirects back to `GET /api/login/gamma/callback`. The server checks `state` against the cookie, exchanges the code at `/oauth2/token` (client secret sent with HTTP Basic), and reads `/oauth2/userinfo`.
-- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`. The name is `given_name` and `family_name` (Gamma's `name` claim also holds the nick, so it is only a fallback), and the nick is `nickname` (or `cid`). Every later login stores both from Gamma again, and leaves the role as it is. Users cannot change either in the app. The `email` claim is also stored on every login. It is not returned by the API.
+- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`. The name is `given_name` and `family_name` (Gamma's `name` claim also holds the nick, so it is only a fallback), and the nick is `nickname` (or `cid`). Every later login stores both from Gamma again, and leaves the role as it is. Users cannot change either in the app. The `email` claim is also stored on every login. It is not returned by the API. So is the `cid` claim (the Chalmers ID), which [check-in](#check-in) matches against.
 - The address of the profile picture (`picture`) is stored at every login, because it changes when the user changes their picture. The picture itself stays at Gamma, and the browser loads it from there.
 - On success the server starts a session as for any login and redirects to `WEB_ORIGIN/`. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/login?gamma=failed`.
 
@@ -423,6 +423,16 @@ An organizer can ask their own questions when people sign up (`SignUpQuestion`, 
 - The API: `PUT /events/{id}/questions` takes `{"questions": [{"prompt", "type", "required", "options"}]}`. `POST /events/{id}/signups` takes an optional `{"answers": [{"questionId", "values": [...]}]}`. Event responses include `questions` (with their `id`).
 - `GET /events/{id}/signups` answers with `questions` (the same shape) next to `attendees` and `queue`, and every person in them has `answers`: their values by question ID (`{"12": ["Öl"], "13": ["Helan går", "Spexlåtar"]}`), leaving out questions they did not answer. Anything that exports the list, such as a CSV, should take its columns from `questions` and its cells from `answers`.
 
+### Check-in
+
+Organizers let guests in by scanning the personal QR code in the Chalmers Studentkår app, on `/events/{id}/checkin` in the web app.
+
+- The code is a JWT with the holder's Chalmers ID (`cid`) and an expiry (`exp`) about a minute ahead. It is signed with HS256, so only the kår can verify it, and anyone can make a code with any contents. `KarappCode` reads `cid` and `exp` and nothing else.
+- The code only says who someone claims to be. `Event.checkIn` decides: the `cid` has to belong to someone with a spot in the event. The scanner shows the name from our own database, for the person at the door to compare.
+- A check-in is `registrations.checked_in_at`. The status stays `ATTENDING`, so the queue and the weight are unaffected. The scanned code is not stored.
+- Scanning is the same check-in as the button in the participant list, and follows the same rules, such as opening an hour before the event starts.
+- `users.cid` comes from Gamma at login. Users without one (not logged in since the column was added) and guests without the kårapp are checked in from the participant list.
+
 ### Banners
 
 An event can have one banner image, stored in the database (`EventBanner`, table `event_banners`), so production and previews need no file volume and a database backup includes the images.
@@ -459,6 +469,7 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
 | GET | `/events/{id}/signups` | See attendees and queue, with the questions, everyone's answers, tickets and whether they have paid | Event's organizer or admin |
 | PUT | `/events/{id}/signups/{userId}/paid` | Mark an attending guest as paid or not paid, body `{"paid"}` | Event's organizer or admin |
+| POST | `/events/{id}/check-ins` | Check in the guest a scanned kårapp QR code belongs to, body `{"code"}`. Answers 200 with an `outcome`, also when nobody is let in | Event's organizer or admin |
 | GET | `/events/{id}/organizers` | The users who can manage the event | Event's organizer or admin |
 | PUT | `/events/{id}/organizers/{userId}` | Let another organizer manage the event. 400 if the user is a student | Event's organizer or admin |
 | DELETE | `/events/{id}/organizers/{userId}` | Take the access away. 400 for the creator | Event's organizer or admin |

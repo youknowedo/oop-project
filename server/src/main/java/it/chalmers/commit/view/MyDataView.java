@@ -16,6 +16,7 @@ public record MyDataView(
     String name,
     String nick,
     String email,
+    String cid,
     String pictureUrl,
     String role,
     List<String> groups,
@@ -28,7 +29,8 @@ public record MyDataView(
     List<EventEntry> organizedEvents) {
 
   /** One of the user's registrations: the event and whether they attend or are queued. */
-  public record RegistrationEntry(String eventId, String eventName, String status) {}
+  public record RegistrationEntry(
+      String eventId, String eventName, String status, String checkedInAt) {}
 
   /** An event the user can manage. {@code creator} is true if they created it. */
   public record EventEntry(String eventId, String eventName, boolean creator) {}
@@ -43,7 +45,12 @@ public record MyDataView(
                         .map(
                             r ->
                                 new RegistrationEntry(
-                                    event.getId(), event.getName(), r.getStatus().name())))
+                                    event.getId(),
+                                    event.getName(),
+                                    r.getStatus().name(),
+                                    r.getCheckedInAt() == null
+                                        ? null
+                                        : r.getCheckedInAt().toString())))
             .toList();
     List<EventEntry> organized =
         events.stream()
@@ -58,6 +65,7 @@ public record MyDataView(
         user.getName(),
         user.getNick(),
         user.getEmail().orElse(null),
+        user.getCid().orElse(null),
         user.getPictureUrl(),
         user.getRole().name(),
         List.copyOf(user.getGroups()),

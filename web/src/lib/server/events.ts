@@ -4,6 +4,7 @@ import {
 	canEditEvent,
 	canManageEvent,
 	eventCategoryLabels,
+	type CheckInResult,
 	type EventCategory,
 	type EventCategoryCode,
 	type EventStatus,
@@ -348,5 +349,13 @@ export async function addOrganizer(cookies: Cookies, eventId: string, userId: st
 export async function removeOrganizer(cookies: Cookies, eventId: string, userId: string) {
 	await api(cookies, `${eventPath(eventId)}/organizers/${encodeURIComponent(userId)}`, {
 		method: 'DELETE'
+	});
+}
+
+// Sends the text of a scanned QR code to the API, which checks the guest in if it can.
+export function scanCode(cookies: Cookies, eventId: string, code: string): Promise<CheckInResult> {
+	return api<CheckInResult>(cookies, `${eventPath(eventId)}/check-ins`, {
+		method: 'POST',
+		body: { code }
 	});
 }

@@ -15,6 +15,7 @@
 	import Clock from '@lucide/svelte/icons/clock';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import MapPin from '@lucide/svelte/icons/map-pin';
+	import ScanQrCode from '@lucide/svelte/icons/scan-qr-code';
 	import Shirt from '@lucide/svelte/icons/shirt';
 	import Ticket from '@lucide/svelte/icons/ticket';
 	import User from '@lucide/svelte/icons/user';
@@ -253,6 +254,14 @@
 				<div class="min-w-0">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<h2 class="text-xl tracking-tight">Deltagare</h2>
+						{#if takesAttendance && event.status === 'PUBLISHED'}
+							<Button
+								size="sm"
+								class="ml-auto"
+								href={resolve('/events/[id]/checkin', { id: event.id })}
+								><ScanQrCode />Skanna</Button
+							>
+						{/if}
 						<!-- Attendees and queue, for a spreadsheet. The file name comes from the server. -->
 						<Button variant="outline" size="sm" href={data.signUpsCsvUrl} download
 							>Exportera som CSV</Button

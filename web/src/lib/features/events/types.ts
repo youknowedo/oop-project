@@ -143,6 +143,14 @@ export interface Participant {
 	answers: Record<string, string[]>;
 }
 
+// What the API answered to a scanned QR code. The guest is missing if the code led to no sign-up.
+export interface CheckInResult {
+	outcome: 'CHECKED_IN' | 'ALREADY_CHECKED_IN' | 'QUEUED' | 'NOT_SIGNED_UP' | 'EXPIRED' | 'INVALID';
+	guest?: Participant;
+	// When the guest was checked in, as a Swedish wall-clock time.
+	checkedInAt?: string;
+}
+
 // The queue is in the order people will get a spot.
 export interface SignUpList {
 	attendees: Participant[];
