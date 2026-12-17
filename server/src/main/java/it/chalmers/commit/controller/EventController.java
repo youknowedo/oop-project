@@ -132,6 +132,20 @@ public class EventController {
     this.notifications = notifications;
   }
 
+  /**
+   * {@code PUT /api/events/{id}/questions} replaces the questions as a whole, so the organizer's
+   * form can always send all of them.
+   *
+   * <p>Banners are cached privately, because a draft's banner is only for its organizer. The web
+   * app adds the banner's ID to the URL, so a new banner is not hidden by a cached old one.
+   *
+   * <p>The body of {@code PUT /api/events/{id}/banner} is the image file itself.
+   *
+   * <p>Creating and publishing ({@code POST /api/events/{id}/publish}) are separate steps, so an
+   * event starts out as a private draft.
+   *
+   * <p>When an event is edited, another organizer's choice of group can stay as it is.
+   */
   public void register(Router router) {
     router.get(
         "/api/events",
@@ -195,7 +209,6 @@ public class EventController {
                   user,
                   stored -> {
                     requireManagerOf(stored, user);
-                    // Another organizer's choice of group can stay as it is.
                     if (!body.info().organizer().equals(stored.getInfo().organizer())) {
                       requireOrganizerName(user, body.info());
                     }
@@ -219,8 +232,6 @@ public class EventController {
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
-    // Creating and publishing are separate steps, so an event starts out as a
-    // private draft.
     router.post(
         "/api/events/{id}/publish",
         request -> {
@@ -289,7 +300,6 @@ public class EventController {
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
-    // The body is the image file itself.
     router.put(
         "/api/events/{id}/banner",
         request -> {
@@ -309,16 +319,11 @@ public class EventController {
               Optional.ofNullable(event.getBannerId())
                   .flatMap(events::banner)
                   .orElseThrow(() -> HttpException.notFound("The event has no banner"));
-          // Private, because a draft's banner is only for its organizer. The web app adds
-          // the
-          // banner's ID to the URL, so a new banner is not hidden by a cached old one.
           return Response.file(banner.getContentType(), banner.getData())
               .withHeader("Cache-Control", "private, max-age=86400")
               .withHeader("X-Content-Type-Options", "nosniff");
         });
 
-    // The questions are replaced as a whole, so the organizer's form can always
-    // send all of them.
     router.put(
         "/api/events/{id}/questions",
         request -> {

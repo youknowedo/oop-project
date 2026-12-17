@@ -18,6 +18,7 @@ public record Settings(
     Optional<GammaClient.Config> gamma,
     Optional<SmtpEmailSender.Config> smtp) {
 
+  /** Lets anyone log in as a dev user, so it is off unless explicitly turned on. */
   public static Settings fromEnvironment() {
     return new Settings(
         Integer.parseInt(env("PORT", "8080")),
@@ -25,7 +26,6 @@ public record Settings(
         env("DB_URL", "jdbc:postgresql://localhost:5432/oop"),
         env("DB_USER", "postgres"),
         env("DB_PASSWORD", "postgres"),
-        // Lets anyone log in as a dev user, so it is off unless explicitly turned on.
         env("DEV_LOGIN", "false").equalsIgnoreCase("true"),
         gammaFromEnvironment(),
         smtpFromEnvironment());

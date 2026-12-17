@@ -58,6 +58,7 @@ public final class EventSearch {
     return List.copyOf(words);
   }
 
+  /** Use the same error for invalid dates and dates outside the four-digit year range. */
   private static LocalDate parseDate(String value, String name) {
     if (value == null || value.isBlank()) {
       return null;
@@ -68,7 +69,6 @@ public final class EventSearch {
         return date;
       }
     } catch (DateTimeParseException e) {
-      // Use the same error for invalid dates and dates outside the four-digit year range.
     }
     throw new IllegalArgumentException("Invalid " + name + " date. Use YYYY-MM-DD");
   }

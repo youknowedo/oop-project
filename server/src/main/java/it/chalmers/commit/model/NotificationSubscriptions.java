@@ -21,6 +21,7 @@ public class NotificationSubscriptions {
                 != null);
   }
 
+  /** Serializes opt-ins with the announcer so a late request cannot miss the opening. */
   public boolean updateSubscription(String userId, String eventId, boolean enabled) {
     String sql =
         enabled
@@ -35,7 +36,6 @@ public class NotificationSubscriptions {
               """;
     return database.inTransaction(
         session -> {
-          // Serialize opt-ins with the announcer so a late request cannot miss the opening.
           if (enabled
               && !Events.lock(session, eventId)
                   .map(event -> event.acceptsSignupReminder(LocalDateTime.now()))

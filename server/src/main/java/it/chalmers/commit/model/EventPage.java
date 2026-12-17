@@ -19,7 +19,7 @@ public record EventPage(
     PRICE_ASC("e.info.price asc nulls last"),
     PRICE_DESC("e.info.price desc nulls last");
 
-    // Swedish alphabetical order, ignoring case, whatever the database's default locale is.
+    /** Swedish alphabetical order, ignoring case, whatever the database's default locale is. */
     private static final String NAME = "sql('lower(?) collate \"sv-SE-x-icu\"', e.name)";
 
     private final String order;

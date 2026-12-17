@@ -26,7 +26,7 @@ import org.hibernate.annotations.FetchMode;
 @Table(name = "registrations")
 public class Registration {
 
-  // Given out by the database, counting up, so it also tells the order of arrival.
+  /** Given out by the database, counting up, so it also tells the order of arrival. */
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -48,27 +48,29 @@ public class Registration {
   @Column(name = "created_at", nullable = false)
   private LocalDateTime createdAt;
 
-  // Set when an organizer saves the queue. Gaps after cancellations do not affect the order.
+  /** Set when an organizer saves the queue. Gaps after cancellations do not affect the order. */
   private Integer priority;
 
-  // Null when the event has no ticket options.
+  /** Null when the event has no ticket options. */
   @ManyToOne
   @JoinColumn(
       name = "ticket_option_id",
       foreignKey = @ForeignKey(name = "registrations_ticket_option_id_fkey"))
   private TicketOption ticketOption;
 
-  // Set by an organizer, who is the one who sees the payment come in.
+  /** Set by an organizer, who is the one who sees the payment come in. */
   @Column(nullable = false)
   private boolean paid;
 
-  // When an organizer checked the user in at the event. Null if nobody has.
+  /** When an organizer checked the user in at the event. Null if nobody has. */
   @Column(name = "checked_in_at")
   private LocalDateTime checkedInAt;
 
-  // The user's answers to the event's questions. Loaded with the registration, so they can be read
-  // after the transaction has ended, and in a query of its own that is shared by all registrations
-  // loaded at once.
+  /**
+   * The user's answers to the event's questions. Loaded with the registration, so they can be read
+   * after the transaction has ended, and in a query of its own that is shared by all registrations
+   * loaded at once.
+   */
   @ElementCollection(fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
   @BatchSize(size = 100)
@@ -158,7 +160,7 @@ public class Registration {
     return checkedInAt != null;
   }
 
-  // Someone who had been marked as a no-show turned out to be there.
+  /** Someone who had been marked as a no-show turned out to be there. */
   void checkIn(LocalDateTime now) {
     this.status = RegistrationStatus.ATTENDING;
     if (checkedInAt == null) {

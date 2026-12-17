@@ -20,24 +20,32 @@ import org.hibernate.Session;
  */
 public class Events {
 
-  // Reads everything in one query, so a change committed meanwhile is either seen fully or not at
-  // all. For example, a raised capacity is never shown without the people it admitted, or the other
-  // way around.
+  /**
+   * Reads everything in one query, so a change committed meanwhile is either seen fully or not at
+   * all. For example, a raised capacity is never shown without the people it admitted, or the other
+   * way around.
+   */
   private static final String SELECT_WITH_REGISTRATIONS =
       "select e from Event e left join fetch e.poster"
           + " left join fetch e.registrations r left join fetch r.user";
+
   private static final String EVENT_ORDER = " order by e.date, e.id";
-  // These look through associations of their own instead of the fetched r. A condition on r would
-  // also leave everyone else's registrations out of the loaded events, and with them the free spots
-  // and the queue positions.
+
+  /**
+   * These look through associations of their own instead of the fetched r. A condition on r would
+   * also leave everyone else's registrations out of the loaded events, and with them the free spots
+   * and the queue positions.
+   */
   private static final String IS_REGISTERED =
       "exists (select 1 from e.registrations own where own.user.id = :userId"
           + " and own.status in (QUEUED, ATTENDING))";
-  // The same rule as Event.isOrganizedBy.
+
+  /** The same rule as Event.isOrganizedBy. */
   private static final String IS_ORGANIZER =
       "(exists (select 1 from e.organizers o where o.id = :userId)"
           + " or exists (select 1 from User u join u.groups g"
           + " where u.id = :userId and g = e.info.organizer))";
+
   private static final String EVENT_ORDER_TIEBREAK = ", e.date, e.id";
   private static final String SEARCH_TEXT =
       """
@@ -48,8 +56,11 @@ public class Events {
           when STUDY_LIFE then :studyLifeLabel
         end)
       """;
-  // Use Unicode case conversion even if the database's default locale is C. strpos treats
-  // percent and underscore as literal characters, like the search form does.
+
+  /**
+   * Use Unicode case conversion even if the database's default locale is C. strpos treats percent
+   * and underscore as literal characters, like the search form does.
+   */
   private static final String TEXT_MATCH =
       """
        and cast(sql('not exists (
@@ -158,13 +169,20 @@ public class Events {
     return search(search, page, now, IS_ORGANIZER, Map.of("userId", organizer.getId()));
   }
 
+  /**
+   * The page is picked by ID first. A limit on the query that also reads the registrations would
+   * count one row per registration, not one per event.
+   *
+   * <p>The same rule as EventStatus.atTime, which turns a published event into a finished one.
+   *
+   * <p>PostgreSQL text cannot contain a NUL character, so such a term can never match.
+   */
   private List<Event> search(
       EventSearch search,
       EventPage page,
       LocalDateTime now,
       String access,
       Map<String, Object> accessParams) {
-    // PostgreSQL text cannot contain a NUL character, so such a term can never match.
     if (search.searchWords().stream().anyMatch(word -> word.indexOf(0) >= 0)) {
       return List.of();
     }
@@ -191,7 +209,6 @@ public class Events {
       parameters.put("studyLifeLabel", EventCategory.STUDY_LIFE.label());
     }
 
-    // The same rule as EventStatus.atTime, which turns a published event into a finished one.
     if (page.listedOnly()) {
       hql.append(
           " and e.status not in (:unpublished, :cancelled, :finished)"
@@ -213,8 +230,6 @@ public class Events {
     String statement = hql.append(order).toString();
     return database.inTransaction(
         session -> {
-          // The page is picked by ID first. A limit on the query that also reads the registrations
-          // would count one row per registration, not one per event.
           var idQuery = session.createSelectionQuery(statement, String.class);
           parameters.forEach(idQuery::setParameter);
           idQuery.setFirstResult(page.offset());
@@ -335,12 +350,14 @@ public class Events {
         });
   }
 
-  // Locks the event's row until the transaction ends. Others that want to change it wait here.
+  /** Locks the event's row until the transaction ends. Others that want to change it wait here. */
   static Optional<Event> lock(Session session, String id) {
     return Optional.ofNullable(session.find(Event.class, id, LockMode.PESSIMISTIC_WRITE));
   }
 
-  // Without reading the image first. Hibernate saves the event's new banner ID before the query.
+  /**
+   * Without reading the image first. Hibernate saves the event's new banner ID before the query.
+   */
   private static void removeBanner(Session session, String bannerId) {
     if (bannerId != null) {
       session.flush();

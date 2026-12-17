@@ -28,7 +28,7 @@ import org.hibernate.annotations.FetchMode;
 
 /** A person using the app. Two instances with the same ID are the same user. */
 @Entity
-@Table(name = "users") // "user" is a reserved word in PostgreSQL
+@Table(name = "users")
 public class User {
   @Id private String id;
 
@@ -38,19 +38,25 @@ public class User {
   @Column(nullable = false, length = Length.LONG32)
   private String nick;
 
-  // Null for users without one: the dev users, and Gamma users who have not logged in since the
-  // column was added.
+  /**
+   * Null for users without one: the dev users, and Gamma users who have not logged in since the
+   * column was added.
+   */
   @Column(length = Length.LONG32)
   private String email;
 
-  // The Chalmers ID, which the kårapp's QR code holds, so it is how a scanned code finds its
-  // sign-up. Null for users without one: the dev users, and Gamma users who have not logged in
-  // since the column was added.
+  /**
+   * The Chalmers ID, which the kårapp's QR code holds, so it is how a scanned code finds its
+   * sign-up. Null for users without one: the dev users, and Gamma users who have not logged in
+   * since the column was added.
+   */
   @Column(length = Length.LONG32)
   private String cid;
 
-  // The user's authorities in Gamma, as of the last time they were fetched. Loaded like the food
-  // preferences.
+  /**
+   * The user's authorities in Gamma, as of the last time they were fetched. Loaded like the food
+   * preferences.
+   */
   @ElementCollection(fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
   @BatchSize(size = 100)
@@ -63,9 +69,12 @@ public class User {
   @Column(name = "authority", nullable = false)
   private Set<Authority> authorities = new LinkedHashSet<>();
 
-  // Loaded together with the user, so it can still be read after the transaction has ended. It uses
-  // a query of its own, which Users.update relies on to read the list after locking the user. When
-  // many users are loaded at once, such as everyone signed up for an event, they share that query.
+  /**
+   * Loaded together with the user, so it can still be read after the transaction has ended. It uses
+   * a query of its own, which Users.update relies on to read the list after locking the user. When
+   * many users are loaded at once, such as everyone signed up for an event, they share that query.
+   * Ordered by the preference text, so the list is always in the same order.
+   */
   @ElementCollection(fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
   @BatchSize(size = 100)
@@ -73,12 +82,14 @@ public class User {
       name = "user_food_preferences",
       joinColumns = @JoinColumn(name = "user_id"),
       foreignKey = @ForeignKey(name = "user_food_preferences_user_id_fkey"))
-  @OrderBy // by the preference text, so the list is always in the same order
+  @OrderBy
   @Column(name = "food_preference", nullable = false, length = Length.LONG32)
   private Set<String> foodPreferences;
 
-  // The names of the user's groups in Gamma, as of the last time they were fetched. Being in any
-  // group lets the user organize events. Loaded like the food preferences.
+  /**
+   * The names of the user's groups in Gamma, as of the last time they were fetched. Being in any
+   * group lets the user organize events. Loaded like the food preferences.
+   */
   @ElementCollection(fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
   @BatchSize(size = 100)
@@ -90,23 +101,25 @@ public class User {
   @Column(name = "group_name", nullable = false, length = Length.LONG32)
   private Set<String> groups = new LinkedHashSet<>();
 
-  // Null if there is no picture, as for the dev users.
+  /** Null if there is no picture, as for the dev users. */
   @Column(name = "picture_url", length = Length.LONG32)
   private String pictureUrl;
 
-  // When the user accepted the privacy notice, and which version. Both null until they have.
+  /** When the user accepted the privacy notice, and which version. Both null until they have. */
   @Column(name = "consented_at")
   private Instant consentedAt;
 
   @Column(name = "notice_version")
   private Integer noticeVersion;
 
-  // When the user agreed to their food preferences being saved. Null if they have not, and then
-  // there are no preferences.
+  /**
+   * When the user agreed to their food preferences being saved. Null if they have not, and then
+   * there are no preferences.
+   */
   @Column(name = "food_consented_at")
   private Instant foodConsentedAt;
 
-  // Whether other users see the nick in the participant lists of events this user attends.
+  /** Whether other users see the nick in the participant lists of events this user attends. */
   @Column(name = "show_in_participant_lists", nullable = false)
   private boolean shownInParticipantLists = true;
 
@@ -285,9 +298,9 @@ public class User {
     this.nick = requireText(newNick, "Nick");
   }
 
+  /** Uses the getter, because Hibernate may pass in a proxy whose own fields are empty. */
   @Override
   public boolean equals(Object other) {
-    // Uses the getter, because Hibernate may pass in a proxy whose own fields are empty.
     return this == other || other instanceof User user && Objects.equals(id, user.getId());
   }
 

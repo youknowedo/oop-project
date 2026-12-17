@@ -40,13 +40,15 @@ import org.hibernate.annotations.FetchMode;
 public class Event {
   @Id private String id;
 
-  // Null if the user who created the event has deleted their account.
+  /** Null if the user who created the event has deleted their account. */
   @ManyToOne
   @JoinColumn(name = "poster_id", foreignKey = @ForeignKey(name = "events_poster_id_fkey"))
   private User poster;
 
-  // Everyone who can see and change the event, the poster included. It is loaded with the event,
-  // so it can still be read after the transaction has ended.
+  /**
+   * Everyone who can see and change the event, the poster included. It is loaded with the event, so
+   * it can still be read after the transaction has ended.
+   */
   @ManyToMany(fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
   @BatchSize(size = 100)
@@ -79,16 +81,15 @@ public class Event {
   @Column(name = "signup_deadline", nullable = false)
   private LocalDateTime signupDeadline;
 
-  // When signups open. Null means they open as soon as the event is published.
+  /** When signups open. Null means they open as soon as the event is published. */
   @Column(name = "signup_opens")
   private LocalDateTime signupOpens;
 
-  // Whether the alert that signups have opened has been claimed for sending. It is sent once per
-  // event, also if signups close and open again.
+  /** The signup opening alert is claimed only once, even if signups close and reopen. */
   @Column(name = "new_tickets_announced", nullable = false)
   private boolean newTicketsAnnounced;
 
-  // Null means the event has no cap on attendees.
+  /** Null means the event has no cap on attendees. */
   @Column private Integer capacity;
 
   @Enumerated(EnumType.STRING)
@@ -99,13 +100,17 @@ public class Event {
   @Column(name = "allocation_strategy", nullable = false, length = 32)
   private AllocationMethod allocationMethod = AllocationMethod.FIRST_COME_FIRST_SERVED;
 
-  // Only the ID, so the image itself is read only when someone asks for it. Null without a banner.
+  /**
+   * Only the ID, so the image itself is read only when someone asks for it. Null without a banner.
+   */
   @Column(name = "banner_id")
   private String bannerId;
 
-  // The list behind Registrations, in order of arrival: IDs count up as people sign up. It is
-  // loaded with the event, so it can still be read after the transaction has ended. It uses a query
-  // of its own, which Events.update relies on to read the list after locking the event.
+  /**
+   * The list behind Registrations, in order of arrival: IDs count up as people sign up. It is
+   * loaded with the event, so it can still be read after the transaction has ended. It uses a query
+   * of its own, which Events.update relies on to read the list after locking the event.
+   */
   @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
   @JoinColumn(
@@ -116,11 +121,15 @@ public class Event {
   @OrderBy("id")
   private List<Registration> registrations = new ArrayList<>();
 
-  // The weighted implementation is supplied by Events; the persisted choice is applied per event.
+  /**
+   * The weighted implementation is supplied by Events; the persisted choice is applied per event.
+   */
   private transient AllocationStrategy weightedAllocationStrategy = new FirstComeFirstServed();
 
-  // The tickets guests choose between, in the order they were added. Empty means the event has one
-  // price, in info. Loaded with the event, like the registrations.
+  /**
+   * The tickets guests choose between, in the order they were added. Empty means the event has one
+   * price, in info. Loaded with the event, like the registrations.
+   */
   @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
   @JoinColumn(
@@ -131,8 +140,10 @@ public class Event {
   @OrderBy("id")
   private List<TicketOption> ticketOptions = new ArrayList<>();
 
-  // What the organizer asks everyone who signs up, in the order they are shown. Loaded with the
-  // event like the registrations, and in a query of its own.
+  /**
+   * What the organizer asks everyone who signs up, in the order they are shown. Loaded with the
+   * event like the registrations, and in a query of its own.
+   */
   @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
   @JoinColumn(
@@ -210,11 +221,13 @@ public class Event {
     this.status = statusAt(now).cancel(now, date);
   }
 
-  // Apply the new capacity before promoting waiting guests into available spots.
-  // A null capacity means any number of guests can attend.
-  // A null deadline means signups remain open until the event starts. A null opening time means
-  // they open when the event is published.
-  // dependent on queue
+  /**
+   * Applies the new capacity before promoting waiting guests into available spots. A null capacity
+   * means any number of guests can attend. A null deadline means signups remain open until the
+   * event starts. A null opening time means they open when the event is published.
+   *
+   * <p>With ticket options, the event's price is the lowest of them, so "from X kr" can be shown.
+   */
   public List<String> updateEvent(
       String name,
       String description,
@@ -285,7 +298,6 @@ public class Event {
     changeTicketOptions(ticketOptions);
     this.name = validName;
     this.description = description;
-    // With ticket options, the event's price is the lowest of them, so "from X kr" can be shown.
     this.info =
         ticketOptions.isEmpty()
             ? info
@@ -302,11 +314,14 @@ public class Event {
     return fillAvailableSpots();
   }
 
-  /** Moves the signup deadline to now, and drops an opening time that has not come yet. */
+  /**
+   * Moves the signup deadline to now, and drops an opening time that has not come yet.
+   *
+   * <p>Whole minutes, like the times in the edit form. With seconds, an opening time earlier in the
+   * same minute would become equal to the deadline when the form sends both back.
+   */
   public void closeSignup(LocalDateTime now) {
     statusAt(now).requireEditable(now, date);
-    // Whole minutes, like the times in the edit form. With seconds, an opening time earlier in the
-    // same minute would become equal to the deadline when the form sends both back.
     LocalDateTime deadline = now.truncatedTo(ChronoUnit.MINUTES);
     if (deadline.isAfter(date)) {
       throw new IllegalArgumentException("Signup deadline cannot be after the event starts");
@@ -317,9 +332,14 @@ public class Event {
     signupDeadline = deadline;
   }
 
-  // Existing options are matched by ID and changed in place, so the guests who chose them keep
-  // their choice. An option that is left out can only go if nobody has chosen it. Nothing is
-  // changed if any option is rejected.
+  /**
+   * Existing options are matched by ID and changed in place, so the guests who chose them keep
+   * their choice. An option that is left out can only go if nobody has chosen it. Nothing is
+   * changed if any option is rejected.
+   *
+   * <p>Every option is checked before the first one is changed, so a bad one leaves them all as
+   * they were.
+   */
   private void changeTicketOptions(List<TicketOptionChange> changes) {
     Objects.requireNonNull(changes, "Ticket options are required");
     List<TicketOption> kept = new ArrayList<>();
@@ -340,8 +360,6 @@ public class Event {
             "The ticket \"" + option.getName() + "\" has been chosen, so it cannot be removed");
       }
     }
-    // Every option is checked before the first one is changed, so a bad one leaves them all as
-    // they were.
     for (TicketOptionChange change : changes) {
       TicketOption.validate(change.name(), change.price());
     }
@@ -359,7 +377,7 @@ public class Event {
     }
   }
 
-  // Events stores and removes the image the ID belongs to. Null removes the banner.
+  /** Events stores and removes the image the ID belongs to. Null removes the banner. */
   void changeBanner(String bannerId, LocalDateTime now) {
     statusAt(now).requireEditable(now, date);
     this.bannerId = bannerId;
@@ -369,9 +387,10 @@ public class Event {
     this.status = statusAt(now).publish(now, date);
   }
 
-  // A draft is private to its organizer and the admins. Any other event has been published, so it
-  // is public, also
-  // after it is cancelled or finished. The viewer is null when nobody is logged in.
+  /**
+   * A draft is private to its organizer and the admins. Any other event has been published, so it
+   * is public, also after it is cancelled or finished. The viewer is null when nobody is logged in.
+   */
   public boolean isVisibleTo(User viewer) {
     return !isDraft() || (viewer != null && (viewer.isAdmin() || isOrganizedBy(viewer)));
   }
@@ -407,7 +426,6 @@ public class Event {
     organizers.remove(user);
   }
 
-  // Only confirmed attendees count toward capacity.
   /** How many more guests can attend, or null if the event has no cap. */
   public Integer getAvailableSpots() {
     return capacity == null ? null : capacity - registrations().attendees().size();
@@ -482,9 +500,11 @@ public class Event {
     return true;
   }
 
-  // Join the queue with the answers to the questions (question ID -> chosen values), then admit
-  // right away if there is a free spot. The ticket option is the ID of one of the event's options,
-  // or null if it has none.
+  /**
+   * Join the queue with the answers to the questions ({@code question ID -> chosen values}), then
+   * admit right away if there is a free spot. The ticket option is the ID of one of the event's
+   * options, or null if it has none.
+   */
   public Registration signUp(
       User guest, Long ticketOptionId, Map<Long, List<String>> answers, LocalDateTime now) {
     if (!canSignup(now)) {
@@ -514,10 +534,13 @@ public class Event {
         .orElseThrow(() -> new IllegalArgumentException("Unknown ticket option"));
   }
 
-  /** Marks whether an attending guest has paid. Guests in the queue have nothing to pay yet. */
+  /**
+   * Marks whether an attending guest has paid. Guests in the queue have nothing to pay yet.
+   *
+   * <p>A no-show can still owe, or have paid, for their spot.
+   */
   public void markPaid(User guest, boolean paid) {
     requireUserId(guest);
-    // A no-show can still owe, or have paid, for their spot.
     Registration registration =
         registrations()
             .find(guest)
@@ -540,7 +563,10 @@ public class Event {
     registrations().reorderQueue(expectedOrder, newOrder);
   }
 
-  // Cancel the guest's registration without deleting its history and fill any freed spot.
+  /**
+   * Cancels the guest's registration without deleting its history. Any freed spot goes to the next
+   * in the queue.
+   */
   public List<String> cancelSignup(User guest, LocalDateTime now) {
     requireEditableSignups(now);
     return removeRegistrationOf(guest, now);
@@ -661,7 +687,7 @@ public class Event {
     fillAvailableSpots();
   }
 
-  // Checks the answers against the questions and turns them into what is stored.
+  /** Checks the answers against the questions and turns them into what is stored. */
   private Set<SignUpAnswer> validAnswers(Map<Long, List<String>> answers) {
     Objects.requireNonNull(answers, "Answers are required");
     Set<Long> questionIds = new LinkedHashSet<>();
@@ -701,7 +727,7 @@ public class Event {
     return answers;
   }
 
-  // Admit queued guests until all spots are filled or the queue is empty.
+  /** Admit queued guests until all spots are filled or the queue is empty. */
   private List<String> fillAvailableSpots() {
     List<String> admittedUserIds = new ArrayList<>();
 
@@ -716,7 +742,7 @@ public class Event {
     return admittedUserIds;
   }
 
-  // Made on each use, so it works on the list Hibernate has filled in.
+  /** Made on each use, so it works on the list Hibernate has filled in. */
   private Registrations registrations() {
     AllocationStrategy strategy =
         allocationMethod == AllocationMethod.WEIGHTED
@@ -734,9 +760,9 @@ public class Event {
     return allocationMethod;
   }
 
+  /** The same user must keep the same ID across instances and signup/cancellation calls. */
   private static void requireUserId(User user) {
     Objects.requireNonNull(user, "User is required");
-    // The same user must keep the same ID across instances and signup/cancellation calls.
     requireText(user.getId(), "User ID");
   }
 
@@ -812,7 +838,7 @@ public class Event {
     return List.copyOf(questions);
   }
 
-  // Immutable snapshots keep callers from bypassing signup rules.
+  /** Immutable snapshots keep callers from bypassing signup rules. */
   public List<Registration> getAttendees() {
     return registrations().attendees();
   }
@@ -827,7 +853,7 @@ public class Event {
     return registrations().noShows();
   }
 
-  // The queue in the order guests will be admitted.
+  /** The queue in the order guests will be admitted. */
   public List<Registration> getQueue() {
     return registrations().queue();
   }

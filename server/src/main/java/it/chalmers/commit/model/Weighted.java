@@ -18,6 +18,7 @@ public class Weighted implements AllocationStrategy {
     this.calculator = Objects.requireNonNull(calculator, "Weight calculator is required");
   }
 
+  /** An order saved by an organizer comes first as it is. Weights only order the rest. */
   @Override
   public List<Registration> order(List<Registration> queue) {
     Map<String, Integer> weights = new HashMap<>();
@@ -31,7 +32,6 @@ public class Weighted implements AllocationStrategy {
       scored.add(new ScoredRegistration(registration, arrivalIndex, (long) arrivalIndex + weight));
     }
 
-    // An order saved by an organizer comes first as it is. Weights only order the rest.
     return scored.stream()
         .sorted(
             Comparator.comparingInt((ScoredRegistration s) -> s.registration().queuePriority())

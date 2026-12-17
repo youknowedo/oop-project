@@ -56,13 +56,14 @@ public class SessionCookies {
    * {@code HttpOnly} hides the cookie from scripts, and {@code SameSite=Lax} keeps other sites from
    * sending it with their requests, while still allowing it when the user follows a link here, such
    * as back from a login page. The path is {@code /} so the web app's server gets it too.
+   *
+   * <p>Secure is left out only for local development over plain http, which some browsers would
+   * otherwise refuse to store the cookie for. The server cannot see whether the proxy in front of
+   * it was reached over https, but a deployed server is never addressed as localhost.
    */
   private static String cookie(Request request, String value, Duration maxAge) {
     String cookie =
         NAME + "=" + value + "; Path=/; Max-Age=" + maxAge.toSeconds() + "; HttpOnly; SameSite=Lax";
-    // Secure is left out only for local development over plain http, which some browsers would
-    // otherwise refuse to store the cookie for. The server cannot see whether the proxy in front of
-    // it was reached over https, but a deployed server is never addressed as localhost.
     return isLocal(request) ? cookie : cookie + "; Secure";
   }
 

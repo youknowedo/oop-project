@@ -12,8 +12,11 @@ public class LogoutController {
     this.cookies = cookies;
   }
 
+  /**
+   * Logging out works without a session too, so a browser holding an expired cookie can get rid of
+   * it.
+   */
   public void register(Router router) {
-    // Works without a session too, so a browser holding an expired cookie can get rid of it.
     router.post("/api/logout", request -> cookies.logOut(request, Response.noContent()));
   }
 }

@@ -45,9 +45,16 @@ public class UserController {
     this.subscriptions = subscriptions;
   }
 
+  /**
+   * {@code GET /api/organizers} is for picking who to add to an event, so it only names users who
+   * can be added.
+   *
+   * <p>Deleting the user ends the login, and also removes the browser's cookie.
+   *
+   * <p>The routes about consent and the user's own data work before consent has been given, since
+   * they are how the user gets to know what is stored and to accept or refuse.
+   */
   public void register(Router router) {
-    // The routes about consent and the user's own data work before consent has been given, since
-    // they are how the user gets to know what is stored and to accept or refuse.
     router.get("/api/me", request -> Response.ok(UserView.of(currentUser.ofUnconsented(request))));
 
     router.post(
@@ -73,7 +80,6 @@ public class UserController {
         request -> {
           User user = currentUser.ofUnconsented(request);
           users.delete(user.getId());
-          // The login is gone with the user. This also removes the browser's cookie.
           return cookies.logOut(request, Response.noContent());
         });
 
@@ -93,7 +99,6 @@ public class UserController {
           return Response.ok(UserView.of(saved));
         });
 
-    // For picking who to add to an event, so it only names users who can be added.
     router.get(
         "/api/organizers",
         request -> {
@@ -154,12 +159,14 @@ public class UserController {
         });
   }
 
+  /**
+   * The consent comes first, so preferences can be saved in the same request that agrees to it.
+   * Withdrawing it removes the preferences, and sending some together with it is refused.
+   */
   private static void apply(UpdateMe update, User user) {
     if (update.showInParticipantLists() != null) {
       user.showInParticipantLists(update.showInParticipantLists());
     }
-    // The consent comes first, so preferences can be saved in the same request that agrees to it.
-    // Withdrawing it removes the preferences, and sending some together with it is refused.
     if (update.foodConsent() != null) {
       if (update.foodConsent()) {
         user.giveFoodConsent(Instant.now());

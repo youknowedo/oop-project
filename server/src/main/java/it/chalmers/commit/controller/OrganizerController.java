@@ -26,6 +26,7 @@ public class OrganizerController {
     this.access = new EventAccess(events);
   }
 
+  /** Whoever manages the event can give another organizer the same access. */
   public void register(Router router) {
     router.get(
         "/api/events/{id}/organizers",
@@ -36,7 +37,6 @@ public class OrganizerController {
           return Response.ok(viewOf(event));
         });
 
-    // Whoever manages the event can give another organizer the same access.
     router.put(
         "/api/events/{id}/organizers/{userId}",
         request -> {
