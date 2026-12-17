@@ -4,6 +4,9 @@
 	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
 	import Check from '@lucide/svelte/icons/check';
 	import X from '@lucide/svelte/icons/x';
+	import Circle from '@lucide/svelte/icons/circle';
+	import CircleCheck from '@lucide/svelte/icons/circle-check';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import {
 		createSortedRowModel,
 		createTable,
@@ -30,7 +33,9 @@
 		paymentStatus = false,
 		removable = false,
 		list = 'attendees',
-		noShowable = false,
+		attendance = false,
+		finished = false,
+		price = null,
 		eventId = ''
 	}: {
 		people: Participant[];
@@ -44,10 +49,17 @@
 		removable?: boolean;
 		// Which list the people are in, since the API removes from the attendees and the queue apart.
 		list?: 'attendees' | 'queue';
-		// Adds "Uteblev" to that menu. Only for a finished event.
-		noShowable?: boolean;
+		// Once the event has started, the check-in button takes the place of the paid button, which
+		// moves into the menu. Guests who owe money get a badge by their name instead.
+		attendance?: boolean;
+		// Adds marking and unmarking a no-show to the menu.
+		finished?: boolean;
+		// The event's price, for guests without a ticket option.
+		price?: number | null;
 		eventId?: string;
 	} = $props();
+
+	const costs = (person: Participant) => (person.ticket?.price ?? price ?? 0) > 0;
 
 	// Sorting is switched on per table. A queue stays in the order people will get a spot.
 	const features = tableFeatures({
@@ -101,7 +113,9 @@
 		...nameColumns,
 		...questionColumns,
 		// svelte-ignore state_referenced_locally
-		...(paymentStatus ? paymentColumns : []),
+		...(paymentStatus ? (attendance ? paymentColumns.slice(0, 1) : paymentColumns) : []),
+		// svelte-ignore state_referenced_locally
+		...(attendance ? [{ id: 'attendance', header: 'Närvaro', enableSorting: false }] : []),
 		// svelte-ignore state_referenced_locally
 		...(removable ? [{ id: 'actions', header: () => '', enableSorting: false }] : [])
 	];
@@ -114,7 +128,7 @@
 		// svelte-ignore state_referenced_locally
 		if (id === 'actions') return 'sticky z-10 right-0 w-14 min-w-14 bg-inherit px-2' + shadow;
 		// svelte-ignore state_referenced_locally
-		if (id === 'paid')
+		if (id === 'paid' || id === 'attendance')
 			return `sticky z-10 ${removable ? 'right-14' : 'right-0'} w-px bg-inherit px-3` + shadow;
 		// The name stays on the left, so you can tell who a row is about when the table scrolls.
 		if (id === 'userName') return 'sticky z-10 left-0 px-3 shadow-[inset_-1px_0_0_var(--border)]';
@@ -146,29 +160,50 @@
 			<EllipsisVertical size={18} />
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="min-w-44">
-			{#if noShowable}
-				<form method="POST" action={`/events/${encodeURIComponent(eventId)}?/noShow`} use:enhance>
+			{#if attendance && costs(person)}
+				<form method="POST" action={`/events/${encodeURIComponent(eventId)}?/paid`} use:enhance>
 					<input type="hidden" name="userId" value={person.userId} />
+					<input type="hidden" name="paid" value={String(!person.paid)} />
 					<DropdownMenu.Item class="w-full">
 						{#snippet child({ props })}
-							<button {...props} type="submit">Markera som uteblev</button>
+							<button {...props} type="submit"
+								>{person.paid ? 'Markera som ej betalt' : 'Markera som betalt'}</button
+							>
 						{/snippet}
 					</DropdownMenu.Item>
 				</form>
 			{/if}
-			<form
-				method="POST"
-				action={`/events/${encodeURIComponent(eventId)}?/removeGuest`}
-				use:enhance
-			>
-				<input type="hidden" name="registrationId" value={person.registrationId} />
-				<input type="hidden" name="list" value={list} />
-				<DropdownMenu.Item variant="destructive" class="w-full">
-					{#snippet child({ props })}
-						<button {...props} type="submit">Ta bort från eventet</button>
-					{/snippet}
-				</DropdownMenu.Item>
-			</form>
+			{#if finished}
+				<form
+					method="POST"
+					action={`/events/${encodeURIComponent(eventId)}?/${person.noShow ? 'undoNoShow' : 'noShow'}`}
+					use:enhance
+				>
+					<input type="hidden" name="userId" value={person.userId} />
+					<DropdownMenu.Item class="w-full">
+						{#snippet child({ props })}
+							<button {...props} type="submit"
+								>{person.noShow ? 'Ångra uteblev' : 'Markera som uteblev'}</button
+							>
+						{/snippet}
+					</DropdownMenu.Item>
+				</form>
+			{/if}
+			{#if !person.noShow}
+				<form
+					method="POST"
+					action={`/events/${encodeURIComponent(eventId)}?/removeGuest`}
+					use:enhance
+				>
+					<input type="hidden" name="registrationId" value={person.registrationId} />
+					<input type="hidden" name="list" value={list} />
+					<DropdownMenu.Item variant="destructive" class="w-full">
+						{#snippet child({ props })}
+							<button {...props} type="submit">Ta bort från eventet</button>
+						{/snippet}
+					</DropdownMenu.Item>
+				</form>
+			{/if}
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 {/snippet}
@@ -228,6 +263,33 @@
 										{/if}
 									</Button>
 								</form>
+							{:else if cell.column.id === 'attendance'}
+								<form
+									method="POST"
+									action={`/events/${encodeURIComponent(eventId)}?/checkIn`}
+									use:enhance
+								>
+									<input type="hidden" name="userId" value={row.original.userId} />
+									<input type="hidden" name="checkedIn" value={String(!row.original.checkedIn)} />
+									<Button
+										type="submit"
+										size="sm"
+										variant="outline"
+										aria-pressed={row.original.checkedIn}
+										class={row.original.checkedIn
+											? 'border-green-600 bg-green-50 text-green-800 hover:bg-green-100 hover:text-green-800'
+											: ''}
+									>
+										{#if row.original.checkedIn}<CircleCheck /> Här
+										{:else if row.original.noShow}<X class="text-red-600" /> Uteblev
+										{:else}<Circle class="opacity-40" /> Här{/if}
+									</Button>
+								</form>
+							{:else if cell.column.id === 'userName' && attendance && costs(row.original) && !row.original.paid}
+								<div class="grid justify-items-start gap-1">
+									<FlexRender {cell} />
+									<Badge variant="destructive">Ej betalt</Badge>
+								</div>
 							{:else if cell.column.id === 'actions'}
 								{@render actions(row.original)}
 							{:else}
