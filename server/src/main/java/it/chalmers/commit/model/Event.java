@@ -486,11 +486,12 @@ public class Event {
   }
 
   /**
-   * Records that the attendee is at the event. Possible from the moment the event starts, also
-   * after it has finished. Someone who was marked as a no-show becomes an attendee again.
+   * Records that the attendee is at the event. Possible from an hour before the event starts, since
+   * doors often open early, and also after it has finished. Someone who was marked as a no-show
+   * becomes an attendee again.
    */
   public void checkIn(String userId, LocalDateTime now) {
-    requireStarted(now);
+    requireCheckInOpen(now);
     Registrations all = registrations();
     all.findWithStatus(userId, RegistrationStatus.ATTENDING)
         .or(() -> all.findWithStatus(userId, RegistrationStatus.NO_SHOW))
@@ -499,16 +500,16 @@ public class Event {
   }
 
   public void undoCheckIn(String userId, LocalDateTime now) {
-    requireStarted(now);
+    requireCheckInOpen(now);
     attendeeWith(userId, RegistrationStatus.ATTENDING).undoCheckIn();
   }
 
-  private void requireStarted(LocalDateTime now) {
+  private void requireCheckInOpen(LocalDateTime now) {
     EventStatus current = statusAt(now);
     boolean took = current == EventStatus.PUBLISHED || current == EventStatus.FINISHED;
-    if (!took || now.isBefore(date)) {
+    if (!took || now.isBefore(date.minusHours(1))) {
       throw new IllegalStateException(
-          "Attendees can only be checked in once the event has started");
+          "Attendees can only be checked in from an hour before the event starts");
     }
   }
 
