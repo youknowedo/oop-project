@@ -105,7 +105,7 @@
 						{@const qr = renderSVG(swishQrText(event.swishNumber, amountToPay, event.title), {
 							border: 4
 						})}
-						<figure class="grid justify-items-center gap-2">
+						<figure class="hidden justify-items-center gap-2 md:grid">
 							<img
 								class="size-48 rounded-lg border bg-white"
 								src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`}
