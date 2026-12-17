@@ -62,6 +62,10 @@ public class Registration {
   @Column(nullable = false)
   private boolean paid;
 
+  // When an organizer checked the user in at the event. Null if nobody has.
+  @Column(name = "checked_in_at")
+  private LocalDateTime checkedInAt;
+
   // The user's answers to the event's questions. Loaded with the registration, so they can be read
   // after the transaction has ended, and in a query of its own that is shared by all registrations
   // loaded at once.
@@ -138,6 +142,32 @@ public class Registration {
 
   void markNoShow() {
     this.status = RegistrationStatus.NO_SHOW;
+    this.checkedInAt = null;
+  }
+
+  void undoNoShow() {
+    this.status = RegistrationStatus.ATTENDING;
+  }
+
+  /** When an organizer checked the user in, or null if nobody has. */
+  public LocalDateTime getCheckedInAt() {
+    return checkedInAt;
+  }
+
+  public boolean isCheckedIn() {
+    return checkedInAt != null;
+  }
+
+  // Someone who had been marked as a no-show turned out to be there.
+  void checkIn(LocalDateTime now) {
+    this.status = RegistrationStatus.ATTENDING;
+    if (checkedInAt == null) {
+      this.checkedInAt = now;
+    }
+  }
+
+  void undoCheckIn() {
+    this.checkedInAt = null;
   }
 
   public LocalDateTime getCreatedAt() {

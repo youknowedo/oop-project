@@ -424,11 +424,13 @@ public class Event {
   /** Marks whether an attending guest has paid. Guests in the queue have nothing to pay yet. */
   public void markPaid(User guest, boolean paid) {
     requireUserId(guest);
+    // A no-show can still owe, or have paid, for their spot.
     Registration registration =
         registrations()
             .find(guest)
+            .or(() -> registrations().findWithStatus(guest.getId(), RegistrationStatus.NO_SHOW))
             .orElseThrow(() -> new IllegalArgumentException("User is not registered"));
-    if (registration.getStatus() != RegistrationStatus.ATTENDING) {
+    if (registration.getStatus() == RegistrationStatus.QUEUED) {
       throw new IllegalArgumentException("Only attending guests can be marked as paid");
     }
     registration.setPaid(paid);
@@ -457,9 +459,64 @@ public class Event {
     if (statusAt(now) != EventStatus.FINISHED) {
       throw new IllegalStateException("No-shows can only be marked after the event has finished");
     }
-    if (!registrations().markNoShow(userId)) {
-      throw new IllegalArgumentException("User is not an attendee at this event");
+    attendeeWith(userId, RegistrationStatus.ATTENDING).markNoShow();
+  }
+
+  /** Takes back a no-show mark, so the user counts as an attendee again. */
+  public void undoNoShow(String userId, LocalDateTime now) {
+    if (statusAt(now) != EventStatus.FINISHED) {
+      throw new IllegalStateException("No-shows can only be changed after the event has finished");
     }
+    attendeeWith(userId, RegistrationStatus.NO_SHOW).undoNoShow();
+  }
+
+  /**
+   * Marks everyone with a spot who has not been checked in as a no-show. Refused if nobody has been
+   * checked in, since that most likely means attendance was never taken.
+   */
+  public void markRemainingNoShow(LocalDateTime now) {
+    if (statusAt(now) != EventStatus.FINISHED) {
+      throw new IllegalStateException("No-shows can only be marked after the event has finished");
+    }
+    List<Registration> attendees = registrations().attendees();
+    if (attendees.stream().noneMatch(Registration::isCheckedIn)) {
+      throw new IllegalStateException("Nobody has been checked in at this event");
+    }
+    attendees.stream().filter(r -> !r.isCheckedIn()).forEach(Registration::markNoShow);
+  }
+
+  /**
+   * Records that the attendee is at the event. Possible from an hour before the event starts, since
+   * doors often open early, and also after it has finished. Someone who was marked as a no-show
+   * becomes an attendee again.
+   */
+  public void checkIn(String userId, LocalDateTime now) {
+    requireCheckInOpen(now);
+    Registrations all = registrations();
+    all.findWithStatus(userId, RegistrationStatus.ATTENDING)
+        .or(() -> all.findWithStatus(userId, RegistrationStatus.NO_SHOW))
+        .orElseThrow(() -> new IllegalArgumentException("User is not an attendee at this event"))
+        .checkIn(now);
+  }
+
+  public void undoCheckIn(String userId, LocalDateTime now) {
+    requireCheckInOpen(now);
+    attendeeWith(userId, RegistrationStatus.ATTENDING).undoCheckIn();
+  }
+
+  private void requireCheckInOpen(LocalDateTime now) {
+    EventStatus current = statusAt(now);
+    boolean took = current == EventStatus.PUBLISHED || current == EventStatus.FINISHED;
+    if (!took || now.isBefore(date.minusHours(1))) {
+      throw new IllegalStateException(
+          "Attendees can only be checked in from an hour before the event starts");
+    }
+  }
+
+  private Registration attendeeWith(String userId, RegistrationStatus status) {
+    return registrations()
+        .findWithStatus(userId, status)
+        .orElseThrow(() -> new IllegalArgumentException("User is not an attendee at this event"));
   }
 
   private void removeRegistrationOf(User guest, LocalDateTime now) {
@@ -626,6 +683,11 @@ public class Event {
   /** All registrations, including cancelled and no-show records, for history queries. */
   public List<Registration> getRegistrations() {
     return List.copyOf(registrations);
+  }
+
+  /** Everyone who had a spot but was marked as not having shown up. */
+  public List<Registration> getNoShows() {
+    return registrations().noShows();
   }
 
   // The queue in the order guests will be admitted.
