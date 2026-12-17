@@ -247,21 +247,23 @@
 					{data.participants.length} av {event.capacity} platser
 				</p>
 				{#if data.participants.length}
-					<Table.Root>
-						<Table.Header>
-							<Table.Row><Table.Head>Nick</Table.Head></Table.Row>
-						</Table.Header>
-						<Table.Body>
-							{#each data.participants as participant}
-								<Table.Row>
-									<Table.Cell>
-										{#if !participant.nick}<span class="text-(--ui-muted)">Dold</span
-											>{:else}{participant.nick}{/if}
-									</Table.Cell>
-								</Table.Row>
-							{/each}
-						</Table.Body>
-					</Table.Root>
+					<div class="overflow-hidden rounded-lg border bg-background">
+						<Table.Root>
+							<Table.Header class="bg-muted">
+								<Table.Row><Table.Head class="bg-muted px-3">Nick</Table.Head></Table.Row>
+							</Table.Header>
+							<Table.Body>
+								{#each data.participants as participant}
+									<Table.Row>
+										<Table.Cell class="bg-background px-3">
+											{#if !participant.nick}<span class="text-(--ui-muted)">Dold</span
+												>{:else}{participant.nick}{/if}
+										</Table.Cell>
+									</Table.Row>
+								{/each}
+							</Table.Body>
+						</Table.Root>
+					</div>
 				{:else}
 					<p class="text-sm text-(--ui-muted)">Inga deltagare än.</p>
 				{/if}
