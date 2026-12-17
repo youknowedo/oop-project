@@ -2,8 +2,8 @@
 	import { deserialize } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { onDestroy } from 'svelte';
-	import type QrScannerType from 'qr-scanner';
+	import { onDestroy, tick } from 'svelte';
+	import zxingWasm from 'zxing-wasm/reader/zxing_reader.wasm?url';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import Container from '#lib/components/layout/Container.svelte';
 	import PageTitle from '#lib/components/layout/PageTitle.svelte';
@@ -16,7 +16,10 @@
 	let { data }: PageProps = $props();
 
 	let video = $state<HTMLVideoElement>();
-	let scanner: QrScannerType | undefined;
+	let stream: MediaStream | undefined;
+	let resultArea = $state<HTMLDivElement>();
+	// Goes up every time the camera is started or stopped, which ends the loop reading from it.
+	let session = 0;
 	let camera = $state<'off' | 'starting' | 'on'>('off');
 	let cameraError = $state('');
 	let result = $state<CheckInResult>();
@@ -104,20 +107,76 @@
 		}
 	}
 
+	// On a phone the answer is below the camera, often outside the screen.
+	$effect(() => {
+		if (result || scanError)
+			void tick().then(() => resultArea?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+	});
+
 	async function start() {
 		if (!video || camera !== 'off') return;
 		camera = 'starting';
 		cameraError = '';
+		const started = ++session;
 		try {
-			const { default: QrScanner } = await import('qr-scanner');
-			scanner = new QrScanner(video, (scanned) => void send(scanned.data), {
-				preferredCamera: 'environment',
-				highlightScanRegion: true,
-				returnDetailedScanResult: true
+			// ZXing for every browser. Safari has no BarcodeDetector, and lighter JavaScript decoders
+			// cannot read a code as dense as the kårapp's.
+			const { prepareZXingModule, readBarcodes } = await import('zxing-wasm/reader');
+			const decoder = prepareZXingModule({
+				overrides: {
+					locateFile: (path: string, prefix: string) =>
+						path.endsWith('.wasm') ? zxingWasm : prefix + path
+				},
+				fireImmediately: true
 			});
-			await scanner.start();
+			const [media] = await Promise.all([
+				navigator.mediaDevices.getUserMedia({
+					video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
+				}),
+				decoder
+			]);
+			if (started !== session) {
+				media.getTracks().forEach((track) => track.stop());
+				return;
+			}
+			stream = media;
+			video.srcObject = media;
 			camera = 'on';
+			// The element has to be visible before iOS will play into it.
+			await tick();
+			await video.play();
+
+			const canvas = document.createElement('canvas');
+			const context = canvas.getContext('2d', { willReadFrequently: true });
+			if (!context) throw new Error('No canvas');
+			while (started === session) {
+				// The square in the middle of the frame, which is the part the preview shows.
+				const side = Math.min(video.videoWidth, video.videoHeight);
+				if (side > 0) {
+					const size = Math.min(side, 1080);
+					canvas.width = size;
+					canvas.height = size;
+					context.drawImage(
+						video,
+						(video.videoWidth - side) / 2,
+						(video.videoHeight - side) / 2,
+						side,
+						side,
+						0,
+						0,
+						size,
+						size
+					);
+					const [found] = await readBarcodes(context.getImageData(0, 0, size, size), {
+						formats: ['QRCode'],
+						maxNumberOfSymbols: 1
+					});
+					if (found?.text && started === session) void send(found.text);
+				}
+				await new Promise((resolve) => setTimeout(resolve, 100));
+			}
 		} catch {
+			if (started !== session) return;
 			stop();
 			cameraError =
 				'Kameran kunde inte startas. Tillåt kameran i webbläsaren, eller checka in från listan.';
@@ -125,12 +184,14 @@
 	}
 
 	function stop() {
-		scanner?.destroy();
-		scanner = undefined;
+		session++;
+		stream?.getTracks().forEach((track) => track.stop());
+		stream = undefined;
+		if (video) video.srcObject = null;
 		camera = 'off';
 	}
 
-	onDestroy(() => scanner?.destroy());
+	onDestroy(stop);
 </script>
 
 <svelte:head><title>Checka in: {data.event.title} — commit</title></svelte:head>
@@ -149,7 +210,7 @@
 		class={['relative overflow-hidden rounded-xl border bg-black', camera === 'off' && 'hidden']}
 	>
 		<!-- svelte-ignore a11y_media_has_caption -->
-		<video bind:this={video} class="aspect-square w-full object-cover" playsinline></video>
+		<video bind:this={video} class="aspect-square w-full object-cover" playsinline muted></video>
 	</div>
 	{#if camera === 'off'}
 		<Button class="h-12 w-full" onclick={start}><Camera />Skanna QR-kod från kårappen</Button>
@@ -160,7 +221,7 @@
 		<p class="mt-3 text-sm text-(--danger)" role="alert">{cameraError}</p>
 	{/if}
 
-	<div aria-live="polite">
+	<div aria-live="polite" class="scroll-mb-4" bind:this={resultArea}>
 		{#if scanError}
 			<p class="mt-4 rounded-xl border border-red-600 bg-red-50 p-4 text-red-900">{scanError}</p>
 		{:else if result}

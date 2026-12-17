@@ -428,6 +428,7 @@ An organizer can ask their own questions when people sign up (`SignUpQuestion`, 
 Organizers let guests in by scanning the personal QR code in the Chalmers Studentkår app, on `/events/{id}/checkin` in the web app.
 
 - The code is a JWT with the holder's Chalmers ID (`cid`) and an expiry (`exp`) about a minute ahead. It is signed with HS256, so only the kår can verify it, and anyone can make a code with any contents. `KarappCode` reads `cid` and `exp` and nothing else.
+- The browser decodes the QR with ZXing (`zxing-wasm`). The code is dense, and lighter JavaScript decoders such as jsQR cannot read it, which matters in Safari since it has no `BarcodeDetector`.
 - The code only says who someone claims to be. `Event.checkIn` decides: the `cid` has to belong to someone with a spot in the event. The scanner shows the name from our own database, for the person at the door to compare.
 - A check-in is `registrations.checked_in_at`. The status stays `ATTENDING`, so the queue and the weight are unaffected. The scanned code is not stored.
 - Scanning is the same check-in as the button in the participant list, and follows the same rules, such as opening an hour before the event starts.
