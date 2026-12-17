@@ -105,9 +105,6 @@
 						{@const qr = renderSVG(swishQrText(event.swishNumber, amountToPay, event.title), {
 							border: 4
 						})}
-						<Button class="h-11 px-5" href={swishLink(event.swishNumber, amountToPay, event.title)}
-							>Betala {formatPrice(amountToPay)} med Swish</Button
-						>
 						<figure class="grid justify-items-center gap-2">
 							<img
 								class="size-48 rounded-lg border bg-white"
@@ -115,9 +112,12 @@
 								alt={`QR-kod för att betala ${formatPrice(amountToPay)} med Swish`}
 							/>
 							<figcaption class="text-sm text-(--ui-muted)">
-								Eller skanna koden i Swish-appen.
+								Skanna koden i Swish-appen, eller tryck på knappen.
 							</figcaption>
 						</figure>
+						<Button class="h-11 px-5" href={swishLink(event.swishNumber, amountToPay, event.title)}
+							>Betala {formatPrice(amountToPay)} med Swish</Button
+						>
 					{:else if event.paymentInstructions && !registration.paid}
 						<Panel class="w-full text-left">
 							<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
