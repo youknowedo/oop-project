@@ -18,6 +18,10 @@ insert into users (id, name, nick, role) values
     ('seed-noor', 'Noor Haddad', 'Noor', 'STUDENT')
 on conflict (id) do nothing;
 
+-- Chalmers IDs, which check-in matches kårapp QR codes against. Noor has none, like a user who has not
+-- logged in since we started storing them.
+update users set cid = replace(id, 'seed-', '') where id <> 'seed-noor';
+
 insert into user_food_preferences (user_id, food_preference) values
     ('student', 'Vegetarian'),
     ('seed-kim', 'Glutenfri'),

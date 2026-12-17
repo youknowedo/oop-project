@@ -6,18 +6,24 @@ import it.chalmers.commit.controller.http.HttpException;
 import it.chalmers.commit.controller.http.Request;
 import it.chalmers.commit.controller.http.Response;
 import it.chalmers.commit.controller.http.Router;
+import it.chalmers.commit.model.CheckIn;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Events;
+import it.chalmers.commit.model.KarappCode;
 import it.chalmers.commit.model.Registration;
 import it.chalmers.commit.model.User;
+import it.chalmers.commit.view.CheckInView;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
 import it.chalmers.commit.view.RegistrationsCsv;
 import it.chalmers.commit.view.RegistrationsView;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 /**
@@ -40,6 +46,9 @@ public class SignUpController {
 
   /** The body of {@code PUT /api/events/{id}/signups/{userId}/check-in}. */
   record CheckInBody(boolean checkedIn) {}
+
+  /** The body of {@code POST /api/events/{id}/check-ins}: the text of the scanned QR code. */
+  record ScanBody(String code) {}
 
   private final CurrentUser currentUser;
   private final EventAccess access;
@@ -130,6 +139,29 @@ public class SignUpController {
                     }
                   });
           return Response.ok(RegistrationsView.of(event));
+        });
+
+    router.post(
+        "/api/events/{id}/check-ins",
+        request -> {
+          User user = currentUser.of(request);
+          Optional<KarappCode> code = KarappCode.parse(request.body(ScanBody.class).code());
+          AtomicReference<CheckIn> result = new AtomicReference<>();
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    if (code.isEmpty()) {
+                      result.set(CheckIn.of(CheckIn.Outcome.INVALID));
+                    } else if (code.get().isExpiredAt(Instant.now())) {
+                      result.set(CheckIn.of(CheckIn.Outcome.EXPIRED));
+                    } else {
+                      result.set(stored.checkInByCid(code.get().cid(), LocalDateTime.now()));
+                    }
+                  });
+          return Response.ok(CheckInView.of(event, result.get()));
         });
 
     router.delete(
