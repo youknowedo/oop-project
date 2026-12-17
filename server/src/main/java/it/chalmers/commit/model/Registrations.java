@@ -57,15 +57,14 @@ public class Registrations {
     registrations.removeIf(r -> isFor(r, user));
   }
 
-  /** Marks an attending registration as a no-show. */
-  public boolean markNoShow(String userId) {
-    Optional<Registration> registration =
-        registrations.stream()
-            .filter(r -> r.getUser().getId().equals(userId))
-            .filter(r -> r.getStatus() == RegistrationStatus.ATTENDING)
-            .findFirst();
-    registration.ifPresent(Registration::markNoShow);
-    return registration.isPresent();
+  /** The user's registration with the given status, if they have one. */
+  Optional<Registration> findWithStatus(String userId, RegistrationStatus status) {
+    return withStatus(status).stream().filter(r -> r.getUser().getId().equals(userId)).findFirst();
+  }
+
+  /** A read-only view of everyone marked as a no-show, in order of arrival. */
+  List<Registration> noShows() {
+    return Collections.unmodifiableList(withStatus(RegistrationStatus.NO_SHOW));
   }
 
   /** A read-only view of everyone waiting, in the order they will be admitted. */
