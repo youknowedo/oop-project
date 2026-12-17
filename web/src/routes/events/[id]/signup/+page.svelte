@@ -7,6 +7,7 @@
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { renderSVG } from 'uqr';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Calendar from '@lucide/svelte/icons/calendar';
@@ -20,7 +21,8 @@
 		formatPriceRange,
 		formatTime,
 		registrationLabels,
-		swishLink
+		swishLink,
+		swishQrText
 	} from '#lib/features/events/format.ts';
 	import Container from '#lib/components/layout/Container.svelte';
 	import PageTitle from '#lib/components/layout/PageTitle.svelte';
@@ -100,9 +102,22 @@
 							{#if registration.paid}Betalningen är registrerad.{/if}
 						</p>{/if}
 					{#if event.swishNumber && amountToPay && !registration.paid}
+						{@const qr = renderSVG(swishQrText(event.swishNumber, amountToPay, event.title), {
+							border: 4
+						})}
 						<Button class="h-11 px-5" href={swishLink(event.swishNumber, amountToPay, event.title)}
 							>Betala {formatPrice(amountToPay)} med Swish</Button
 						>
+						<figure class="grid justify-items-center gap-2">
+							<img
+								class="size-48 rounded-lg border bg-white"
+								src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`}
+								alt={`QR-kod för att betala ${formatPrice(amountToPay)} med Swish`}
+							/>
+							<figcaption class="text-sm text-(--ui-muted)">
+								Eller skanna koden i Swish-appen.
+							</figcaption>
+						</figure>
 					{:else if event.paymentInstructions && !registration.paid}
 						<Panel class="w-full text-left">
 							<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
