@@ -85,7 +85,7 @@
 							event.registrationStatus === 'open' && 'text-(--brand-dark)'
 						]}
 					>
-						{event.registrationStatus === 'open'
+						{event.registrationStatus === 'open' && event.capacity !== null
 							? `${event.spotsLeft}/${event.capacity} platser`
 							: registrationLabels[event.registrationStatus]}
 					</span>

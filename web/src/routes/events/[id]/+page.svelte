@@ -220,7 +220,9 @@
 							<p class={[event.registrationStatus === 'open' && 'text-(--brand-dark)']}>
 								{registrationLabels[
 									event.registrationStatus
-								]}{#if event.registrationStatus === 'open'}<span class="ml-1 text-(--ui-muted)">
+								]}{#if event.registrationStatus === 'open' && event.spotsLeft !== null}<span
+										class="ml-1 text-(--ui-muted)"
+									>
 										· {event.spotsLeft} platser kvar</span
 									>{/if}
 							</p>
@@ -268,8 +270,8 @@
 						>
 					</div>
 					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
-						{#if takesAttendance}{here} av {people.length} här{:else}{attendees.length} av {event.capacity}
-							platser{/if}
+						{#if takesAttendance}{here} av {people.length} här{:else if event.capacity === null}{attendees.length}
+							anmälda{:else}{attendees.length} av {event.capacity} platser{/if}
 					</p>
 					{#if people.length}
 						{#key takesAttendance}

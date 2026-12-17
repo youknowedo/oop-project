@@ -52,7 +52,7 @@ public class EventController {
       List<TicketOptionBody> ticketOptions,
       LocalDateTime date,
       LocalDateTime endDate,
-      int capacity,
+      Integer capacity,
       LocalDateTime signupOpens,
       LocalDateTime signupDeadline) {
 

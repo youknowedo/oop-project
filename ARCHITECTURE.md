@@ -222,7 +222,7 @@ classDiagram
         -String description
         -EventInfo info
         -DateTime date
-        -int capacity
+        -Integer capacity
         -DateTime signUpOpens
         -EventStatus status
         +statusAt(now) EventStatus
@@ -266,7 +266,7 @@ Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANC
 - **Registrations** keeps one list for the event. It rejects duplicates, gives the attendees and the queue as views of the list, and admits from the front of the order its `AllocationStrategy` gives. `Event` decides whether sign-up or cancelling is allowed and how many spots there are.
 - **Registration** is one user's sign-up for one event. The attendee list and the queue are both registrations, told apart by `status`.
 - **Signing up:** `signUp` checks that the event is published, sign-up has opened and the deadline has not passed, then creates a registration that is `ATTENDING` if there is a free spot and `QUEUED` otherwise.
-- **Queue promotion:** when an attending registration is cancelled, or the capacity is raised, the event asks `Registrations` to admit from the front of the queue until the spots are filled.
+- **Queue promotion:** when an attending registration is cancelled, or the capacity is raised, the event asks `Registrations` to admit from the front of the queue until the spots are filled. An event without a capacity has no cap: everyone who signs up is admitted, and removing the cap admits the whole queue.
 - **Illegal changes are rejected by the model itself**, for example signing up twice or cancelling a sign-up that does not exist.
 - **Time is passed in.** Methods that depend on the current time take it as a parameter, so the model never reads the system clock and tests can choose the time. The controllers read the clock and pass it on, also to the views.
 
