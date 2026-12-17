@@ -16,7 +16,6 @@ import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
-import it.chalmers.commit.model.NotificationSubscriptions;
 import it.chalmers.commit.model.QuestionType;
 import it.chalmers.commit.model.SignUpQuestion;
 import it.chalmers.commit.model.TicketOptionChange;
@@ -124,18 +123,12 @@ public class EventController {
   private final CurrentUser currentUser;
   private final Events events;
   private final EventAccess access;
-  private final NotificationSubscriptions subscriptions;
   private final NotificationSystem notifications;
 
-  public EventController(
-      CurrentUser currentUser,
-      Events events,
-      NotificationSubscriptions subscriptions,
-      NotificationSystem notifications) {
+  public EventController(CurrentUser currentUser, Events events, NotificationSystem notifications) {
     this.currentUser = currentUser;
     this.events = events;
     this.access = new EventAccess(events);
-    this.subscriptions = subscriptions;
     this.notifications = notifications;
   }
 
@@ -240,9 +233,6 @@ public class EventController {
                     requireManagerOf(stored, user);
                     stored.publishEvent(LocalDateTime.now());
                   });
-          if (event.canSignup(LocalDateTime.now())) {
-            announceNewTickets(event.getName());
-          }
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
@@ -349,18 +339,6 @@ public class EventController {
                   });
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
-  }
-
-  private void announceNewTickets(String eventName) {
-    NotificationType type = NotificationType.NEW_TICKETS;
-    for (String userId : subscriptions.findSubscriberIds(type)) {
-      notifications.notifyObserver(
-          new Notification(
-              type,
-              userId,
-              "Öppen anmälan för " + eventName,
-              "Nu kan du anmäla dig till " + eventName + "!"));
-    }
   }
 
   /** Answers 403 if the user may not put the event's organizer name on an event. */

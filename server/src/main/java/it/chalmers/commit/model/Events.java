@@ -1,11 +1,13 @@
 package it.chalmers.commit.model;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import org.hibernate.LockMode;
 import org.hibernate.Session;
@@ -248,6 +250,36 @@ public class Events {
           event.ifPresent(change);
           return event;
         });
+  }
+
+  /**
+   * The events whose signups are open and have not been announced yet, now marked as announced.
+   * Each event is returned once, also if several servers ask at the same time, because the mark is
+   * set while the event's row is locked.
+   */
+  public List<Event> claimSignupOpenings(LocalDateTime now) {
+    List<String> candidates =
+        database.inTransaction(
+            session ->
+                session
+                    .createSelectionQuery(
+                        "select e.id from Event e where not e.newTicketsAnnounced"
+                            + " and e.status = :published and e.signupDeadline > :now"
+                            + " and (e.signupOpens is null or e.signupOpens <= :now)",
+                        String.class)
+                    .setParameter("published", EventStatus.PUBLISHED)
+                    .setParameter("now", now)
+                    .getResultList());
+    List<Event> claimed = new ArrayList<>();
+    for (String id : candidates) {
+      AtomicBoolean won = new AtomicBoolean();
+      Optional<Event> event =
+          update(id, stored -> won.set(stored.claimNewTicketsAnnouncement(now)));
+      if (won.get()) {
+        event.ifPresent(claimed::add);
+      }
+    }
+    return claimed;
   }
 
   /**

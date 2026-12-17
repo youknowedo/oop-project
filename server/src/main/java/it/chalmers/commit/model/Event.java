@@ -83,6 +83,11 @@ public class Event {
   @Column(name = "signup_opens")
   private LocalDateTime signupOpens;
 
+  // Whether the alert that signups have opened has been claimed for sending. It is sent once per
+  // event, also if signups close and open again.
+  @Column(name = "new_tickets_announced", nullable = false)
+  private boolean newTicketsAnnounced;
+
   // Null means the event has no cap on attendees.
   @Column private Integer capacity;
 
@@ -410,6 +415,18 @@ public class Event {
 
   public boolean canSignup(LocalDateTime now) {
     return statusAt(now).canSignup(now, signupOpens, signupDeadline);
+  }
+
+  /**
+   * True the first time it is called while signups are open, and false otherwise. The caller that
+   * gets true is the one that sends the alert that signups have opened.
+   */
+  boolean claimNewTicketsAnnouncement(LocalDateTime now) {
+    if (newTicketsAnnounced || !canSignup(now)) {
+      return false;
+    }
+    newTicketsAnnounced = true;
+    return true;
   }
 
   /** Whether signups have not opened yet, so guests can be told when they will. */

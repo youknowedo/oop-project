@@ -9,6 +9,7 @@ import it.chalmers.commit.controller.GammaLoginController;
 import it.chalmers.commit.controller.GroupController;
 import it.chalmers.commit.controller.HealthController;
 import it.chalmers.commit.controller.LogoutController;
+import it.chalmers.commit.controller.NewTicketsAnnouncer;
 import it.chalmers.commit.controller.OrganizerController;
 import it.chalmers.commit.controller.SessionCookies;
 import it.chalmers.commit.controller.SignUpController;
@@ -32,6 +33,9 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 
 /** Starts the server. Settings come from environment variables, see {@link Settings}. */
 public class Main {
@@ -65,25 +69,38 @@ public class Main {
             System.out.println(notification.type() + " -> " + notification.recipientUserId()));
 
     String devStudentEmail = System.getenv("DEV_STUDENT_EMAIL");
+    // Emails are sent here, one at a time, so no request waits for the mail server.
+    ExecutorService emails =
+        Executors.newSingleThreadExecutor(
+            task -> {
+              Thread thread = new Thread(task, "emails");
+              thread.setDaemon(true);
+              return thread;
+            });
 
     settings
         .smtp()
         .ifPresent(
-            config ->
-                notifications.addObserver(
-                    new EmailNotifier(
-                        new SmtpEmailSender(config),
-                        userId -> {
-                          if (settings.devLogin()
-                              && "student".equals(userId)
-                              && devStudentEmail != null
-                              && !devStudentEmail.isBlank()) {
-                            return Optional.of(devStudentEmail.strip());
-                          }
-                          return users.find(userId).flatMap(User::getEmail);
-                        })));
+            config -> {
+              EmailNotifier notifier =
+                  new EmailNotifier(
+                      new SmtpEmailSender(config),
+                      userId -> {
+                        if (settings.devLogin()
+                            && "student".equals(userId)
+                            && devStudentEmail != null
+                            && !devStudentEmail.isBlank()) {
+                          return Optional.of(devStudentEmail.strip());
+                        }
+                        return users.find(userId).flatMap(User::getEmail);
+                      });
+              notifications.addObserver(
+                  notification -> emails.execute(() -> notifier.onNotification(notification)));
+            });
 
-    new EventController(currentUser, events, subscriptions, notifications).register(router);
+    ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+
+    new EventController(currentUser, events, notifications).register(router);
     new OrganizerController(currentUser, events, users).register(router);
     new SignUpController(currentUser, events, notifications).register(router);
     new UserController(currentUser, cookies, users, events, subscriptions).register(router);
@@ -114,9 +131,11 @@ public class Main {
             new Thread(
                 () -> {
                   server.stop();
+                  scheduler.shutdownNow();
                   database.close();
                 }));
     server.start();
+    new NewTicketsAnnouncer(events, subscriptions, notifications).start(scheduler);
     System.out.println("Listening on http://localhost:" + settings.port());
   }
 }
