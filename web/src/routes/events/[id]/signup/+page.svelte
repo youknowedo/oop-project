@@ -112,17 +112,16 @@
 								alt={`QR-kod för att betala ${formatPrice(amountToPay)} med Swish`}
 							/>
 							<figcaption class="text-sm text-(--ui-muted)">
-								Skanna koden i Swish-appen, eller använd länken.
+								Skanna koden i Swish-appen eller
+								<a
+									class="text-(--ink) underline underline-offset-4"
+									href={swishLink(event.swishNumber, amountToPay, event.title)}
+									>betala på den här enheten</a
+								>.
 							</figcaption>
 						</figure>
 						<Button
 							class="h-11 px-5 md:hidden"
-							href={swishLink(event.swishNumber, amountToPay, event.title)}
-							>Betala {formatPrice(amountToPay)} med Swish</Button
-						>
-						<Button
-							variant="link"
-							class="hidden h-auto px-0 md:inline-flex"
 							href={swishLink(event.swishNumber, amountToPay, event.title)}
 							>Betala {formatPrice(amountToPay)} med Swish</Button
 						>
