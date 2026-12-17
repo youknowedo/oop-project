@@ -311,8 +311,13 @@ public class Event {
     return user.isAdmin() || (user.canOrganize() && isOrganizedBy(user));
   }
 
+  /**
+   * Whether the user is one of the event's organizers, either by name or by being in the group that
+   * organizes it. The members of the group are not stored on the event, so someone who joins or
+   * leaves the group in Gamma gets or loses the access with it.
+   */
   public boolean isOrganizedBy(User user) {
-    return organizers.contains(user);
+    return organizers.contains(user) || user.getGroups().contains(info.organizer());
   }
 
   /** Lets another user see and change the event. Adding someone who already can changes nothing. */

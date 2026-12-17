@@ -32,14 +32,25 @@ export function canEditEvent(event: StudentEvent): boolean {
 }
 
 // Whether the user can change the event: an admin can change every event, an organizer the ones
-// they organize.
+// they organize, by name or through the organizing group. Mirrors Event.isManagedBy in the server.
 export function canManageEvent(
 	event: StudentEvent,
 	user:
-		{ id: string; role: 'STUDENT' | 'ORGANIZER' | 'ADMIN'; canOrganize: boolean } | null | undefined
+		| {
+				id: string;
+				role: 'STUDENT' | 'ORGANIZER' | 'ADMIN';
+				canOrganize: boolean;
+				groups: string[];
+		  }
+		| null
+		| undefined
 ): boolean {
 	if (!user) return false;
-	return user.role === 'ADMIN' || (user.canOrganize && event.organizerIds.includes(user.id));
+	return (
+		user.role === 'ADMIN' ||
+		(user.canOrganize &&
+			(event.organizerIds.includes(user.id) || user.groups.includes(event.organizer)))
+	);
 }
 
 // Mirrors EventBanner in the server's model.
@@ -167,4 +178,6 @@ export interface Organizer {
 	nick: string;
 	// The one who created the event. They cannot be removed.
 	creator: boolean;
+	// The organizing group, if they organize the event by being in it. They cannot be removed either.
+	group: string | null;
 }
