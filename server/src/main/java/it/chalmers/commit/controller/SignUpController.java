@@ -38,6 +38,9 @@ public class SignUpController {
   /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
   record PaidBody(boolean paid) {}
 
+  /** The body of {@code PUT /api/events/{id}/signups/{userId}/check-in}. */
+  record CheckInBody(boolean checkedIn) {}
+
   private final CurrentUser currentUser;
   private final EventAccess access;
 
@@ -108,6 +111,58 @@ public class SignUpController {
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
+    router.put(
+        "/api/events/{id}/signups/{userId}/check-in",
+        request -> {
+          User user = currentUser.of(request);
+          CheckInBody body = request.body(CheckInBody.class);
+          String guestId = request.pathParam("userId");
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    if (body.checkedIn()) {
+                      stored.checkIn(guestId, LocalDateTime.now());
+                    } else {
+                      stored.undoCheckIn(guestId, LocalDateTime.now());
+                    }
+                  });
+          return Response.ok(RegistrationsView.of(event));
+        });
+
+    router.delete(
+        "/api/events/{id}/signups/{userId}/no-show",
+        request -> {
+          User user = currentUser.of(request);
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.undoNoShow(request.pathParam("userId"), LocalDateTime.now());
+                  });
+          return Response.ok(RegistrationsView.of(event));
+        });
+
+    // Everyone with a spot who was not checked in.
+    router.post(
+        "/api/events/{id}/no-shows",
+        request -> {
+          User user = currentUser.of(request);
+          Event event =
+              access.change(
+                  request,
+                  user,
+                  stored -> {
+                    requireManagerOf(stored, user);
+                    stored.markRemainingNoShow(LocalDateTime.now());
+                  });
+          return Response.ok(RegistrationsView.of(event));
+        });
+
     router.get(
         "/api/events/{id}/signups",
         request -> {
@@ -130,9 +185,13 @@ public class SignUpController {
         });
   }
 
-  /** The user with the ID, if they attend the event or are in its queue. Otherwise 404. */
+  /**
+   * The user with the ID, if they attend the event, are in its queue or were marked as a no-show.
+   * Otherwise 404.
+   */
   private static User registeredGuest(Event event, String userId) {
-    return Stream.concat(event.getAttendees().stream(), event.getQueue().stream())
+    return Stream.of(event.getAttendees(), event.getQueue(), event.getNoShows())
+        .flatMap(List::stream)
         .map(Registration::getUser)
         .filter(registered -> registered.getId().equals(userId))
         .findFirst()
