@@ -73,7 +73,7 @@ export function eventFormValues(event: StudentEvent) {
 			event.registrationDeadline === event.startsAt
 				? ''
 				: localDateTime(event.registrationDeadline),
-		capacity: String(event.capacity),
+		capacity: event.capacity === null ? '' : String(event.capacity),
 		price: event.price === null ? '' : String(event.price),
 		includesFood: event.includesFood,
 		paymentInstructions: event.paymentInstructions ?? '',
@@ -86,7 +86,7 @@ export function eventFormValues(event: StudentEvent) {
 		bannerUrl: event.bannerUrl,
 		questions: event.questions,
 		// Questions cannot change once someone has signed up.
-		hasSignUps: event.capacity - event.spotsLeft > 0
+		hasSignUps: event.attendeeCount > 0
 	};
 }
 
@@ -134,7 +134,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		ticketOptions: ticketRows(data),
 		bannerUrl: original?.bannerUrl,
 		questions: questions ?? original?.questions ?? [],
-		hasSignUps: original ? original.capacity - original.spotsLeft > 0 : false
+		hasSignUps: original ? original.attendeeCount > 0 : false
 	};
 	const invalid = (message: string) => fail(400, { message, values });
 	const category = eventCategories.find((item) => item === values.category);
@@ -176,14 +176,18 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	if (values.signupOpens && !opens) return invalid('Ange en giltig tid för när anmälan öppnar.');
 	if (opens && Date.parse(opens) >= Date.parse(deadline ?? startsAt))
 		return invalid('Anmälan måste öppna före sista anmälan.');
-	const capacity = Number(values.capacity);
+	// Empty means no cap on attendees.
+	const capacity = values.capacity === '' ? null : Number(values.capacity);
 	// Empty means the price is not decided yet, which is not the same as 0 (free).
 	const price = values.price === '' ? null : Number(values.price);
 	// The API stores both as 32-bit integers.
 	const maxNumber = 2_147_483_647;
-	if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > maxNumber)
-		return invalid('Ange minst en plats.');
-	if (original && capacity < original.capacity - original.spotsLeft)
+	if (
+		capacity !== null &&
+		(!Number.isSafeInteger(capacity) || capacity < 1 || capacity > maxNumber)
+	)
+		return invalid('Ange minst en plats, eller lämna fältet tomt för obegränsat antal.');
+	if (original && capacity !== null && capacity < original.attendeeCount)
 		return invalid('Antalet platser måste rymma alla som redan är anmälda.');
 	if (price !== null && (!Number.isSafeInteger(price) || price < 0 || price > maxNumber))
 		return invalid('Ange priset i hela kronor, minst 0, eller lämna fältet tomt.');

@@ -305,7 +305,7 @@
 						class="h-11"
 						type="number"
 						min={1}
-						required
+						placeholder="Obegränsat"
 						value={values?.capacity ?? ''}
 					/>
 				</div>

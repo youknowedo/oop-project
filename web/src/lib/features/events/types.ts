@@ -94,8 +94,10 @@ export interface StudentEvent {
 	organizer: string;
 	price: number | null;
 	registrationStatus: RegistrationStatus;
-	capacity: number;
-	spotsLeft: number;
+	// Both are null when the event has no cap on attendees.
+	capacity: number | null;
+	spotsLeft: number | null;
+	attendeeCount: number;
 	// Null when sign-up opens as soon as the event is published.
 	registrationOpens: string | null;
 	registrationDeadline: string;

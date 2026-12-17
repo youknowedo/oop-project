@@ -82,8 +82,8 @@ public class Event {
   @Column(name = "signup_opens")
   private LocalDateTime signupOpens;
 
-  @Column(nullable = false)
-  private int capacity;
+  // Null means the event has no cap on attendees.
+  @Column private Integer capacity;
 
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
@@ -145,7 +145,7 @@ public class Event {
       List<TicketOptionChange> ticketOptions,
       LocalDateTime date,
       LocalDateTime endDate,
-      int capacity,
+      Integer capacity,
       LocalDateTime signupOpens,
       LocalDateTime signupDeadline,
       LocalDateTime now) {
@@ -170,6 +170,7 @@ public class Event {
   }
 
   // Apply the new capacity before promoting waiting guests into available spots.
+  // A null capacity means any number of guests can attend.
   // A null deadline means signups remain open until the event starts. A null opening time means
   // they open when the event is published.
   // dependent on queue
@@ -180,7 +181,7 @@ public class Event {
       List<TicketOptionChange> ticketOptions,
       LocalDateTime date,
       LocalDateTime endDate,
-      int capacity,
+      Integer capacity,
       LocalDateTime signupOpens,
       LocalDateTime signupDeadline,
       LocalDateTime now) {
@@ -208,7 +209,7 @@ public class Event {
       throw new IllegalArgumentException("Signups must open before the signup deadline");
     }
 
-    if (capacity <= 0 || capacity < registrations().attendees().size()) {
+    if (capacity != null && (capacity <= 0 || capacity < registrations().attendees().size())) {
       throw new IllegalArgumentException("Capacity must be positive and fit all attendees");
     }
 
@@ -332,8 +333,9 @@ public class Event {
   }
 
   // Only confirmed attendees count toward capacity.
-  public int getAvailableSpots() {
-    return capacity - registrations().attendees().size();
+  /** How many more guests can attend, or null if the event has no cap. */
+  public Integer getAvailableSpots() {
+    return capacity == null ? null : capacity - registrations().attendees().size();
   }
 
   public boolean canSignup(LocalDateTime now) {
@@ -527,7 +529,8 @@ public class Event {
 
   // Admit queued guests until all spots are filled or the queue is empty.
   private void fillAvailableSpots() {
-    while (getAvailableSpots() > 0 && registrations().admitNext().isPresent()) {
+    while ((capacity == null || getAvailableSpots() > 0)
+        && registrations().admitNext().isPresent()) {
       // admitNext does the work.
     }
   }
@@ -596,7 +599,8 @@ public class Event {
     return bannerId;
   }
 
-  public int getCapacity() {
+  /** The most guests that can attend, or null if the event has no cap. */
+  public Integer getCapacity() {
     return capacity;
   }
 

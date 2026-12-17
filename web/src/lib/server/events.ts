@@ -35,7 +35,8 @@ export interface EventBody {
 	ticketOptions: TicketOption[];
 	date: string;
 	endDate: string;
-	capacity: number;
+	// Null means no cap on attendees.
+	capacity: number | null;
 	signupOpens: string | null;
 	signupDeadline: string | null;
 }
@@ -43,7 +44,12 @@ export interface EventBody {
 // An event as the API returns it.
 interface ApiEvent extends Omit<
 	EventBody,
-	'signupOpens' | 'signupDeadline' | 'paymentInstructions' | 'swishNumber' | 'ticketOptions'
+	| 'capacity'
+	| 'signupOpens'
+	| 'signupDeadline'
+	| 'paymentInstructions'
+	| 'swishNumber'
+	| 'ticketOptions'
 > {
 	paymentInstructions: string | null;
 	swishNumber: string | null;
@@ -52,7 +58,10 @@ interface ApiEvent extends Omit<
 	status: EventStatus;
 	signupOpens: string | null;
 	signupDeadline: string;
-	availableSpots: number;
+	// Both are left out when the event has no cap on attendees.
+	capacity?: number | null;
+	availableSpots?: number | null;
+	attendeeCount: number;
 	signupOpen: boolean;
 	signupUpcoming: boolean;
 	bannerId?: string;
@@ -88,11 +97,12 @@ function toEvent(event: ApiEvent): StudentEvent {
 			? 'upcoming'
 			: !event.signupOpen
 				? 'closed'
-				: event.availableSpots > 0
+				: event.availableSpots == null || event.availableSpots > 0
 					? 'open'
 					: 'full',
-		capacity: event.capacity,
-		spotsLeft: event.availableSpots,
+		capacity: event.capacity ?? null,
+		spotsLeft: event.availableSpots ?? null,
+		attendeeCount: event.attendeeCount,
 		registrationOpens: event.signupOpens ? instant(event.signupOpens) : null,
 		registrationDeadline: instant(event.signupDeadline),
 		dressCode: event.dressCode,

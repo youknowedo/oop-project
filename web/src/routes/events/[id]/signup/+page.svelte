@@ -160,9 +160,11 @@
 					<p class="flex items-center gap-2">
 						<Ticket size={16} />{formatPriceRange(event.price, event.ticketOptions)}
 					</p>
-					<p class="flex items-center gap-2">
-						<User size={16} />{event.spotsLeft} platser kvar
-					</p>
+					{#if event.spotsLeft !== null}
+						<p class="flex items-center gap-2">
+							<User size={16} />{event.spotsLeft} platser kvar
+						</p>
+					{/if}
 				</div>
 				<form
 					method="POST"
