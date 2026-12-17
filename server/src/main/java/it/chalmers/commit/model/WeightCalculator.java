@@ -4,14 +4,19 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /** Calculates a user's queue penalty from their previous registrations. */
 public class WeightCalculator {
 
   private final RegistrationHistory history;
 
-  public WeightCalculator(RegistrationHistory history) {
+  private final Supplier<LocalDateTime> clock;
+
+  /** The clock is asked for the current time each time a weight is calculated. */
+  public WeightCalculator(RegistrationHistory history, Supplier<LocalDateTime> clock) {
     this.history = Objects.requireNonNull(history, "Registration history is required");
+    this.clock = Objects.requireNonNull(clock, "Clock is required");
   }
 
   /**
@@ -25,7 +30,7 @@ public class WeightCalculator {
         Objects.requireNonNull(
             history.pastRegistrationsOf(user), "Past registrations are required");
 
-    LocalDateTime now = LocalDateTime.now();
+    LocalDateTime now = clock.get();
     int streak = 0;
 
     for (RegistrationHistory.Outcome registration :

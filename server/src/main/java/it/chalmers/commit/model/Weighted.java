@@ -31,9 +31,11 @@ public class Weighted implements AllocationStrategy {
       scored.add(new ScoredRegistration(registration, arrivalIndex, (long) arrivalIndex + weight));
     }
 
+    // An order saved by an organizer comes first as it is. Weights only order the rest.
     return scored.stream()
         .sorted(
-            Comparator.comparingLong(ScoredRegistration::score)
+            Comparator.comparingInt((ScoredRegistration s) -> s.registration().queuePriority())
+                .thenComparingLong(ScoredRegistration::score)
                 .thenComparingInt(ScoredRegistration::arrivalIndex))
         .map(ScoredRegistration::registration)
         .toList();

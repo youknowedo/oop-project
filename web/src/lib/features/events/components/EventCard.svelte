@@ -1,7 +1,10 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { resolve } from '$app/paths';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import { page } from '$app/state';
+	import Clock from '@lucide/svelte/icons/clock';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Ticket from '@lucide/svelte/icons/ticket';
 	import Countdown from './Countdown.svelte';
 	import {
 		formatDay,
@@ -10,6 +13,7 @@
 		formatPriceRange,
 		registrationLabels
 	} from '../format';
+	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { StudentEvent } from '../types';
 	import { fromQuery, type ManageList } from '../manage';
 	// list is where the edit page of a draft leads back to.
@@ -20,7 +24,10 @@
 	id={`event-${event.id}`}
 	class="block min-w-0 rounded-xl no-underline target:outline-2 target:outline-offset-3 target:outline-(--brand-dark)"
 	href={event.status === 'DRAFT'
-		? resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list)
+		? withNext(
+				resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list),
+				currentPath(page.url)
+			)
 		: resolve('/events/[id]', { id: event.id })}
 >
 	<Card.Root class="h-full gap-0 py-0 wrap-anywhere transition-shadow hover:ring-foreground">
@@ -41,7 +48,7 @@
 				class="flex aspect-3/1 w-full items-center justify-center border-b bg-muted text-muted-foreground"
 				aria-hidden="true"
 			>
-				<Icon name="ticket" size={40} />
+				<Ticket size={40} />
 			</div>{/if}
 		<Card.Content class="flex flex-1 flex-col p-6">
 			<div class="mb-5 flex items-center gap-4">
@@ -63,24 +70,22 @@
 
 			<div class="mt-auto flex flex-wrap items-center gap-4 text-xs text-(--ui-muted)">
 				<span class="inline-flex items-center gap-1.5"
-					><Icon name="clock" size={15} />{formatTime(event.startsAt)}</span
+					><Clock size={15} />{formatTime(event.startsAt)}</span
 				>
-				<span class="inline-flex items-center gap-1.5"
-					><Icon name="pin" size={15} />{event.location}</span
-				>
+				<span class="inline-flex items-center gap-1.5"><MapPin size={15} />{event.location}</span>
 				<span class="font-semibold whitespace-nowrap text-(--ink)"
 					>{formatPriceRange(event.price, event.ticketOptions)}</span
 				>
 				{#if event.status === 'CANCELLED'}
 					<span class="ml-auto font-semibold text-destructive">Inställt</span>
-				{:else}
+				{:else if event.registrationStatus !== 'upcoming'}
 					<span
 						class={[
 							'ml-auto whitespace-nowrap',
 							event.registrationStatus === 'open' && 'text-(--brand-dark)'
 						]}
 					>
-						{event.registrationStatus === 'open'
+						{event.registrationStatus === 'open' && event.capacity !== null
 							? `${event.spotsLeft}/${event.capacity} platser`
 							: registrationLabels[event.registrationStatus]}
 					</span>

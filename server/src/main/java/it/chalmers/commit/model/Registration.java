@@ -48,6 +48,9 @@ public class Registration {
   @Column(name = "created_at", nullable = false)
   private LocalDateTime createdAt;
 
+  // Set when an organizer saves the queue. Gaps after cancellations do not affect the order.
+  private Integer priority;
+
   // Null when the event has no ticket options.
   @ManyToOne
   @JoinColumn(
@@ -58,6 +61,10 @@ public class Registration {
   // Set by an organizer, who is the one who sees the payment come in.
   @Column(nullable = false)
   private boolean paid;
+
+  // When an organizer checked the user in at the event. Null if nobody has.
+  @Column(name = "checked_in_at")
+  private LocalDateTime checkedInAt;
 
   // The user's answers to the event's questions. Loaded with the registration, so they can be read
   // after the transaction has ended, and in a query of its own that is shared by all registrations
@@ -74,11 +81,15 @@ public class Registration {
   /** For Hibernate, which fills in the fields itself. */
   protected Registration() {}
 
-  Registration(User user, TicketOption ticketOption, Set<SignUpAnswer> answers) {
+  Registration(User user, TicketOption ticketOption, Set<SignUpAnswer> answers, LocalDateTime now) {
     this.user = user;
     this.ticketOption = ticketOption;
     this.answers.addAll(answers);
-    this.createdAt = LocalDateTime.now();
+    this.createdAt = now;
+  }
+
+  public Long getId() {
+    return id;
   }
 
   public User getUser() {
@@ -101,6 +112,14 @@ public class Registration {
     return status;
   }
 
+  int queuePriority() {
+    return priority == null ? Integer.MAX_VALUE : priority;
+  }
+
+  void setQueuePriority(int priority) {
+    this.priority = priority;
+  }
+
   /** The user's answers, one entry per chosen value. {@link Event#answersOf} reads them. */
   Set<SignUpAnswer> getAnswers() {
     return Set.copyOf(answers);
@@ -109,6 +128,7 @@ public class Registration {
   /** Gives the user a spot. Only {@link Registrations} calls this. */
   void admit() {
     status = RegistrationStatus.ATTENDING;
+    priority = null;
   }
 
   void cancel(LocalDateTime now) {
@@ -122,6 +142,32 @@ public class Registration {
 
   void markNoShow() {
     this.status = RegistrationStatus.NO_SHOW;
+    this.checkedInAt = null;
+  }
+
+  void undoNoShow() {
+    this.status = RegistrationStatus.ATTENDING;
+  }
+
+  /** When an organizer checked the user in, or null if nobody has. */
+  public LocalDateTime getCheckedInAt() {
+    return checkedInAt;
+  }
+
+  public boolean isCheckedIn() {
+    return checkedInAt != null;
+  }
+
+  // Someone who had been marked as a no-show turned out to be there.
+  void checkIn(LocalDateTime now) {
+    this.status = RegistrationStatus.ATTENDING;
+    if (checkedInAt == null) {
+      this.checkedInAt = now;
+    }
+  }
+
+  void undoCheckIn() {
+    this.checkedInAt = null;
   }
 
   public LocalDateTime getCreatedAt() {

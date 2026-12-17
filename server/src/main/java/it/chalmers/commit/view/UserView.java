@@ -9,10 +9,13 @@ public record UserView(
     String name,
     String nick,
     String role,
+    boolean canOrganize,
+    List<String> groups,
     List<String> foodPreferences,
     String pictureUrl,
     boolean noticeAccepted,
-    boolean foodConsent) {
+    boolean foodConsent,
+    boolean showInParticipantLists) {
 
   public static UserView of(User user) {
     return new UserView(
@@ -20,9 +23,12 @@ public record UserView(
         user.getName(),
         user.getNick(),
         user.getRole().name(),
+        user.canOrganize(),
+        List.copyOf(user.getGroups()),
         List.copyOf(user.getFoodPreferences()),
         user.getPictureUrl(),
         user.hasAcceptedNotice(),
-        user.hasFoodConsent());
+        user.hasFoodConsent(),
+        user.isShownInParticipantLists());
   }
 }

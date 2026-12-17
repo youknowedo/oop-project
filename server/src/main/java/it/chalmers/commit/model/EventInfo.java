@@ -1,5 +1,7 @@
 package it.chalmers.commit.model;
 
+import static it.chalmers.commit.model.Text.requireText;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EnumType;
@@ -28,10 +30,10 @@ public record EventInfo(
     @Column(name = "swish_number", length = 15) String swishNumber) {
 
   public EventInfo {
-    requireText(summary, "Summary");
+    summary = requireText(summary, "Summary");
     Objects.requireNonNull(category, "Category is required");
-    requireText(location, "Location");
-    requireText(organizer, "Organizer");
+    location = requireText(location, "Location");
+    organizer = requireText(organizer, "Organizer");
     Objects.requireNonNull(dressCode, "Dress code is required");
     if (price != null && price < 0) {
       throw new IllegalArgumentException("Price cannot be negative");
@@ -68,11 +70,5 @@ public record EventInfo(
       throw new IllegalArgumentException("Swish number must be 7 to 15 digits");
     }
     return digits;
-  }
-
-  private static void requireText(String value, String field) {
-    if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(field + " must not be blank");
-    }
   }
 }

@@ -4,6 +4,7 @@ import { foodPreferencesFrom } from '#lib/server/food.ts';
 import { resolve } from '$app/paths';
 import { requireUser } from '#lib/server/session.ts';
 import { deleteAccount, myData, myGroups, updateProfile } from '#lib/server/users.ts';
+import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load = (async ({ cookies, url }) => {
@@ -20,11 +21,16 @@ export const actions = {
 	save: async ({ cookies, request, url }) => {
 		const data = await request.formData();
 		const food = foodPreferencesFrom(data);
+		const showInParticipantLists = data.has('showInParticipantLists');
 		try {
-			await updateProfile(cookies, food);
+			await updateProfile(cookies, { ...food, showInParticipantLists });
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
-			return fail(status, { message: 'Det gick inte att spara profilen.', ...food });
+			const { status } = actionError(cause, currentPath(url));
+			return fail(status, {
+				message: 'Det gick inte att spara profilen.',
+				...food,
+				showInParticipantLists
+			});
 		}
 		return { saved: true };
 	}

@@ -9,13 +9,20 @@ import {
 import { eventFormValues, validateEventForm } from '#lib/server/event-form.ts';
 import { listPath, manageList } from '#lib/features/events/manage.ts';
 import { actionError } from '#lib/server/api.ts';
+import { requireOrganizer } from '#lib/server/session.ts';
+import { atEvent, currentPath, nextPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const editableEvent = (cookies: Cookies, url: URL, id: string) =>
 	requireChangeableEvent(cookies, url, id, 'Eventets tillstånd tillåter inte redigering.');
 
 export const load = (async ({ params, cookies, url }) => {
-	return { values: eventFormValues(await editableEvent(cookies, url, params.id)) };
+	const user = await requireOrganizer(cookies, url);
+	return {
+		values: eventFormValues(await editableEvent(cookies, url, params.id)),
+		groups: user.groups,
+		anyOrganizer: user.role !== 'STUDENT'
+	};
 }) satisfies PageServerLoad;
 
 export const actions = {
@@ -27,7 +34,7 @@ export const actions = {
 		try {
 			await updateEvent(cookies, event.id, result.body);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, {
 				message: 'Ändringarna kunde inte sparas. Öppna eventlistan och försök igen.',
 				values: result.values
@@ -36,7 +43,7 @@ export const actions = {
 		try {
 			await saveBanner(cookies, event.id, result.banner);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, {
 				message: 'Eventet sparades, men inte bannern. Välj en annan bild och försök igen.',
 				values: result.values
@@ -45,13 +52,16 @@ export const actions = {
 		try {
 			await saveQuestions(cookies, event.id, result.questions);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, {
 				message:
 					'Eventet sparades, men inte frågorna. Frågorna kan inte ändras efter att någon har anmält sig.',
 				values: result.values
 			});
 		}
+		// A draft has no public page yet, so it goes back to the list.
+		const next = nextPath(url);
+		if (next) redirect(303, atEvent(next, event.id));
 		// A draft has no public page yet, so it goes back to the list.
 		redirect(
 			303,

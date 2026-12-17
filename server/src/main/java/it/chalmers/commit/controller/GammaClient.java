@@ -45,9 +45,11 @@ public class GammaClient {
 
   /**
    * Who logged in. {@code id} is Gamma's stable user ID ({@code sub}), not the Chalmers ID. {@code
-   * email} and {@code pictureUrl} are null if Gamma sent no email or picture URL.
+   * cid}, {@code email} and {@code pictureUrl} are null if Gamma sent no Chalmers ID, email or
+   * picture URL.
    */
-  public record GammaUser(String id, String name, String nick, String email, String pictureUrl) {}
+  public record GammaUser(
+      String id, String name, String nick, String cid, String email, String pictureUrl) {}
 
   /** A group the user is in, such as a committee, and their post there. */
   public record Group(String name, String superGroup, String post) {}
@@ -108,6 +110,7 @@ public class GammaClient {
         string(info, "sub"),
         fullName(info),
         nick(info),
+        optionalString(info, "cid"),
         optionalString(info, "email"),
         optionalString(info, "picture"));
   }
@@ -143,6 +146,14 @@ public class GammaClient {
               string(group.getAsJsonObject("post"), "svName")));
     }
     return groups;
+  }
+
+  /**
+   * The names the groups organize events as: the super group, such as {@code digIT}, since a group
+   * itself is one year's members of it.
+   */
+  public static List<String> organizerNames(List<Group> groups) {
+    return groups.stream().map(Group::superGroup).distinct().toList();
   }
 
   /**

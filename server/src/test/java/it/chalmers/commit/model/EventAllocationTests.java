@@ -23,9 +23,9 @@ class EventAllocationTests {
     Event event = event("fcfs", AllocationMethod.FIRST_COME_FIRST_SERVED);
     User firstQueued = user("first");
     User secondQueued = user("second");
-    event.signUp(user("attendee"), null, Map.of());
-    event.signUp(firstQueued, null, Map.of());
-    event.signUp(secondQueued, null, Map.of());
+    event.signUp(user("attendee"), null, Map.of(), LocalDateTime.now());
+    event.signUp(firstQueued, null, Map.of(), LocalDateTime.now());
+    event.signUp(secondQueued, null, Map.of(), LocalDateTime.now());
     event.useAllocationStrategy(weightedAgainst(firstQueued));
 
     assertEquals(
@@ -41,12 +41,12 @@ class EventAllocationTests {
     User weightedSecond = user("weighted-second");
     User fcfsFirst = user("fcfs-first");
     User fcfsSecond = user("fcfs-second");
-    weighted.signUp(user("weighted-attendee"), null, Map.of());
-    weighted.signUp(weightedFirst, null, Map.of());
-    weighted.signUp(weightedSecond, null, Map.of());
-    firstComeFirstServed.signUp(user("fcfs-attendee"), null, Map.of());
-    firstComeFirstServed.signUp(fcfsFirst, null, Map.of());
-    firstComeFirstServed.signUp(fcfsSecond, null, Map.of());
+    weighted.signUp(user("weighted-attendee"), null, Map.of(), LocalDateTime.now());
+    weighted.signUp(weightedFirst, null, Map.of(), LocalDateTime.now());
+    weighted.signUp(weightedSecond, null, Map.of(), LocalDateTime.now());
+    firstComeFirstServed.signUp(user("fcfs-attendee"), null, Map.of(), LocalDateTime.now());
+    firstComeFirstServed.signUp(fcfsFirst, null, Map.of(), LocalDateTime.now());
+    firstComeFirstServed.signUp(fcfsSecond, null, Map.of(), LocalDateTime.now());
     AllocationStrategy strategy = weightedAgainst(weightedFirst, fcfsFirst);
     weighted.useAllocationStrategy(strategy);
     firstComeFirstServed.useAllocationStrategy(strategy);
@@ -73,13 +73,13 @@ class EventAllocationTests {
                             RegistrationStatus.NO_SHOW, LocalDateTime.now().minusDays(2), null),
                         new RegistrationHistory.Outcome(
                             RegistrationStatus.NO_SHOW, LocalDateTime.now().minusDays(1), null))
-                    : List.of());
+                    : List.of(),
+            LocalDateTime::now);
     return new Weighted(calculator);
   }
 
   private static Event event(String id, AllocationMethod method) {
-    User organizer =
-        new User(id + "-organizer", "Organizer", "Org", UserRole.ORGANIZER, List.of());
+    User organizer = new User(id + "-organizer", "Organizer", "Org", UserRole.ORGANIZER, List.of());
     List<TicketOptionChange> tickets = List.of();
     Event event =
         method == AllocationMethod.FIRST_COME_FIRST_SERVED
@@ -95,7 +95,8 @@ class EventAllocationTests {
                 START.plusHours(1),
                 1,
                 null,
-                null)
+                null,
+                LocalDateTime.now())
             : new Event(
                 id,
                 organizer,
@@ -109,8 +110,9 @@ class EventAllocationTests {
                 1,
                 null,
                 null,
-                method);
-    event.publishEvent();
+                method,
+                LocalDateTime.now());
+    event.publishEvent(LocalDateTime.now());
     return event;
   }
 

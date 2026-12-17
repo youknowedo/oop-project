@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import Check from '@lucide/svelte/icons/check';
+	import Clock from '@lucide/svelte/icons/clock';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
 	import { resolve } from '$app/paths';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
@@ -8,6 +10,7 @@
 	import { canEditEvent, canManageEvent, type Registration, type StudentEvent } from '../types';
 	import { fromQuery, type ManageList } from '../manage';
 	import { alignBanners } from '../align-banners.ts';
+	import { currentPath, withNext } from '#lib/return-path.ts';
 	import EventCard from './EventCard.svelte';
 
 	// The grid of event cards that every list of events uses: the home page, the organizer's
@@ -26,6 +29,7 @@
 	} = $props();
 
 	const user = $derived(page.data.user);
+	const here = $derived(currentPath(page.url));
 
 	const tag =
 		'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13px] font-semibold';
@@ -42,20 +46,25 @@
 			)}
 			aria-label={`Åtgärder för ${event.title}`}
 		>
-			<Icon name="ellipsis-vertical" size={18} />
+			<EllipsisVertical size={18} />
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content align="end" class="min-w-56">
 			{#if canEditEvent(event)}
 				<DropdownMenu.Item>
 					{#snippet child({ props })}
-						<a {...props} href={resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list)}
+						<a
+							{...props}
+							href={withNext(resolve('/host/edit/[id]', { id: event.id }) + fromQuery(list), here)}
 							>Redigera</a
 						>
 					{/snippet}
 				</DropdownMenu.Item>
 			{/if}
 			{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
-				<form method="POST" action={manage ? '?/closeSignUp' : `${resolve('/host')}?/closeSignUp`}>
+				<form
+					method="POST"
+					action={withNext(`${resolve(`/${manage ?? 'host'}`)}?/closeSignUp`, here)}
+				>
 					<input type="hidden" name="id" value={event.id} />
 					<DropdownMenu.Item class="w-full">
 						{#snippet child({ props })}
@@ -66,8 +75,12 @@
 			{/if}
 			<DropdownMenu.Item>
 				{#snippet child({ props })}
-					<a {...props} href={resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list)}
-						>Arrangörer</a
+					<a
+						{...props}
+						href={withNext(
+							resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list),
+							here
+						)}>Arrangörer</a
 					>
 				{/snippet}
 			</DropdownMenu.Item>
@@ -75,8 +88,12 @@
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item variant="destructive">
 					{#snippet child({ props })}
-						<a {...props} href={resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list)}
-							>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
+						<a
+							{...props}
+							href={withNext(
+								resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list),
+								here
+							)}>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
 						>
 					{/snippet}
 				</DropdownMenu.Item>
@@ -96,10 +113,10 @@
 				class="pointer-events-none absolute top-[calc(var(--banner,0px)+--spacing(2))] left-2 z-10 flex flex-wrap gap-2"
 			>
 				{#if signUp?.status === 'ATTENDING'}
-					<span class={cn(tag, brandTag)}><Icon name="check" size={16} />Du har en plats</span>
+					<span class={cn(tag, brandTag)}><Check size={16} />Du har en plats</span>
 				{:else if signUp?.status === 'QUEUED'}
 					<span class={cn(tag, quietTag)}
-						><Icon name="clock" size={16} />I kön · plats {signUp.queuePosition}</span
+						><Clock size={16} />I kön · plats {signUp.queuePosition}</span
 					>
 				{/if}
 				{#if event.status === 'DRAFT'}<span class={cn(tag, quietTag)}>Utkast</span>{/if}

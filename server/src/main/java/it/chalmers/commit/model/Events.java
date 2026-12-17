@@ -25,6 +25,17 @@ public class Events {
       "select e from Event e left join fetch e.poster"
           + " left join fetch e.registrations r left join fetch r.user";
   private static final String EVENT_ORDER = " order by e.date, e.id";
+  // These look through associations of their own instead of the fetched r. A condition on r would
+  // also leave everyone else's registrations out of the loaded events, and with them the free spots
+  // and the queue positions.
+  private static final String IS_REGISTERED =
+      "exists (select 1 from e.registrations own where own.user.id = :userId"
+          + " and own.status in (QUEUED, ATTENDING))";
+  // The same rule as Event.isOrganizedBy.
+  private static final String IS_ORGANIZER =
+      "(exists (select 1 from e.organizers o where o.id = :userId)"
+          + " or exists (select 1 from User u join u.groups g"
+          + " where u.id = :userId and g = e.info.organizer))";
   private static final String EVENT_ORDER_TIEBREAK = ", e.date, e.id";
   private static final String SEARCH_TEXT =
       """
@@ -94,33 +105,63 @@ public class Events {
         .toList();
   }
 
+  /**
+   * The events the user attends or is queued for, soonest first, each with all its registrations.
+   */
+  public List<Event> withRegistrationOf(User user) {
+    return involving(user, IS_REGISTERED);
+  }
+
+  /** The events the user attends, is queued for or organizes, drafts included, soonest first. */
+  public List<Event> withRegistrationOrOrganizer(User user) {
+    return involving(user, IS_REGISTERED + " or " + IS_ORGANIZER);
+  }
+
+  private List<Event> involving(User user, String condition) {
+    return database
+        .inTransaction(
+            session ->
+                session
+                    .createSelectionQuery(
+                        SELECT_WITH_REGISTRATIONS + " where " + condition + EVENT_ORDER,
+                        Event.class)
+                    .setParameter("userId", user.getId())
+                    .getResultList())
+        .stream()
+        .map(this::configure)
+        .toList();
+  }
+
   /** Public events and, for a signed-in viewer, their own drafts. */
-  public List<Event> searchVisibleTo(User viewer, EventSearch search, EventPage page) {
+  public List<Event> searchVisibleTo(
+      User viewer, EventSearch search, EventPage page, LocalDateTime now) {
     return viewer == null
-        ? search(search, page, "e.status <> :draft", Map.of("draft", EventStatus.DRAFT))
+        ? search(search, page, now, "e.status <> :draft", Map.of("draft", EventStatus.DRAFT))
         : search(
             search,
             page,
-            "(e.status <> :draft or exists (select 1 from e.organizers o where o.id = :viewerId))",
-            Map.of("draft", EventStatus.DRAFT, "viewerId", viewer.getId()));
+            now,
+            "(e.status <> :draft or " + IS_ORGANIZER + ")",
+            Map.of("draft", EventStatus.DRAFT, "userId", viewer.getId()));
   }
 
   /** Every organizer's events, including drafts. */
-  public List<Event> searchAll(EventSearch search, EventPage page) {
-    return search(search, page, "true", Map.of());
+  public List<Event> searchAll(EventSearch search, EventPage page, LocalDateTime now) {
+    return search(search, page, now, "true", Map.of());
   }
 
   /** Events the user organizes, including drafts. */
-  public List<Event> searchOwnedBy(User organizer, EventSearch search, EventPage page) {
-    return search(
-        search,
-        page,
-        "exists (select 1 from e.organizers o where o.id = :organizerId)",
-        Map.of("organizerId", organizer.getId()));
+  public List<Event> searchOwnedBy(
+      User organizer, EventSearch search, EventPage page, LocalDateTime now) {
+    return search(search, page, now, IS_ORGANIZER, Map.of("userId", organizer.getId()));
   }
 
   private List<Event> search(
-      EventSearch search, EventPage page, String access, Map<String, Object> accessParams) {
+      EventSearch search,
+      EventPage page,
+      LocalDateTime now,
+      String access,
+      Map<String, Object> accessParams) {
     // PostgreSQL text cannot contain a NUL character, so such a term can never match.
     if (search.searchWords().stream().anyMatch(word -> word.indexOf(0) >= 0)) {
       return List.of();
@@ -157,13 +198,13 @@ public class Events {
       parameters.put("cancelled", EventStatus.CANCELLED);
       parameters.put("finished", EventStatus.FINISHED);
       parameters.put("published", EventStatus.PUBLISHED);
-      parameters.put("now", LocalDateTime.now());
+      parameters.put("now", now);
     } else if (page.hideFinished()) {
       hql.append(
           " and e.status <> :finished and not (e.status = :published and e.endDate <= :now)");
       parameters.put("finished", EventStatus.FINISHED);
       parameters.put("published", EventStatus.PUBLISHED);
-      parameters.put("now", LocalDateTime.now());
+      parameters.put("now", now);
     }
 
     String order = " order by " + page.sort().order() + EVENT_ORDER_TIEBREAK;
@@ -214,7 +255,8 @@ public class Events {
    * nothing is saved if it or the event's rules throw. Returns the changed event, or empty if there
    * is no event with the ID.
    */
-  public Optional<Event> replaceBanner(String id, Consumer<Event> check, EventBanner banner) {
+  public Optional<Event> replaceBanner(
+      String id, LocalDateTime now, Consumer<Event> check, EventBanner banner) {
     return database.inTransaction(
         session -> {
           Optional<Event> event = lock(session, id);
@@ -222,7 +264,7 @@ public class Events {
               stored -> {
                 check.accept(stored);
                 String previous = stored.getBannerId();
-                stored.changeBanner(banner == null ? null : banner.getId());
+                stored.changeBanner(banner == null ? null : banner.getId(), now);
                 if (banner != null) {
                   session.persist(banner);
                 }
@@ -242,7 +284,7 @@ public class Events {
    * happens if it throws. Returns the event as it was left, which is still a draft if it was
    * deleted, or empty if there is no event with the ID.
    */
-  public Optional<Event> deleteOrCancel(String id, Consumer<Event> check) {
+  public Optional<Event> deleteOrCancel(String id, LocalDateTime now, Consumer<Event> check) {
     return database.inTransaction(
         session -> {
           Optional<Event> event = lock(session, id);
@@ -250,11 +292,11 @@ public class Events {
           event.ifPresent(
               stored -> {
                 check.accept(stored);
-                if (stored.getStatus() == EventStatus.DRAFT) {
+                if (stored.isDraft()) {
                   session.remove(stored);
                   removeBanner(session, stored.getBannerId());
                 } else {
-                  stored.cancelEvent();
+                  stored.cancelEvent(now);
                 }
               });
           return event;

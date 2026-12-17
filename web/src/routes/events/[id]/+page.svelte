@@ -1,14 +1,26 @@
 <script lang="ts">
+	import * as Table from '#lib/components/ui/table/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import { cn } from '#lib/utils.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import ParticipantTable from '#lib/features/events/components/ParticipantTable.svelte';
 	import { canEditEvent } from '#lib/features/events/types.ts';
 	import { fromQuery } from '#lib/features/events/manage.ts';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Check from '@lucide/svelte/icons/check';
+	import Clock from '@lucide/svelte/icons/clock';
+	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import ScanQrCode from '@lucide/svelte/icons/scan-qr-code';
+	import Shirt from '@lucide/svelte/icons/shirt';
+	import Ticket from '@lucide/svelte/icons/ticket';
+	import User from '@lucide/svelte/icons/user';
+	import Utensils from '@lucide/svelte/icons/utensils';
 	import Countdown from '#lib/features/events/components/Countdown.svelte';
 	import {
 		formatDate,
@@ -18,12 +30,23 @@
 		formatTime,
 		registrationLabels
 	} from '#lib/features/events/format.ts';
+	import Container from '#lib/components/layout/Container.svelte';
+	import PageTitle from '#lib/components/layout/PageTitle.svelte';
+	import PageIntro from '#lib/components/layout/PageIntro.svelte';
+	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 	let event = $derived(data.event);
+	let here = $derived(currentPath(page.url));
 	let cancelled = $derived(event.status === 'CANCELLED');
 	// People can leave until the event starts.
 	let canLeave = $derived(Date.parse(event.startsAt) > Date.now());
+	// Check-in opens an hour before the start. Mirrors Event.checkIn in the server's model.
+	let takesAttendance = $derived(
+		(event.status === 'PUBLISHED' || event.status === 'FINISHED') &&
+			Date.parse(event.startsAt) - 60 * 60 * 1000 <= Date.now()
+	);
+	let confirmingNoShows = $state(false);
 </script>
 
 <svelte:head
@@ -33,9 +56,9 @@
 	/></svelte:head
 >
 
-<div class="page-container container">
+<Container page>
 	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={`${resolve('/')}#events`}
-		><Icon name="arrow-left" size={17} />Alla event</Button
+		><ArrowLeft size={17} />Alla event</Button
 	>
 	<!-- An event without a banner gets the same placeholder as its card. The countdown, when there is
 	one, is joined to the bottom of the banner. -->
@@ -47,7 +70,7 @@
 				class="flex aspect-3/1 w-full items-center justify-center bg-muted text-muted-foreground"
 				aria-hidden="true"
 			>
-				<Icon name="ticket" size={40} />
+				<Ticket size={40} />
 			</div>
 		{/if}
 		{#if event.status === 'PUBLISHED'}
@@ -67,7 +90,7 @@
 				{#if cancelled}<Badge variant="destructive">Inställt</Badge>{/if}
 				{#if data.registration}
 					<Badge variant="secondary">
-						<Icon name="check" size={14} />
+						<Check size={14} />
 						{data.registration.status === 'ATTENDING'
 							? 'Du är anmäld'
 							: `Du står i kön${data.registration.queuePosition ? `, plats ${data.registration.queuePosition}` : ''}`}
@@ -84,23 +107,23 @@
 					>
 					<span class="text-xs tracking-widest uppercase">{formatMonth(event.startsAt)}</span>
 				</time>
-				<h1 class="page-title">{event.title}</h1>
+				<PageTitle>{event.title}</PageTitle>
 			</div>
-			<p class="page-intro">{event.summary}</p>
+			<PageIntro>{event.summary}</PageIntro>
 			<div class="mt-6 flex flex-wrap gap-x-6 gap-y-2.5 text-[15px]">
-				<p class="flex items-center gap-2.5"><Icon name="user" size={18} />{event.organizer}</p>
+				<p class="flex items-center gap-2.5"><User size={18} />{event.organizer}</p>
 				<p class="flex items-center gap-2.5">
-					<Icon name="clock" size={18} />{formatTime(event.startsAt)}–{formatTime(event.endsAt)}
+					<Clock size={18} />{formatTime(event.startsAt)}–{formatTime(event.endsAt)}
 				</p>
-				<p class="flex items-center gap-2.5"><Icon name="pin" size={18} />{event.location}</p>
+				<p class="flex items-center gap-2.5"><MapPin size={18} />{event.location}</p>
 				<p class="flex items-center gap-2.5">
-					<Icon name="ticket" size={18} />{formatPriceRange(event.price, event.ticketOptions)}
+					<Ticket size={18} />{formatPriceRange(event.price, event.ticketOptions)}
 				</p>
 				{#if event.dressCode.trim()}<p class="flex items-center gap-2.5">
-						<Icon name="shirt" size={18} />{event.dressCode}
+						<Shirt size={18} />{event.dressCode}
 					</p>{/if}
 				{#if event.includesFood}<p class="flex items-center gap-2.5">
-						<Icon name="utensils" size={18} />Mat ingår
+						<Utensils size={18} />Mat ingår
 					</p>{/if}
 			</div>
 			{#if cancelled}
@@ -124,17 +147,20 @@
 					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
 						<Button class="h-11" href={resolve('/events/[id]/signup', { id: event.id })}
 							>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
-							<Icon name="arrow" size={18} /></Button
+							<ArrowRight size={18} /></Button
 						>
-					{:else}<Button class="h-11" disabled
+					{:else if event.registrationStatus === 'closed'}<Button class="h-11" disabled
 							>{registrationLabels[event.registrationStatus]}</Button
 						>{/if}
 					{#if data.canManage && canEditEvent(event)}
 						<Button
 							variant="outline"
 							class="h-11"
-							href={resolve('/host/edit/[id]', { id: event.id }) +
-								fromQuery(data.user?.role === 'ADMIN' ? 'admin' : 'host')}>Redigera event</Button
+							href={withNext(
+								resolve('/host/edit/[id]', { id: event.id }) +
+									fromQuery(data.user?.role === 'ADMIN' ? 'admin' : 'host'),
+								here
+							)}>Redigera event</Button
 						>
 					{/if}
 					{#if data.canManage}
@@ -144,7 +170,7 @@
 								class={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'size-11')}
 								aria-label="Fler åtgärder"
 							>
-								<Icon name="ellipsis-vertical" size={18} />
+								<EllipsisVertical size={18} />
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="start" class="min-w-56">
 								{#if event.status === 'PUBLISHED' && event.registrationStatus !== 'closed'}
@@ -160,8 +186,10 @@
 									{#snippet child({ props })}
 										<a
 											{...props}
-											href={resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list)}
-											>Arrangörer</a
+											href={withNext(
+												resolve('/host/organizers/[id]', { id: event.id }) + fromQuery(list),
+												here
+											)}>Arrangörer</a
 										>
 									{/snippet}
 								</DropdownMenu.Item>
@@ -171,8 +199,10 @@
 										{#snippet child({ props })}
 											<a
 												{...props}
-												href={resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list)}
-												>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
+												href={withNext(
+													resolve('/host/confirm/[id]', { id: event.id }) + fromQuery(list),
+													here
+												)}>{event.status === 'DRAFT' ? 'Ta bort utkast' : 'Ställ in'}</a
 											>
 										{/snippet}
 									</DropdownMenu.Item>
@@ -181,23 +211,28 @@
 						</DropdownMenu.Root>
 					{/if}
 					<div class="text-xs text-(--ui-muted)">
-						<p class={[event.registrationStatus === 'open' && 'text-(--brand-dark)']}>
-							{registrationLabels[
-								event.registrationStatus
-							]}{#if event.registrationStatus === 'open'}<span class="ml-1 text-(--ui-muted)">
-									· {event.spotsLeft} platser kvar</span
-								>{/if}
-						</p>
-						{#if event.registrationStatus === 'upcoming' && event.registrationOpens}<p>
+						{#if event.registrationStatus === 'upcoming' && event.registrationOpens}
+							<p>
 								Anmälan öppnar: {formatDate(event.registrationOpens)} kl. {formatTime(
 									event.registrationOpens
 								)}.
-							</p>{/if}
-						<p>
-							Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
-								event.registrationDeadline
-							)}.
-						</p>
+							</p>
+						{:else}
+							<p class={[event.registrationStatus === 'open' && 'text-(--brand-dark)']}>
+								{registrationLabels[
+									event.registrationStatus
+								]}{#if event.registrationStatus === 'open' && event.spotsLeft !== null}<span
+										class="ml-1 text-(--ui-muted)"
+									>
+										· {event.spotsLeft} platser kvar</span
+									>{/if}
+							</p>
+							<p>
+								Sista anmälan: {formatDate(event.registrationDeadline)} kl. {formatTime(
+									event.registrationDeadline
+								)}.
+							</p>
+						{/if}
 					</div>
 				</div>
 			{/if}
@@ -214,30 +249,115 @@
 						</p>{/each}
 				</div>{/if}
 		</article>
+		{#if data.participants}
+			<section aria-labelledby="participants-heading">
+				<h2 id="participants-heading" class="text-xl tracking-tight">Deltagare</h2>
+				<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
+					{data.participants.length} av {event.capacity} platser
+				</p>
+				{#if data.participants.length}
+					<div class="overflow-hidden rounded-lg border bg-background">
+						<Table.Root>
+							<Table.Header class="bg-muted">
+								<Table.Row><Table.Head class="bg-muted px-3">Nick</Table.Head></Table.Row>
+							</Table.Header>
+							<Table.Body>
+								{#each data.participants as participant}
+									<Table.Row>
+										<Table.Cell class="bg-background px-3">
+											{#if !participant.nick}<span class="text-(--ui-muted)">Dold</span
+												>{:else}{participant.nick}{/if}
+										</Table.Cell>
+									</Table.Row>
+								{/each}
+							</Table.Body>
+						</Table.Root>
+					</div>
+				{:else}
+					<p class="text-sm text-(--ui-muted)">Inga deltagare än.</p>
+				{/if}
+			</section>
+		{/if}
 		{#if data.signUps}
-			{@const { attendees, queue, questions } = data.signUps}
+			{@const { attendees, noShows, queue, questions } = data.signUps}
+			{@const people = [...attendees, ...noShows.map((person) => ({ ...person, noShow: true }))]}
+			{@const here = attendees.filter((person) => person.checkedIn).length}
 			<section id="anmalda" class="grid scroll-mt-6 gap-8">
 				<div class="min-w-0">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<h2 class="text-xl tracking-tight">Deltagare</h2>
+						{#if takesAttendance && event.status === 'PUBLISHED'}
+							<Button
+								size="sm"
+								class="ml-auto"
+								href={resolve('/events/[id]/checkin', { id: event.id })}
+								><ScanQrCode />Skanna</Button
+							>
+						{/if}
 						<!-- Attendees and queue, for a spreadsheet. The file name comes from the server. -->
 						<Button variant="outline" size="sm" href={data.signUpsCsvUrl} download
 							>Exportera som CSV</Button
 						>
 					</div>
 					<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
-						{attendees.length} av {event.capacity} platser
+						{#if takesAttendance}{here} av {people.length} här{:else if event.capacity === null}{attendees.length}
+							anmälda{:else}{attendees.length} av {event.capacity} platser{/if}
 					</p>
-					{#if attendees.length}
-						<ParticipantTable
-							people={attendees}
-							{questions}
-							sortable
-							eventId={event.id}
-							paymentStatus
-							removable
-							noShowable={event.status === 'FINISHED'}
-						/>
+					{#if people.length}
+						{#key takesAttendance}
+							<ParticipantTable
+								{people}
+								{questions}
+								sortable
+								eventId={event.id}
+								paymentStatus
+								removable
+								attendance={takesAttendance}
+								finished={event.status === 'FINISHED'}
+								price={event.price}
+							/>
+						{/key}
+						{#if event.status === 'FINISHED' && attendees.length > here}
+							<div class="mt-4">
+								{#if confirmingNoShows}
+									<p class="mb-3 text-sm">
+										Alla som inte är incheckade markeras som uteblivna, vilket påverkar deras plats
+										i framtida köer.
+									</p>
+									<form
+										class="flex flex-wrap gap-2"
+										method="POST"
+										action="?/markRemainingNoShow"
+										use:enhance={() =>
+											async ({ update }) => {
+												await update();
+												confirmingNoShows = false;
+											}}
+									>
+										<Button type="submit" variant="destructive"
+											>Markera {attendees.length - here} som uteblivna</Button
+										>
+										<Button
+											type="button"
+											variant="outline"
+											onclick={() => (confirmingNoShows = false)}>Avbryt</Button
+										>
+									</form>
+								{:else}
+									<Button
+										variant="outline"
+										disabled={!here}
+										onclick={() => (confirmingNoShows = true)}
+										>Markera {attendees.length - here} som uteblivna</Button
+									>
+									{#if !here}
+										<p class="mt-2 text-xs text-(--ui-muted)">
+											Checka in de som var där först, annars markeras alla.
+										</p>
+									{/if}
+								{/if}
+							</div>
+						{/if}
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Inga deltagare.</p>
 					{/if}
@@ -249,7 +369,14 @@
 							nästa lediga plats.{/if}
 					</p>
 					{#if queue.length}
-						<ParticipantTable people={queue} {questions} numbered removable eventId={event.id} />
+						<ParticipantTable
+							people={queue}
+							{questions}
+							numbered
+							removable
+							list="queue"
+							eventId={event.id}
+						/>
 					{:else}
 						<p class="text-sm text-(--ui-muted)">Ingen står i kö.</p>
 					{/if}
@@ -257,4 +384,4 @@
 			</section>
 		{/if}
 	</div>
-</div>
+</Container>

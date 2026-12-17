@@ -55,7 +55,7 @@ export const formatPriceRange = (price: number | null, options: { price: number 
 };
 
 export const registrationLabels: Record<RegistrationStatus, string> = {
-	upcoming: 'Anmälan öppnar snart',
+	upcoming: 'Anmälan har inte öppnat än',
 	open: 'Anmälan öppen',
 	full: 'Fullbokat',
 	closed: 'Anmälan stängd'

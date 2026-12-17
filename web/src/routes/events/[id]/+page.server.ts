@@ -1,7 +1,18 @@
 import { dev } from '$app/env';
 import { fail } from '@sveltejs/kit';
 import { ApiError, actionError, signUpsCsvUrl } from '#lib/server/api.ts';
-import { closeSignUp, listSignUps, markNoShow, removeGuest, setPaid } from '#lib/server/events.ts';
+import {
+	closeSignUp,
+	listParticipants,
+	listSignUps,
+	markNoShow,
+	markRemainingNoShow,
+	removeGuest,
+	setCheckedIn,
+	setPaid,
+	undoNoShow
+} from '#lib/server/events.ts';
+import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // The sign-up list is for the people who run the event. The API answers 403 or 404 for everyone
@@ -9,8 +20,14 @@ import type { Actions, PageServerLoad } from './$types';
 // page knows the viewer runs the event. A draft has no list, but only its organizer can open it.
 export const load = (async ({ parent, cookies }) => {
 	const { event, user } = await parent();
-	if (!user || (user.role !== 'ORGANIZER' && user.role !== 'ADMIN'))
-		return { signUps: undefined, canManage: false };
+	if (!user) return { signUps: undefined, canManage: false };
+	// Everyone else who is logged in gets the nicks of the attendees instead.
+	const guestView = async () => ({
+		signUps: undefined,
+		participants: await listParticipants(cookies, event.id),
+		canManage: false
+	});
+	if (!user.canOrganize) return guestView();
 	if (event.status === 'DRAFT') return { signUps: undefined, canManage: true };
 	try {
 		return {
@@ -20,7 +37,7 @@ export const load = (async ({ parent, cookies }) => {
 		};
 	} catch (error) {
 		if (error instanceof ApiError && (error.status === 403 || error.status === 404))
-			return { signUps: undefined, canManage: false };
+			return guestView();
 		throw error;
 	}
 }) satisfies PageServerLoad;
@@ -34,7 +51,7 @@ export const actions = {
 		try {
 			await setPaid(cookies, params.id, userId, data.get('paid') === 'true');
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Det gick inte att ändra betalningsstatusen.' });
 		}
 	},
@@ -44,19 +61,55 @@ export const actions = {
 		try {
 			await closeSignUp(cookies, params.id);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Anmälan kunde inte stängas. Försök igen.' });
 		}
 	},
 	// Takes a guest off the list, or out of the queue. A freed spot goes to the next in the queue.
 	removeGuest: async ({ params, cookies, request, url }) => {
+		const data = await request.formData();
+		const registrationId = data.get('registrationId');
+		const list = data.get('list');
+		if (
+			typeof registrationId !== 'string' ||
+			!registrationId ||
+			(list !== 'attendees' && list !== 'queue')
+		)
+			return fail(400, { message: 'Välj en deltagare.' });
+		try {
+			await removeGuest(cookies, params.id, list, registrationId);
+		} catch (cause) {
+			const { status } = actionError(cause, currentPath(url));
+			return fail(status, { message: 'Det gick inte att ta bort deltagaren.' });
+		}
+	},
+	checkIn: async ({ params, cookies, request, url }) => {
+		const data = await request.formData();
+		const userId = data.get('userId');
+		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
+		try {
+			await setCheckedIn(cookies, params.id, userId, data.get('checkedIn') === 'true');
+		} catch (cause) {
+			const { status } = actionError(cause, currentPath(url));
+			return fail(status, { message: 'Det gick inte att ändra närvaron.' });
+		}
+	},
+	undoNoShow: async ({ params, cookies, request, url }) => {
 		const userId = (await request.formData()).get('userId');
 		if (typeof userId !== 'string' || !userId) return fail(400, { message: 'Välj en deltagare.' });
 		try {
-			await removeGuest(cookies, params.id, userId);
+			await undoNoShow(cookies, params.id, userId);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
-			return fail(status, { message: 'Det gick inte att ta bort deltagaren.' });
+			const { status } = actionError(cause, currentPath(url));
+			return fail(status, { message: 'Det gick inte att ångra markeringen.' });
+		}
+	},
+	markRemainingNoShow: async ({ params, cookies, url }) => {
+		try {
+			await markRemainingNoShow(cookies, params.id);
+		} catch (cause) {
+			const { status } = actionError(cause, currentPath(url));
+			return fail(status, { message: 'Det gick inte att markera deltagarna som uteblivna.' });
 		}
 	},
 	// Marks an attendee as a no-show, which weighs on their place in later queues.
@@ -66,7 +119,7 @@ export const actions = {
 		try {
 			await markNoShow(cookies, params.id, userId);
 		} catch (cause) {
-			const { status } = actionError(cause, url.pathname);
+			const { status } = actionError(cause, currentPath(url));
 			return fail(status, { message: 'Det gick inte att markera deltagaren som uteblivande.' });
 		}
 	}
