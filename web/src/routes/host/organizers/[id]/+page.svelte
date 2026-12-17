@@ -60,7 +60,7 @@
 				<form class="grid gap-2" method="GET">
 					{#if list === 'admin'}<input type="hidden" name="from" value="admin" />{/if}
 					{#if next}<input type="hidden" name="next" value={next} />{/if}
-					<Label for="q">Sök på namn eller smeknamn</Label>
+					<Label for="q">Sök på namn eller nick</Label>
 					<div class="flex gap-2">
 						<Input id="q" name="q" value={data.query} autocomplete="off" />
 						<Button type="submit">Sök</Button>

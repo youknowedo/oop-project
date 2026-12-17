@@ -22,7 +22,7 @@ public final class RegistrationsCsv {
   private RegistrationsCsv() {}
 
   public static byte[] of(RegistrationsView view) {
-    List<String> header = new ArrayList<>(List.of("Status", "Namn", "Smeknamn", "Matpreferenser"));
+    List<String> header = new ArrayList<>(List.of("Status", "Namn", "Nick", "Matpreferenser"));
     view.questions().forEach(question -> header.add(question.prompt()));
 
     StringBuilder csv = new StringBuilder(BYTE_ORDER_MARK);
