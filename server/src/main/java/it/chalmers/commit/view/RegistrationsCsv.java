@@ -22,22 +22,31 @@ public final class RegistrationsCsv {
   private RegistrationsCsv() {}
 
   public static byte[] of(RegistrationsView view) {
-    List<String> header = new ArrayList<>(List.of("Status", "Namn", "Smeknamn", "Matpreferenser"));
+    List<String> header =
+        new ArrayList<>(List.of("Status", "Närvaro", "Namn", "Smeknamn", "Matpreferenser"));
     view.questions().forEach(question -> header.add(question.prompt()));
 
     StringBuilder csv = new StringBuilder(BYTE_ORDER_MARK);
     row(csv, header);
-    view.attendees().forEach(person -> row(csv, cells("Deltar", person, view.questions())));
-    view.queue().forEach(person -> row(csv, cells("Kö", person, view.questions())));
+    view.attendees()
+        .forEach(
+            person ->
+                row(
+                    csv,
+                    cells("Deltar", person.checkedIn() ? "Här" : "", person, view.questions())));
+    view.noShows()
+        .forEach(person -> row(csv, cells("Deltar", "Uteblev", person, view.questions())));
+    view.queue().forEach(person -> row(csv, cells("Kö", "", person, view.questions())));
     return csv.toString().getBytes(StandardCharsets.UTF_8);
   }
 
   private static List<String> cells(
-      String status, RegistrationView person, List<QuestionView> questions) {
+      String status, String attendance, RegistrationView person, List<QuestionView> questions) {
     List<String> cells =
         new ArrayList<>(
             List.of(
                 status,
+                attendance,
                 person.userName(),
                 person.userNick() == null ? "" : person.userNick(),
                 String.join(", ", person.foodPreferences())));

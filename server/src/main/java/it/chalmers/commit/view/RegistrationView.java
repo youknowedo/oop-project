@@ -20,7 +20,8 @@ public record RegistrationView(
     List<String> foodPreferences,
     Map<Long, List<String>> answers,
     TicketOptionView ticket,
-    boolean paid) {
+    boolean paid,
+    boolean checkedIn) {
 
   public static RegistrationView of(Event event, Registration registration) {
     User user = registration.getUser();
@@ -33,6 +34,7 @@ public record RegistrationView(
         List.copyOf(user.getFoodPreferences()),
         event.answersOf(registration),
         ticket == null ? null : TicketOptionView.of(ticket),
-        registration.isPaid());
+        registration.isPaid(),
+        registration.isCheckedIn());
   }
 }
