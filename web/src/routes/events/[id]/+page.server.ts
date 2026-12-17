@@ -1,7 +1,14 @@
 import { dev } from '$app/env';
 import { fail } from '@sveltejs/kit';
 import { ApiError, actionError, signUpsCsvUrl } from '#lib/server/api.ts';
-import { closeSignUp, listSignUps, markNoShow, removeGuest, setPaid } from '#lib/server/events.ts';
+import {
+	closeSignUp,
+	listParticipants,
+	listSignUps,
+	markNoShow,
+	removeGuest,
+	setPaid
+} from '#lib/server/events.ts';
 import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -10,7 +17,14 @@ import type { Actions, PageServerLoad } from './$types';
 // page knows the viewer runs the event. A draft has no list, but only its organizer can open it.
 export const load = (async ({ parent, cookies }) => {
 	const { event, user } = await parent();
-	if (!user?.canOrganize) return { signUps: undefined, canManage: false };
+	if (!user) return { signUps: undefined, canManage: false };
+	// Everyone else who is logged in gets the nicks of the attendees instead.
+	const guestView = async () => ({
+		signUps: undefined,
+		participants: await listParticipants(cookies, event.id),
+		canManage: false
+	});
+	if (!user.canOrganize) return guestView();
 	if (event.status === 'DRAFT') return { signUps: undefined, canManage: true };
 	try {
 		return {
@@ -20,7 +34,7 @@ export const load = (async ({ parent, cookies }) => {
 		};
 	} catch (error) {
 		if (error instanceof ApiError && (error.status === 403 || error.status === 404))
-			return { signUps: undefined, canManage: false };
+			return guestView();
 		throw error;
 	}
 }) satisfies PageServerLoad;

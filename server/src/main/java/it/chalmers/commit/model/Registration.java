@@ -62,6 +62,10 @@ public class Registration {
   @Column(nullable = false)
   private boolean paid;
 
+  // Whether other users see the nick in the participant list. The user can opt out per event.
+  @Column(name = "show_in_list", nullable = false)
+  private boolean showInList = true;
+
   // The user's answers to the event's questions. Loaded with the registration, so they can be read
   // after the transaction has ended, and in a query of its own that is shared by all registrations
   // loaded at once.
@@ -102,6 +106,14 @@ public class Registration {
 
   void setPaid(boolean paid) {
     this.paid = paid;
+  }
+
+  public boolean isShownInList() {
+    return showInList;
+  }
+
+  void setShownInList(boolean showInList) {
+    this.showInList = showInList;
   }
 
   public RegistrationStatus getStatus() {

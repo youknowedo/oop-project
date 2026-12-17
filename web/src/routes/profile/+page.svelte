@@ -64,7 +64,7 @@
 				</div>
 				<p class={help}>
 					Namn och nick hämtas från Gamma vid varje inloggning. De visas för arrangörer när du
-					anmäler dig till ett event.
+					anmäler dig till ett event. Ditt nick visas också i deltagarlistan, om du inte döljer det.
 				</p>
 			</div>
 			<div class="mb-6 grid gap-2">

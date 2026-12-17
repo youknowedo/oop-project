@@ -28,7 +28,8 @@ public record MyDataView(
     List<EventEntry> organizedEvents) {
 
   /** One of the user's registrations: the event and whether they attend or are queued. */
-  public record RegistrationEntry(String eventId, String eventName, String status) {}
+  public record RegistrationEntry(
+      String eventId, String eventName, String status, boolean showInList) {}
 
   /** An event the user can manage. {@code creator} is true if they created it. */
   public record EventEntry(String eventId, String eventName, boolean creator) {}
@@ -43,7 +44,10 @@ public record MyDataView(
                         .map(
                             r ->
                                 new RegistrationEntry(
-                                    event.getId(), event.getName(), r.getStatus().name())))
+                                    event.getId(),
+                                    event.getName(),
+                                    r.getStatus().name(),
+                                    r.isShownInList())))
             .toList();
     List<EventEntry> organized =
         events.stream()

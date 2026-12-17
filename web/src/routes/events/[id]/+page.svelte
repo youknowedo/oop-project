@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Table from '#lib/components/ui/table/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
@@ -239,6 +240,33 @@
 						</p>{/each}
 				</div>{/if}
 		</article>
+		{#if data.participants}
+			<section aria-labelledby="participants-heading">
+				<h2 id="participants-heading" class="text-xl tracking-tight">Deltagare</h2>
+				<p class="mt-1 mb-4 text-sm text-(--ui-muted)">
+					{data.participants.length} av {event.capacity} platser
+				</p>
+				{#if data.participants.length}
+					<Table.Root>
+						<Table.Header>
+							<Table.Row><Table.Head>Nick</Table.Head></Table.Row>
+						</Table.Header>
+						<Table.Body>
+							{#each data.participants as participant}
+								<Table.Row>
+									<Table.Cell>
+										{#if !participant.nick}<span class="text-(--ui-muted)">Dold</span
+											>{:else}{participant.nick}{/if}
+									</Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				{:else}
+					<p class="text-sm text-(--ui-muted)">Inga deltagare än.</p>
+				{/if}
+			</section>
+		{/if}
 		{#if data.signUps}
 			{@const { attendees, queue, questions } = data.signUps}
 			<section id="anmalda" class="grid scroll-mt-6 gap-8">

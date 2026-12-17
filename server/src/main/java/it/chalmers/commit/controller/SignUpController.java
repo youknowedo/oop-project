@@ -12,6 +12,7 @@ import it.chalmers.commit.model.Registration;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
+import it.chalmers.commit.view.ParticipantView;
 import it.chalmers.commit.view.RegistrationsCsv;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.LocalDateTime;
@@ -33,7 +34,10 @@ public class SignUpController {
    * The body of {@code POST /api/events/{id}/signups}. It may be left out for no answers, and the
    * ticket option is only given for an event that has ticket options.
    */
-  record SignUpBody(List<AnswerBody> answers, Long ticketOptionId) {}
+  record SignUpBody(List<AnswerBody> answers, Long ticketOptionId, Boolean showInList) {}
+
+  /** The body of {@code PUT /api/events/{id}/signups/me/visibility}. */
+  record VisibilityBody(Boolean showInList) {}
 
   /** The body of {@code PUT /api/events/{id}/signups/{userId}/paid}. */
   record PaidBody(boolean paid) {}
@@ -57,8 +61,13 @@ public class SignUpController {
               access.change(
                   request,
                   user,
-                  stored ->
-                      stored.signUp(user, body.ticketOptionId(), answers, LocalDateTime.now()));
+                  stored -> {
+                    stored.signUp(user, body.ticketOptionId(), answers, LocalDateTime.now());
+                    // Left out means shown, since being in the list is opt-out.
+                    if (Boolean.FALSE.equals(body.showInList())) {
+                      stored.showInParticipantList(user, false);
+                    }
+                  });
           return Response.created(
               MyRegistrationView.of(event, user, LocalDateTime.now()).orElseThrow());
         });
@@ -71,6 +80,28 @@ public class SignUpController {
               access.change(
                   request, user, stored -> stored.cancelSignup(user, LocalDateTime.now()));
           return Response.ok(EventView.of(event, LocalDateTime.now()));
+        });
+
+    router.put(
+        "/api/events/{id}/signups/me/visibility",
+        request -> {
+          User user = currentUser.of(request);
+          VisibilityBody body = request.body(VisibilityBody.class);
+          if (body.showInList() == null) {
+            throw HttpException.badRequest("showInList is required");
+          }
+          Event event =
+              access.change(
+                  request, user, stored -> stored.showInParticipantList(user, body.showInList()));
+          return Response.ok(MyRegistrationView.of(event, user, LocalDateTime.now()).orElseThrow());
+        });
+
+    // Who is going, for any logged-in user. Nicks only; the full list below is for organizers.
+    router.get(
+        "/api/events/{id}/participants",
+        request -> {
+          User user = currentUser.of(request);
+          return Response.ok(ParticipantView.of(access.find(request, user)));
         });
 
     // Marks whether a guest has paid. The guest is found among the event's registrations, so the
@@ -141,7 +172,9 @@ public class SignUpController {
 
   /** The answers in a sign-up request, by question ID. No body means no answers. */
   private static SignUpBody signUpBody(Request request) {
-    return request.body().length == 0 ? new SignUpBody(null, null) : request.body(SignUpBody.class);
+    return request.body().length == 0
+        ? new SignUpBody(null, null, null)
+        : request.body(SignUpBody.class);
   }
 
   private static Map<Long, List<String>> answers(SignUpBody body) {
