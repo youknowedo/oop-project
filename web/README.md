@@ -2,7 +2,7 @@
 
 SvelteKit 3.1, Svelte 5, TypeScript 6 och Vite 8. Använd Node 24 och pnpm 12.18.0.
 
-Fullständiga instruktioner för **Linux, Windows och macOS** finns i [projektets README](../README.md).
+För att köra hela appen med Docker, följ [projektets README](../README.md).
 
 Kör i den här mappen:
 
@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Frontend behöver Java-servern på `http://localhost:8080` (eller adressen i `API_URL`). Starta den enligt [projektets README](../README.md#starta-java-servern).
+Frontend behöver Java-servern på `http://localhost:8080` (eller adressen i `API_URL`).
 
 Öppna http://localhost:5173. På Windows kan du använda `pnpm.cmd`; om pnpm inte är globalt installerat kan du använda `corepack pnpm@12.18.0`.
 
