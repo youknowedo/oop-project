@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import X from '@lucide/svelte/icons/x';
 	import ImagePlus from '@lucide/svelte/icons/image-plus';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
@@ -85,13 +86,27 @@
 		<Label for="banner">Banner (valfri)</Label>
 		<span class="text-sm font-medium">{bannerWidth} × {bannerHeight} px (3:1)</span>
 	</div>
-	{#if current}
-		<img
-			class="aspect-3/1 w-full rounded-lg object-cover"
-			src={current}
-			alt="Förhandsvisning av bannern"
-		/>
-	{/if}
+	{#if current}<div class="relative">
+			<img
+				class="aspect-3/1 w-full rounded-md object-cover"
+				src={current}
+				alt="Förhandsvisning av bannern"
+			/>
+			<Button
+				type="button"
+				variant="outline"
+				size="icon"
+				class="absolute top-2 right-2 rounded-full bg-card"
+				aria-label="Ta bort bannern"
+				disabled={loading}
+				onclick={() => {
+					select();
+					removeBanner = true;
+				}}><X /></Button
+			>
+		</div>{/if}
+	{#if removeBanner && existing}<input type="hidden" name="removeBanner" value="on" />{/if}
+
 	<div class="flex flex-wrap items-center gap-3">
 		<input
 			bind:this={input}
@@ -111,31 +126,16 @@
 			{loading ? 'Läser in…' : current ? 'Byt bild' : 'Välj bild'}
 		</label>
 		{#if original}
-			<div class="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
-				<Button
-					class="h-10 px-4"
-					onclick={() => original && openImage(original, true)}
-					disabled={loading}
-				>
-					Justera bild
-				</Button>
-				<Button
-					variant="outline"
-					class="h-10 border-(--brand-dark) px-4 text-(--brand-dark) hover:bg-(--brand-soft) hover:text-(--brand-dark)"
-					onclick={() => select()}
-				>
-					{existing ? 'Ångra bildval' : 'Ta bort bild'}
-				</Button>
-			</div>
-		{:else if existing}
-			<Label
-				><input
-					type="checkbox"
-					name="removeBanner"
-					class="size-4 accent-primary"
-					bind:checked={removeBanner}
-				/>Ta bort bannern</Label
+			<Button
+				class="h-10 px-4"
+				onclick={() => original && openImage(original, true)}
+				disabled={loading}>Justera bild</Button
 			>
+			{#if existing}
+				<Button variant="outline" class="h-10 px-4" disabled={loading} onclick={() => select()}
+					>Ångra bildval</Button
+				>
+			{/if}
 		{/if}
 	</div>
 	<p id="banner-hint" class="text-xs text-(--ui-muted)">

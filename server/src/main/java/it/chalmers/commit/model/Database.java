@@ -1,5 +1,6 @@
 package it.chalmers.commit.model;
 
+import it.chalmers.commit.persistence.NotificationSubscriptionEntity;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
@@ -24,7 +25,8 @@ public class Database implements AutoCloseable {
           Registration.class,
           TicketOption.class,
           EventBanner.class,
-          SignUpQuestion.class);
+          SignUpQuestion.class,
+          NotificationSubscriptionEntity.class);
 
   private final SessionFactory sessionFactory;
 
@@ -38,7 +40,9 @@ public class Database implements AutoCloseable {
 
   /**
    * Applies the migrations in {@code db/migration} that the database has not run yet. Files are
-   * named {@code NNN__description.sql}, for example {@code 001__create_tables.sql}.
+   * named {@code yyyyMMddHHmmss__description.sql} (UTC), for example {@code
+   * 20261215130000__add_event_location.sql}. The oldest ones keep their numbers {@code 001} to
+   * {@code 019}.
    */
   public static void migrate(String url, String user, String password) {
     Flyway.configure().dataSource(url, user, password).sqlMigrationPrefix("").load().migrate();

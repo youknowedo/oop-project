@@ -22,12 +22,35 @@ export interface EventFilters {
 // 'upcoming' means that sign-up has not opened yet.
 export type RegistrationStatus = 'upcoming' | 'open' | 'full' | 'closed';
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'FINISHED';
+export type AllocationMethod = 'FIRST_COME_FIRST_SERVED' | 'WEIGHTED';
 
 // Mirrors EventStatus.canEdit in the server's model.
 export function canEditEvent(event: StudentEvent): boolean {
 	return (
 		event.status === 'DRAFT' ||
 		(event.status === 'PUBLISHED' && Date.now() < Date.parse(event.startsAt))
+	);
+}
+
+// Whether the user can change the event: an admin can change every event, an organizer the ones
+// they organize, by name or through the organizing group. Mirrors Event.isManagedBy in the server.
+export function canManageEvent(
+	event: StudentEvent,
+	user:
+		| {
+				id: string;
+				role: 'STUDENT' | 'ORGANIZER' | 'ADMIN';
+				canOrganize: boolean;
+				groups: string[];
+		  }
+		| null
+		| undefined
+): boolean {
+	if (!user) return false;
+	return (
+		user.role === 'ADMIN' ||
+		(user.canOrganize &&
+			(event.organizerIds.includes(user.id) || user.groups.includes(event.organizer)))
 	);
 }
 
@@ -86,8 +109,11 @@ export interface StudentEvent {
 	organizer: string;
 	price: number | null;
 	registrationStatus: RegistrationStatus;
-	capacity: number;
-	spotsLeft: number;
+	// Both are null when the event has no cap on attendees.
+	capacity: number | null;
+	allocationStrategy: AllocationMethod;
+	spotsLeft: number | null;
+	attendeeCount: number;
 	// Null when sign-up opens as soon as the event is published.
 	registrationOpens: string | null;
 	registrationDeadline: string;
@@ -96,8 +122,12 @@ export interface StudentEvent {
 	// When there are ticket options, the price above is the lowest of them.
 	ticketOptions: (TicketOption & { id: number })[];
 	paymentInstructions?: string;
+	// Digits only. Lets guests open Swish with the amount and message filled in.
+	swishNumber?: string;
 	bannerUrl?: string;
 	questions: SignUpQuestion[];
+	// The ids of the users who organize the event.
+	organizerIds: string[];
 }
 
 // The current user's own sign-up. The queue position is only set while queued.
@@ -116,27 +146,35 @@ export interface MySignUp {
 
 // One person on an organizer's sign-up list.
 export interface Participant {
+	// The ID of the registration, which is what removing a guest goes by.
+	registrationId: string;
 	userId: string;
 	userName: string;
 	userNick: string;
 	ticket?: TicketOption;
 	paid: boolean;
+	checkedIn: boolean;
+	// Set by the event page for the people in SignUpList.noShows.
+	noShow?: boolean;
 	foodPreferences: string[];
 	// The values they gave, by question id. A question they did not answer is left out.
 	answers: Record<string, string[]>;
 }
 
-// How many of the attendees have a food preference.
-export interface FoodPreferenceCount {
-	foodPreference: string;
-	count: number;
+// What the API answered to a scanned QR code. The guest is missing if the code led to no sign-up.
+export interface CheckInResult {
+	outcome: 'CHECKED_IN' | 'ALREADY_CHECKED_IN' | 'QUEUED' | 'NOT_SIGNED_UP' | 'EXPIRED' | 'INVALID';
+	guest?: Participant;
+	// When the guest was checked in, as a Swedish wall-clock time.
+	checkedInAt?: string;
 }
 
 // The queue is in the order people will get a spot.
 export interface SignUpList {
 	attendees: Participant[];
+	// Had a spot, but were marked as not having shown up.
+	noShows: Participant[];
 	queue: Participant[];
-	foodPreferenceCounts: FoodPreferenceCount[];
 	questions: SignUpQuestion[];
 }
 
@@ -147,4 +185,6 @@ export interface Organizer {
 	nick: string;
 	// The one who created the event. They cannot be removed.
 	creator: boolean;
+	// The organizing group, if they organize the event by being in it. They cannot be removed either.
+	group: string | null;
 }

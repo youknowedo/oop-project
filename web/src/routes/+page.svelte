@@ -2,7 +2,9 @@
 	import { resolve } from '$app/paths';
 	import EventFilters from '#lib/features/events/components/EventFilters.svelte';
 	import EventList from '#lib/features/events/components/EventList.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
+	import Container from '#lib/components/layout/Container.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
@@ -16,7 +18,7 @@
 	/>
 </svelte:head>
 
-<div class="container">
+<Container>
 	<section
 		class="grid grid-cols-[1.2fr_1fr] items-center gap-12 pt-[78px] pb-[74px] max-[900px]:gap-[30px] max-[900px]:py-[60px] max-[720px]:grid-cols-1 max-[720px]:gap-6 max-[720px]:pt-11 max-[720px]:pb-[38px]"
 		aria-labelledby="hero-heading"
@@ -39,7 +41,7 @@
 				event — vi ses där.
 			</p>
 			<Button class="mt-7 h-11 gap-3 px-5" href="#events"
-				>Hitta ditt nästa event <Icon name="arrow" size={18} /></Button
+				>Hitta ditt nästa event <ArrowRight size={18} /></Button
 			>
 		</div>
 		<div
@@ -68,7 +70,7 @@
 						>livet efter<br />föreläsningen.</strong
 					>
 					<span class="flex items-center justify-between gap-2.5 text-[8px] tracking-[0.12em]"
-						>GÖTEBORG, SVERIGE <Icon name="arrow-up-right" size={24} /></span
+						>GÖTEBORG, SVERIGE <ArrowUpRight size={24} /></span
 					>
 				</div>
 				<div
@@ -93,10 +95,21 @@
 		</div>
 	</section>
 
-	<section class="events-section" id="events" aria-labelledby="events-heading">
-		<div class="section-heading">
+	<section
+		class="scroll-mt-2 border-t border-(--ui-border) pt-[34px] pb-16"
+		id="events"
+		aria-labelledby="events-heading"
+	>
+		<div
+			class="mb-7 flex items-end justify-between gap-5 max-[440px]:flex-col max-[440px]:items-start max-[440px]:gap-3.5"
+		>
 			<div>
-				<h2 id="events-heading">På gång på IT<span>.</span></h2>
+				<h2
+					id="events-heading"
+					class="text-[32px] leading-[1.2] font-[650] tracking-[-0.04em] max-[440px]:text-[29px]"
+				>
+					På gång på IT<span class="text-(--brand-dark)">.</span>
+				</h2>
 			</div>
 		</div>
 		<EventFilters
@@ -105,41 +118,12 @@
 			action={`${resolve('/')}#events`}
 		/>
 		{#if !data.filterError}
-			<EventList events={data.events} searching={data.searching} hasMore={data.hasMore} />
+			<EventList
+				events={data.events}
+				signUps={data.signUps}
+				searching={data.searching}
+				hasMore={data.hasMore}
+			/>
 		{/if}
 	</section>
-</div>
-
-<style>
-	.events-section {
-		padding-block: 34px 64px;
-		border-top: 1px solid var(--ui-border);
-		scroll-margin-top: 8px;
-	}
-	.section-heading {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-end;
-		gap: 20px;
-		margin-bottom: 28px;
-	}
-	h2 {
-		font-size: 32px;
-		font-weight: 650;
-		letter-spacing: -0.04em;
-		line-height: 1.2;
-	}
-	.section-heading h2 span {
-		color: var(--brand-dark);
-	}
-	@media (max-width: 440px) {
-		.section-heading {
-			align-items: flex-start;
-			flex-direction: column;
-			gap: 14px;
-		}
-		h2 {
-			font-size: 29px;
-		}
-	}
-</style>
+</Container>

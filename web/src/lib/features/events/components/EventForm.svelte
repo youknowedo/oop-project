@@ -4,27 +4,54 @@
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import { Label } from '#lib/components/ui/label/index.ts';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import * as Select from '#lib/components/ui/select/index.ts';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { page } from '$app/state';
 	import { listPath, manageList } from '../manage';
-	import { eventCategories } from '#lib/features/events/types.ts';
+	import { eventCategories, type AllocationMethod } from '#lib/features/events/types.ts';
 	import BannerField from './BannerField.svelte';
 	import EventField from './EventField.svelte';
 	import { eventFieldErrors } from '../eventFormValidation.ts';
+	import { nextPath } from '#lib/return-path.ts';
 	import QuestionsEditor from './QuestionsEditor.svelte';
-	import Icon from '#lib/components/ui/Icon.svelte';
+	import ArrowRight from '@lucide/svelte/icons/arrow-right';
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Container from '#lib/components/layout/Container.svelte';
+	import PageTitle from '#lib/components/layout/PageTitle.svelte';
+	import PageIntro from '#lib/components/layout/PageIntro.svelte';
 	import type { EventFormValues } from '#lib/server/event-form.ts';
 	let {
 		initial,
 		form,
-		editing = false
+		editing = false,
+		groups = [],
+		anyOrganizer = false
 	}: {
 		initial?: EventFormValues;
 		form?: { message: string; values: EventFormValues } | null;
 		editing?: boolean;
+		/** The groups the user can organize the event as. */
+		groups?: string[];
+		/** Whether the user may write any organizer, which is used when they have no groups. */
+		anyOrganizer?: boolean;
 	} = $props();
 	let values = $derived(form?.values ?? initial);
+	// An event keeps the organizer it has, also when another organizer of it edits it.
+	let organizerOptions = $derived([
+		...new Set(initial?.organizer ? [initial.organizer, ...groups] : groups)
+	]);
+	// svelte-ignore state_referenced_locally
+	let organizer = $state(values?.organizer || (organizerOptions[0] ?? ''));
+	// svelte-ignore state_referenced_locally
+	let category = $state<string>(values?.category ?? eventCategories[0]);
+	const allocationLabels: Record<AllocationMethod, string> = {
+		FIRST_COME_FIRST_SERVED: 'Först till kvarn',
+		WEIGHTED: 'Viktad fördelning'
+	};
+	// svelte-ignore state_referenced_locally
+	let allocationStrategy = $state<AllocationMethod>(
+		values?.allocationStrategy ?? 'FIRST_COME_FIRST_SERVED'
+	);
 	// The start decides what the other two times may be. The browser then refuses an end that is not
 	// after the start and a last sign-up time that is not before it, and the server checks the same.
 	// svelte-ignore state_referenced_locally
@@ -88,20 +115,20 @@
 
 <svelte:head><title>{editing ? 'Redigera event' : 'Publicera event'} — commit</title></svelte:head>
 
-<div class="page-container container">
+<Container page narrow>
 	<Button
 		variant="link"
 		class="mb-8 h-auto px-0 text-(--ui-muted)"
-		href={listPath(manageList(page.url))}
-		><Icon name="arrow-left" size={17} />Till eventlistan</Button
+		href={nextPath(page.url) ?? listPath(manageList(page.url))}
+		><ArrowLeft size={17} />{nextPath(page.url) ? 'Tillbaka' : 'Till eventlistan'}</Button
 	>
-	<h1 class="page-title">{editing ? 'Redigera event' : 'Lägg upp ett event'}</h1>
-	<p class="page-intro">
+	<PageTitle>{editing ? 'Redigera event' : 'Lägg upp ett event'}</PageTitle>
+	<PageIntro>
 		{editing
 			? 'Ändringarna visas i gästlistan när du sparar.'
 			: 'När du publicerar visas eventet direkt i gästernas eventlista.'}
-	</p>
-	<Card.Root class="mt-7 max-w-[720px]">
+	</PageIntro>
+	<Card.Root class="mt-7">
 		<Card.Content class="p-4">
 			<form
 				bind:this={eventForm}
@@ -142,27 +169,42 @@
 					{errors}
 				>
 					{#snippet children(field)}
-						<Input
-							{...field}
-							name="organizer"
-							class="h-11"
-							maxlength={120}
-							value={values?.organizer ?? ''}
-						/>
+						{#if anyOrganizer && !groups.length}
+							<Input
+								{...field}
+								name="organizer"
+								class="h-11"
+								maxlength={120}
+								value={values?.organizer ?? ''}
+							/>
+						{:else}
+							<Select.Root type="single" name="organizer" required bind:value={organizer}>
+								<Select.Trigger id={field.id} class="w-full data-[size=default]:h-11"
+									>{organizer}</Select.Trigger
+								>
+								<Select.Content>
+									{#each organizerOptions as option (option)}<Select.Item
+											value={option}
+											label={option}
+										/>{/each}
+								</Select.Content>
+							</Select.Root>
+						{/if}
 					{/snippet}
 				</EventField>
 				<EventField id="category" label="Kategori" missing="Välj en kategori för eventet." {errors}>
 					{#snippet children(field)}
-						<NativeSelect.Root
-							{...field}
-							name="category"
-							class="w-full [&>select]:h-11"
-							value={values?.category ?? eventCategories[0]}
-						>
-							{#each eventCategories as category}<NativeSelect.Option value={category}
-									>{category}</NativeSelect.Option
-								>{/each}
-						</NativeSelect.Root>
+						<Select.Root type="single" name="category" bind:value={category}>
+							<Select.Trigger id={field.id} class="w-full data-[size=default]:h-11"
+								>{category}</Select.Trigger
+							>
+							<Select.Content>
+								{#each eventCategories as option (option)}<Select.Item
+										value={option}
+										label={option}
+									/>{/each}
+							</Select.Content>
+						</Select.Root>
 					{/snippet}
 				</EventField>
 				<EventField
@@ -279,9 +321,26 @@
 						>Lämna tomt för att hålla anmälan öppen tills eventet börjar.</span
 					>
 				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="allocationStrategy">Turordning för väntelistan</Label>
+					<Select.Root type="single" name="allocationStrategy" bind:value={allocationStrategy}>
+						<Select.Trigger
+							id="allocationStrategy"
+							class="w-full data-[size=default]:h-11 sm:max-w-md"
+							>{allocationLabels[allocationStrategy]}</Select.Trigger
+						>
+						<Select.Content>
+							{#each Object.entries(allocationLabels) as [value, label] (value)}<Select.Item
+									{value}
+									{label}
+								/>{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
 				<EventField
 					id="capacity"
 					label="Antal platser"
+					required={false}
 					missing="Ange hur många som kan delta."
 					{errors}
 				>
@@ -292,6 +351,7 @@
 							class="h-11"
 							type="number"
 							min={1}
+							placeholder="Obegränsat"
 							value={values?.capacity ?? ''}
 						/>
 					{/snippet}
@@ -306,7 +366,7 @@
 							type="number"
 							min={0}
 							placeholder="Ej bestämt"
-							value={values?.price ?? ''}
+							value={values ? values.price : '0'}
 						/>
 					</div>
 				{/if}
@@ -377,6 +437,21 @@
 					>
 				</fieldset>
 				<div class="grid content-start gap-2 sm:col-span-2">
+					<Label for="swishNumber">Swish-nummer (valfritt)</Label>
+					<Input
+						id="swishNumber"
+						name="swishNumber"
+						type="tel"
+						inputmode="tel"
+						maxlength={20}
+						placeholder="123 456 78 90"
+						value={values?.swishNumber ?? ''}
+					/>
+					<p class="text-sm text-(--ui-muted)">
+						Med ett nummer får gästerna en Swish-länk med belopp och meddelande ifyllt.
+					</p>
+				</div>
+				<div class="grid content-start gap-2 sm:col-span-2">
 					<Label for="paymentInstructions">Så betalar man (valfritt)</Label>
 					<Textarea
 						id="paymentInstructions"
@@ -401,9 +476,9 @@
 					locked={values?.hasSignUps ?? false}
 				/>
 				<Button type="submit" class="h-11 justify-self-start px-5 sm:col-span-2"
-					>{editing ? 'Spara ändringar' : 'Publicera event'} <Icon name="arrow" size={18} /></Button
+					>{editing ? 'Spara ändringar' : 'Publicera event'} <ArrowRight size={18} /></Button
 				>
 			</form>
 		</Card.Content>
 	</Card.Root>
-</div>
+</Container>

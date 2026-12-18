@@ -74,7 +74,7 @@ public class SignUpQuestion {
 
   public SignUpQuestion(String prompt, QuestionType type, boolean required, List<String> options) {
     Objects.requireNonNull(type, "Question type is required");
-    this.prompt = requireText(prompt, "Question", MAX_PROMPT_LENGTH).strip();
+    this.prompt = requireTextOfLength(prompt, "Question", MAX_PROMPT_LENGTH);
     this.type = type;
     this.required = required;
     this.options = type.hasOptions() ? validOptions(options) : List.of();
@@ -85,7 +85,7 @@ public class SignUpQuestion {
         options == null
             ? List.of()
             : options.stream()
-                .map(option -> requireText(option, "Option", MAX_OPTION_LENGTH).strip())
+                .map(option -> requireTextOfLength(option, "Option", MAX_OPTION_LENGTH))
                 .toList();
     if (cleaned.size() < 2 || cleaned.size() > MAX_OPTIONS) {
       throw new IllegalArgumentException(
@@ -179,14 +179,12 @@ public class SignUpQuestion {
     this.position = position;
   }
 
-  private static String requireText(String value, String field, int maxLength) {
-    if (value == null || value.isBlank()) {
-      throw new IllegalArgumentException(field + " must not be blank");
-    }
-    if (value.strip().length() > maxLength) {
+  private static String requireTextOfLength(String value, String field, int maxLength) {
+    String text = Text.requireText(value, field);
+    if (text.length() > maxLength) {
       throw new IllegalArgumentException(field + " can be at most " + maxLength + " characters");
     }
-    return value;
+    return text;
   }
 
   public Long getId() {

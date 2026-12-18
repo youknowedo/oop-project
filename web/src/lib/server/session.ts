@@ -1,5 +1,7 @@
 import { error, redirect, type Cookies } from '@sveltejs/kit';
 import type { User } from '#lib/features/users/types.ts';
+import { resolve } from '$app/paths';
+import { currentPath, withNext } from '#lib/return-path.ts';
 import { api, ApiError, loginPath, sessionCookie } from './api.ts';
 
 export async function currentUser(cookies: Cookies): Promise<User | null> {
@@ -14,14 +16,15 @@ export async function currentUser(cookies: Cookies): Promise<User | null> {
 
 export async function requireUser(cookies: Cookies, url: URL): Promise<User> {
 	const user = await currentUser(cookies);
-	if (!user) redirect(303, loginPath(url.pathname));
+	if (!user) redirect(303, loginPath(currentPath(url)));
+	// The API refuses everything else until the user has consented.
+	if (!user.noticeAccepted) redirect(303, withNext(resolve('/consent'), currentPath(url)));
 	return user;
 }
 
 export async function requireOrganizer(cookies: Cookies, url: URL): Promise<User> {
 	const user = await requireUser(cookies, url);
-	if (user.role !== 'ORGANIZER' && user.role !== 'ADMIN')
-		error(403, 'Bara arrangörer kan se den här sidan.');
+	if (!user.canOrganize) error(403, 'Bara arrangörer kan se den här sidan.');
 	return user;
 }
 

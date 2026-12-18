@@ -8,6 +8,7 @@ import {
 	maxPromptLength,
 	maxQuestions,
 	questionTypeLabels,
+	type AllocationMethod,
 	type QuestionType,
 	type SignUpQuestion,
 	type StudentEvent
@@ -59,6 +60,7 @@ function parseQuestions(raw: string): SignUpQuestion[] | undefined {
 export function eventFormValues(event: StudentEvent) {
 	return {
 		title: event.title,
+		allocationStrategy: event.allocationStrategy,
 		summary: event.summary,
 		description: event.description.join('\n'),
 		category: event.category,
@@ -73,10 +75,11 @@ export function eventFormValues(event: StudentEvent) {
 			event.registrationDeadline === event.startsAt
 				? ''
 				: localDateTime(event.registrationDeadline),
-		capacity: String(event.capacity),
+		capacity: event.capacity === null ? '' : String(event.capacity),
 		price: event.price === null ? '' : String(event.price),
 		includesFood: event.includesFood,
 		paymentInstructions: event.paymentInstructions ?? '',
+		swishNumber: event.swishNumber ?? '',
 		ticketOptions: event.ticketOptions.map(({ id, name, price }) => ({
 			id: String(id),
 			name,
@@ -85,7 +88,7 @@ export function eventFormValues(event: StudentEvent) {
 		bannerUrl: event.bannerUrl,
 		questions: event.questions,
 		// Questions cannot change once someone has signed up.
-		hasSignUps: event.capacity - event.spotsLeft > 0
+		hasSignUps: event.attendeeCount > 0
 	};
 }
 
@@ -115,6 +118,8 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	const questions = parseQuestions(field('questions'));
 	const values = {
 		title: field('title'),
+		allocationStrategy: (field('allocationStrategy') ||
+			'FIRST_COME_FIRST_SERVED') as AllocationMethod,
 		summary: field('summary'),
 		description: field('description'),
 		category: field('category'),
@@ -129,14 +134,17 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		price: field('price'),
 		includesFood: data.get('includesFood') === 'on',
 		paymentInstructions: field('paymentInstructions'),
+		swishNumber: field('swishNumber'),
 		ticketOptions: ticketRows(data),
 		bannerUrl: original?.bannerUrl,
 		questions: questions ?? original?.questions ?? [],
-		hasSignUps: original ? original.capacity - original.spotsLeft > 0 : false
+		hasSignUps: original ? original.attendeeCount > 0 : false
 	};
 	const invalid = (message: string) => fail(400, { message, values });
 	const category = eventCategories.find((item) => item === values.category);
 	if (!category) return invalid('Välj en kategori för eventet.');
+	if (!['FIRST_COME_FIRST_SERVED', 'WEIGHTED'].includes(values.allocationStrategy))
+		return invalid('Välj en giltig turordning för anmälan.');
 	for (const key of ['title', 'organizer', 'location'] as const) {
 		if (!values[key] || values[key].length > 120) {
 			return invalid('Titel, arrangör och plats måste innehålla mellan 1 och 120 tecken vardera.');
@@ -174,14 +182,18 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	if (values.signupOpens && !opens) return invalid('Ange en giltig tid för när anmälan öppnar.');
 	if (opens && Date.parse(opens) >= Date.parse(deadline ?? startsAt))
 		return invalid('Anmälan måste öppna före sista anmälan.');
-	const capacity = Number(values.capacity);
+	// Empty means no cap on attendees.
+	const capacity = values.capacity === '' ? null : Number(values.capacity);
 	// Empty means the price is not decided yet, which is not the same as 0 (free).
 	const price = values.price === '' ? null : Number(values.price);
 	// The API stores both as 32-bit integers.
 	const maxNumber = 2_147_483_647;
-	if (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > maxNumber)
-		return invalid('Ange minst en plats.');
-	if (original && capacity < original.capacity - original.spotsLeft)
+	if (
+		capacity !== null &&
+		(!Number.isSafeInteger(capacity) || capacity < 1 || capacity > maxNumber)
+	)
+		return invalid('Ange minst en plats, eller lämna fältet tomt för obegränsat antal.');
+	if (original && capacity !== null && capacity < original.attendeeCount)
 		return invalid('Antalet platser måste rymma alla som redan är anmälda.');
 	if (price !== null && (!Number.isSafeInteger(price) || price < 0 || price > maxNumber))
 		return invalid('Ange priset i hela kronor, minst 0, eller lämna fältet tomt.');
@@ -197,6 +209,8 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		})
 	)
 		return invalid('Ange biljettpriset i hela kronor, minst 0.');
+	if (values.swishNumber && !/^\+?[\d\s-]{7,20}$/.test(values.swishNumber))
+		return invalid('Swish-numret får bara innehålla siffror, mellanslag och bindestreck.');
 	if (values.paymentInstructions.length > 1000)
 		return invalid('Betalningsinformationen får vara högst 1 000 tecken.');
 
@@ -212,11 +226,13 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			location: values.location,
 			price,
 			capacity,
+			allocationStrategy: values.allocationStrategy as 'FIRST_COME_FIRST_SERVED' | 'WEIGHTED',
 			signupOpens: values.signupOpens || null,
 			signupDeadline: values.signupDeadline || null,
 			dressCode: values.dressCode,
 			includesFood: values.includesFood,
 			paymentInstructions: values.paymentInstructions || null,
+			swishNumber: values.swishNumber || null,
 			ticketOptions: tickets.map((row) => ({
 				id: row.id ? Number(row.id) : undefined,
 				name: row.name,

@@ -22,7 +22,7 @@ pnpm build
 
 Formatering: `pnpm format`. Kontrollera formatering: `pnpm format:check`.
 
-Flöde: `/` → `/events/[id]` → `/events/[id]/anmalan`. Inloggning sker på `/login`.
+Flöde: `/` → `/events/[id]` → `/events/[id]/signup`. Inloggning sker på `/login`.
 
 Växla mellan **Gäst** och **Arrangör** i sidhuvudet. Under **Mina event** (`/host`) kan en inloggad arrangör välja **Lägg upp event** eller **Redigera**. Formuläret **Lägg upp event** publicerar direkt. **Visa anmälda** visar deltagarna och kön för alla event utom utkast.
 

@@ -44,5 +44,10 @@
 			/>
 		</div>
 	</div>
-	<p class="text-xs text-(--ui-muted)">Sparas till nästa gång.</p>
+	<p class="text-xs text-(--ui-muted)">
+		Genom att spara matpreferenser samtycker du till att de sparas på din profil och visas för
+		arrangörerna av event du anmäler dig till, även event du redan är anmäld till. De kan avslöja
+		hälsa eller religion. Du kan ta tillbaka samtycket när som helst genom att ta bort alla val och
+		spara på din profil, då raderas de och syns inte längre för arrangörerna.
+	</p>
 </fieldset>
