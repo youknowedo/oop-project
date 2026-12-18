@@ -2,6 +2,7 @@
 	import * as Table from '#lib/components/ui/table/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Toggle, toggleVariants } from '#lib/components/ui/toggle/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import { cn } from '#lib/utils.ts';
 	import { enhance } from '$app/forms';
@@ -39,6 +40,8 @@
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 	let event = $derived(data.event);
+	let reminder = $derived(data.reminder ?? false);
+	let savingReminder = $state(false);
 	let here = $derived(currentPath(page.url));
 	let cancelled = $derived(event.status === 'CANCELLED');
 	// People can leave until the event starts.
@@ -148,22 +151,36 @@
 						{/if}
 					{:else if event.registrationStatus === 'upcoming'}
 						{#if data.user}
-							<form method="POST" action="?/reminder" use:enhance>
+							<form
+								method="POST"
+								action="?/reminder"
+								use:enhance={() => {
+									savingReminder = true;
+									return async ({ update }) => {
+										try {
+											await update({ reset: false });
+										} finally {
+											reminder = data.reminder ?? false;
+											savingReminder = false;
+										}
+									};
+								}}
+							>
 								<input type="hidden" name="enabled" value={String(!data.reminder)} />
-								<Button
+								<Toggle
 									type="submit"
-									size="icon"
-									class="size-11 rounded-full"
-									variant={data.reminder ? 'default' : 'outline'}
+									variant="outline"
+									class="size-11"
+									bind:pressed={reminder}
+									disabled={savingReminder}
 									aria-label="Mejla mig när anmälan öppnar"
-									aria-pressed={data.reminder}
-									title={data.reminder ? 'Ta bort påminnelsen' : 'Mejla mig när anmälan öppnar'}
+									title={reminder ? 'Ta bort påminnelsen' : 'Mejla mig när anmälan öppnar'}
 								>
-									{#if data.reminder}<BellRing class="size-5" aria-hidden="true" />{:else}<Bell
+									{#if reminder}<BellRing class="size-5" aria-hidden="true" />{:else}<Bell
 											class="size-5"
 											aria-hidden="true"
 										/>{/if}
-								</Button>
+								</Toggle>
 								{#if form && 'reminderError' in form}<p
 										role="alert"
 										class="text-sm text-destructive"
@@ -172,16 +189,14 @@
 									</p>{/if}
 							</form>
 						{:else}
-							<Button
-								variant="outline"
-								size="icon"
-								class="size-11 rounded-full"
+							<a
+								class={cn(toggleVariants({ variant: 'outline' }), 'size-11')}
 								href={withNext(resolve('/login'), here)}
 								aria-label="Logga in för att få en påminnelse"
 								title="Logga in för att få en påminnelse"
 							>
 								<Bell class="size-5" aria-hidden="true" />
-							</Button>
+							</a>
 						{/if}
 					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
 						<Button class="h-11" href={resolve('/events/[id]/signup', { id: event.id })}
