@@ -1,8 +1,21 @@
 # commit
 
-En första, enkel eventwebb för IT-sektionen på Chalmers. Frontend ligger i `web/` (SvelteKit) och Java-servern i `server/`.
+Med commit kan IT-sektionen på Chalmers publicera event, ta emot anmälningar och hantera köer. Java-servern i `server/` sköter reglerna och sparar data i PostgreSQL. Webbappen i `web/` är byggd med SvelteKit.
 
-**Starta både servern och frontend.** Frontend hämtar och sparar allt via serverns API. Börja med [databasen och servern](#starta-java-servern) och starta sedan frontend. Öppna [gästvyn](http://localhost:5173/) för att bläddra bland event eller [arrangörsvyn](http://localhost:5173/host) för att publicera ett event.
+## Prova med Docker
+
+Med Docker igång räcker det att köra följande från projektets rot. Samma förhandsvisning används för pull requests och innehåller en egen databas med [exempeldata](preview/seed.sql).
+
+```bash
+docker build -f preview/Dockerfile -t commit-preview .
+docker run --rm -p 127.0.0.1:3000:3000 commit-preview
+```
+
+Öppna [startsidan](http://localhost:3000/) när servern har startat. På [inloggningssidan](http://localhost:3000/login) kan du välja en testanvändare utan Gamma-konto. [Prova anmälan och kön](#testa-flödet-manuellt).
+
+Stoppa med `Ctrl+C`. När containern tas bort försvinner dina ändringar. Kör `docker run` igen för att börja om med samma exempeldata.
+
+För att spara ändringar mellan körningar, [starta Java-servern](#starta-java-servern) och sedan [frontend](#starta-frontend) i varsin terminal. Du kan också [köra kontrollerna](#tester-och-kontroller) utan att starta appen.
 
 ## Vad fungerar nu?
 
@@ -22,101 +35,13 @@ Användare, inloggningar, event och anmälningar sparas i PostgreSQL och finns k
 | --- | --- | --- |
 | Git | Installerat | Hämta och versionshantera projektet |
 | Node.js | **24.x** | Frontend; låst till huvudversionen i `web/.nvmrc` och `engines` |
-| pnpm | **12.18.0** | Frontend; låst i `web/package.json` |
+| pnpm | **12.x** | Frontend, exemplen använder 12.18.0 |
 | JDK | **17** | Java-servern |
 | PostgreSQL | Lokal installation eller Docker | Java-servern |
 
 Frontend använder SvelteKit 3.1, Svelte 5, TypeScript 6 och Vite 8. Exakta beroendeversioner finns i `web/pnpm-lock.yaml`. Använd pnpm och checka in ändringar i låsfilen tillsammans med `package.json`.
 
 Projektet använder Node 24 även om SvelteKit 3:s minimikrav är Node 22.17. Node 20 fungerar inte. Läs mer i [SvelteKits migrationsguide](https://svelte.dev/docs/kit/migrating-to-sveltekit-3#Updated-dependencies).
-
-## Linux
-
-Installera Git och [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) om de saknas. Öppna sedan en terminal **i projektmappen `oop-project/`**, där denna README ligger:
-
-```bash
-cd web
-nvm install
-nvm use
-npm install --global pnpm@12.18.0
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-`nvm install` och `nvm use` läser `web/.nvmrc` och väljer Node 24. Har du redan Node 24 och rätt pnpm-version kan du börja med `pnpm install --frozen-lockfile`.
-
-Öppna **http://localhost:5173**. Stoppa utvecklingsservern med `Ctrl+C`.
-
-## macOS
-
-Installera Git om det saknas; Apples kommandoradsverktyg kan installeras med `xcode-select --install`. Installera [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) enligt dess instruktioner och öppna en ny terminal.
-
-Kör från **projektmappen `oop-project/`**:
-
-```bash
-cd web
-nvm install
-nvm use
-npm install --global pnpm@12.18.0
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-Detta fungerar med både Apple Silicon och Intel. Öppna **http://localhost:5173**. Stoppa med `Ctrl+C`.
-
-## Windows (PowerShell)
-
-Installera [Git för Windows](https://git-scm.com/downloads/win) och [Node.js](https://nodejs.org/en/download). **Välj Node 24**, även om webbplatsen föreslår en senare huvudversion. Öppna därefter en ny PowerShell-terminal så att PATH uppdateras.
-
-Kör från **projektmappen `oop-project/`**:
-
-```powershell
-node --version
-cd web
-npm.cmd install --global pnpm@12.18.0
-pnpm.cmd install --frozen-lockfile
-pnpm.cmd dev
-```
-
-`node --version` ska börja med `v24.`. Öppna **http://localhost:5173**. Stoppa med `Ctrl+C`.
-
-Vi använder `.cmd` i PowerShell för att undvika fel som `npm.ps1 cannot be loaded` eller `running scripts is disabled`. Du behöver inte ändra datorns execution policy. I Kommandotolken eller Git Bash kan vanliga `npm` och `pnpm` användas.
-
-Om du använder [nvm-windows](https://github.com/coreybutler/nvm-windows) i stället för Node-installationsprogrammet: installera och välj en Node 24-version manuellt. nvm-windows läser inte `.nvmrc` på samma sätt som nvm på Linux/macOS.
-
-## Alternativ: kör pnpm via Corepack
-
-Om Node 24-installationen har Corepack kan du använda den utan att installera pnpm globalt eller aktivera shims. Kör i `web/`, på valfritt operativsystem:
-
-```text
-corepack pnpm install --frozen-lockfile
-corepack pnpm dev
-```
-
-Corepack läser den låsta pnpm-versionen från `package.json`. Första körningen hämtar pnpm och kräver internet. Alla `pnpm`-kommandon nedan kan också köras som `corepack pnpm ...`.
-
-## Vanliga frontend-kommandon
-
-Kör i `web/`. Använd `pnpm.cmd` i PowerShell om skript blockeras.
-
-| Kommando | Gör |
-| --- | --- |
-| `pnpm dev` | Startar utvecklingsservern med automatisk omladdning |
-| `pnpm check` | Kontrollerar TypeScript, Svelte och tillgänglighetsdiagnostik |
-| `pnpm check:watch` | Kör typkontrollen kontinuerligt |
-| `pnpm build` | Bygger frontend för produktion |
-| `pnpm preview` | Förhandsvisar en färdig build, normalt på port 4173 |
-| `pnpm format` | Formaterar frontend med Prettier |
-| `pnpm format:check` | Kontrollerar formatering utan att ändra filer |
-
-Efter en ändring:
-
-```bash
-pnpm check
-pnpm build
-```
-
-Inga nya tester är tillagda. `check` är en typ- och Sveltekontroll, inte en testsuite. Serverns befintliga tester ligger kvar i `server/src/test/`.
 
 ## Starta Java-servern
 
@@ -130,13 +55,12 @@ docker run --name it-events-db -e POSTGRES_DB=oop -e POSTGRES_USER=postgres -e P
 
 Kör `docker run` bara första gången. Vid senare tillfällen: `docker start it-events-db`. Stoppa med `docker stop it-events-db`. Uppgifterna ovan är för lokal utveckling.
 
-Öppna en **andra terminal i `oop-project/`**.
+Kör från projektets rot när databasen är igång. Flyway skapar tabellerna vid första starten.
 
 **Linux och macOS:**
 
 ```bash
 cd server
-chmod +x mvnw
 ./mvnw package
 DEV_LOGIN=true java -jar target/server.jar
 ```
@@ -150,7 +74,7 @@ $env:DEV_LOGIN = 'true'
 java -jar target/server.jar
 ```
 
-Servern använder normalt **http://localhost:8080**. Frontend anropar den adressen. Sätt miljövariabeln `API_URL` för frontend om servern finns någon annanstans. `DEV_LOGIN=true` låter vem som helst logga in som en testanvändare, så använd det bara lokalt.
+Servern använder normalt **http://localhost:8080**. Kontrollera att [hälsokontrollen](http://localhost:8080/api/health) svarar med `{"status":"ok"}`. En ny databas saknar event tills du publicerar ett som arrangör. Sätt miljövariabeln `API_URL` för frontend om servern finns någon annanstans. `DEV_LOGIN=true` låter vem som helst logga in som en testanvändare, så använd det bara lokalt.
 
 ### Databasinställningar
 
@@ -180,69 +104,88 @@ $env:DB_PASSWORD = 'ditt_lokala_losenord'
 
 En `.env`-fil läses inte automatiskt av Java-konfigurationen.
 
-## Git-hooks
+## Starta frontend
 
-Kör en gång per klon, från projektmappen `oop-project/`:
+Öppna en andra terminal i projektets rot. Med Node 24 och pnpm 12 installerade räcker följande kommandon.
 
 ```bash
-./scripts/install-hooks.sh
+cd web
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-Det slår på pre-commit-hooken i `.githooks/`, som formaterar stagade filer med samma verktyg som CI kontrollerar med (Spotless för servern, Prettier för frontend).
+Öppna [startsidan](http://localhost:5173/) eller [arrangörsvyn](http://localhost:5173/host). Stoppa respektive process med `Ctrl+C`.
 
-## Kodstruktur
+### Installera verktygen på Linux och macOS
 
-```text
-oop-project/
-├── README.md
-├── ARCHITECTURE.md                 # Övergripande projektidé och backendplan
-├── scripts/install-hooks.sh        # Slår på git-hookarna
-├── server/                         # Java-servern med modellen och API:t
-└── web/
-    ├── .nvmrc                     # Node 24
-    ├── package.json               # Skript, beroenden och pnpm-version
-    ├── pnpm-lock.yaml
-    ├── vite.config.ts             # SvelteKit 3-konfiguration och adapter-node
-    └── src/
-        ├── lib/
-        │   ├── components/
-        │   │   ├── layout/        # Sidhuvud och sidfot
-        │   │   └── ui/            # shadcn-svelte-komponenter, t.ex. knappar
-        │   ├── features/
-        │   │   ├── events/        # Eventtyper, datumformat och eventkomponenter
-        │   │   └── users/         # Användartyper och komponenter för profilen
-        │   └── server/
-        │       ├── api.ts         # Anrop till Java-serverns API
-        │       ├── events.ts      # Event och anmälningar
-        │       ├── event-form.ts  # Validering av eventformuläret
-        │       ├── event-search.ts # Sökning, filter och sidindelning för eventlistorna
-        │       ├── food.ts        # Läser matpreferenser ur formulär
-        │       ├── users.ts       # Profil, grupper, samtycke och radering av kontot
-        │       └── session.ts     # Inloggning och sessionscookie
-        └── routes/
-            ├── +layout.svelte     # Gemensamt sidramverk
-            ├── layout.css         # Tailwind, färgtokens och globala stilar
-            ├── +page.server.ts    # Hämtar startsidans eventdata
-            ├── +page.svelte       # Startsida
-            ├── +error.svelte      # 404 och andra felsidor
-            ├── admin/             # Alla arrangörers event, för administratörer
-            ├── consent/           # Godkänn personuppgiftstexten
-            ├── host/              # Arrangörsvyn
-            ├── login/             # Inloggning och utloggning
-            ├── privacy/           # Hur personuppgifter hanteras
-            ├── profile/           # Profil, matpreferenser och sparad data
-            ├── signups/           # Användarens egna anmälningar
-            └── events/[id]/
-                ├── +layout.server.ts  # Hämtar event; 404 om det saknas
-                ├── +page.svelte       # Eventdetaljer
-                └── signup/
-                    ├── +page.svelte    # Anmälan, köplats och avanmälan
-                    └── +page.server.ts # Skickar anmälan till API:t
+Med [nvm](https://github.com/nvm-sh/nvm#installing-and-updating) kan du välja Node-versionen i `web/.nvmrc`. Kör i `web/` före `pnpm install`.
+
+```bash
+nvm install
+nvm use
+npm install --global pnpm@12.18.0
 ```
 
-Sidorna ansvarar för routing och sammansättning. Återanvändbara komponenter och domänlogik ligger i `lib/`. SvelteKit-processen lagrar ingen data.
+### Windows (PowerShell)
 
-SvelteKit 3 använder `#lib`-importer och konfiguration i `vite.config.ts`. Ange filändelse för `#lib`-importer. Svelte 5-komponenterna använder runes (`$props`, `$state`, `$derived`). Datum visas alltid i `Europe/Stockholm` för att server och klient ska visa samma tid.
+Installera [Git för Windows](https://git-scm.com/downloads/win) och [Node.js](https://nodejs.org/en/download). **Välj Node 24**, även om webbplatsen föreslår en senare huvudversion. Öppna därefter en ny PowerShell-terminal så att PATH uppdateras.
+
+Kör från **projektmappen `oop-project/`**:
+
+```powershell
+node --version
+cd web
+npm.cmd install --global pnpm@12.18.0
+pnpm.cmd install --frozen-lockfile
+pnpm.cmd dev
+```
+
+`node --version` ska börja med `v24.`. Öppna **http://localhost:5173**. Stoppa med `Ctrl+C`.
+
+Vi använder `.cmd` i PowerShell för att undvika fel som `npm.ps1 cannot be loaded` eller `running scripts is disabled`. Du behöver inte ändra datorns execution policy. I Kommandotolken eller Git Bash kan vanliga `npm` och `pnpm` användas.
+
+Om du använder [nvm-windows](https://github.com/coreybutler/nvm-windows) i stället för Node-installationsprogrammet: installera och välj en Node 24-version manuellt. nvm-windows läser inte `.nvmrc` på samma sätt som nvm på Linux/macOS.
+
+### Alternativ med Corepack
+
+Om Corepack ingår i din Node-installation kan du ersätta `pnpm` med `corepack pnpm@12.18.0` i kommandona ovan och nedan. Då behövs ingen global installation av pnpm.
+
+## Tester och kontroller
+
+Kör samma kontroller som [GitHub Actions](.github/workflows/ci.yml). De kräver varken en körande databas eller inloggning.
+
+I `server/` kör `./mvnw verify` (PowerShell `.\mvnw.cmd verify`) testerna, bygger servern och kontrollerar formateringen med Spotless. För enbart testerna, kör `./mvnw test`.
+
+- [ArchitectureTests](server/src/test/java/it/chalmers/commit/ArchitectureTests.java) kontrollerar bland annat att modellen är oberoende av vyer och controllers.
+- [EventAllocationTests](server/src/test/java/it/chalmers/commit/model/EventAllocationTests.java) och [WeightCalculatorTests](server/src/test/java/it/chalmers/commit/WeightCalculatorTests.java) testar köordning och viktning.
+
+I `web/` kontrollerar du formatering och typer och bygger webbappen. Frontend saknar automatiserade funktionstester.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm check
+pnpm build
+```
+
+## Testa flödet manuellt
+
+1. Logga in som arrangör. Läs informationen om personuppgifter och gå vidare om den visas vid första inloggningen.
+2. Publicera ett framtida event med en plats. Lämna öppningstiden för anmälan tom så att anmälan öppnar direkt.
+3. Anmäl dig till eventet som arrangör. Öppna sedan samma event i ett privat fönster, logga in som student och anmäl dig. Studenten ska få köplats 1.
+4. Avanmäl arrangören i det första fönstret. Ladda om sidan i studentens fönster och kontrollera att studenten nu har en plats.
+5. Ställ in eventet som arrangör och kontrollera att det visas som inställt för studenten.
+
+## Hitta i koden
+
+Följ en anmälan från formuläret till modellen för att se hur [MVC-delarna](ARCHITECTURE.md#mvc-and-package-structure) hänger ihop.
+
+1. [Anmälningssidan](web/src/routes/events/%5Bid%5D/signup/) skickar formuläret till SvelteKit som anropar Java-servern via [events.ts](web/src/lib/server/events.ts).
+2. [SignUpController](server/src/main/java/it/chalmers/commit/controller/SignUpController.java) tar emot `POST /api/events/{id}/signups` och använder [Events](server/src/main/java/it/chalmers/commit/model/Events.java) för att uppdatera eventet i en transaktion.
+3. [Event.signUp](server/src/main/java/it/chalmers/commit/model/Event.java) kontrollerar att anmälan är öppen. [Registrations](server/src/main/java/it/chalmers/commit/model/Registrations.java) hanterar kön och använder eventets [AllocationStrategy](server/src/main/java/it/chalmers/commit/model/AllocationStrategy.java) för att bestämma turordningen.
+4. [Vyerna](server/src/main/java/it/chalmers/commit/view/) beskriver de data som API:t skickar tillbaka som JSON. SvelteKit visar resultatet för användaren.
+
+[Main.java](server/src/main/java/it/chalmers/commit/Main.java) kopplar ihop serverns delar. [Flyway-migreringarna](server/src/main/resources/db/migration/) beskriver databasschemat.
 
 ## Frontendens koppling till backend
 
@@ -254,16 +197,29 @@ Webbläsaren gör inga `fetch`-anrop till API:t, men den går dit direkt för Ga
 - **Cookien.** Vid testinloggning når API:ts sessionscookie `commit_session` bara SvelteKit-servern, så inloggningen kopierar den till webbläsaren. Vid Gamma-inloggning sätter API:t den direkt i webbläsaren.
 - **Nya fält** behöver läggas till i serverns `EventInfo` och `EventView` samt i `events.ts`.
 
-## Testa flödet manuellt
+## Vanliga frontend-kommandon
 
-1. Starta servern med `DEV_LOGIN=true` och starta frontend.
-2. Logga in som arrangör och publicera ett event med en plats.
-3. Anmäl dig, logga ut och logga in som student. Anmälan ska hamna i kön.
-4. Logga in som arrangör, avanmäl dig och kontrollera att studenten får platsen.
-5. Redigera eventet och prova en okänd eventadress. Ställ in eventet och kontrollera att det visas som inställt.
-6. Kontrollera sidorna med smalt fönster och tangentbord.
+Kör i `web/`. Använd `pnpm.cmd` i PowerShell om skript blockeras.
 
-Formulärpostning fungerar även utan JavaScript. Sökning och kategorifilter kräver JavaScript.
+| Kommando | Gör |
+| --- | --- |
+| `pnpm dev` | Startar utvecklingsservern med automatisk omladdning |
+| `pnpm check` | Kontrollerar TypeScript, Svelte och tillgänglighetsdiagnostik |
+| `pnpm check:watch` | Kör typkontrollen kontinuerligt |
+| `pnpm build` | Bygger frontend för produktion |
+| `pnpm preview` | Förhandsvisar en färdig build, normalt på port 4173 |
+| `pnpm format` | Formaterar frontend med Prettier |
+| `pnpm format:check` | Kontrollerar formatering utan att ändra filer |
+
+## Git-hooks
+
+Kör en gång per klon, från projektmappen `oop-project/`:
+
+```bash
+./scripts/install-hooks.sh
+```
+
+Det slår på pre-commit-hooken i `.githooks/`, som formaterar stagade filer med samma verktyg som CI kontrollerar med (Spotless för servern, Prettier för frontend).
 
 ## Deployment
 
@@ -275,7 +231,7 @@ Frontend byggs med `adapter-node` och behöver `API_URL` när servern inte finns
 
 | Problem | Lösning |
 | --- | --- |
-| `pnpm` hittas inte | Öppna en ny terminal efter installationen, eller använd `corepack pnpm` i `web/`. |
+| `pnpm` hittas inte | Öppna en ny terminal efter installationen, eller använd `corepack pnpm@12.18.0` i `web/`. |
 | Fel Node-version | Kör `node --version`; välj Node 24. På Linux/macOS: `nvm use` i `web/`. |
 | PowerShell blockerar `.ps1` | Använd `npm.cmd` och `pnpm.cmd` enligt Windows-instruktionerna. |
 | Port 5173 upptagen | Använd adressen Vite skriver ut, eller kör `pnpm dev --port 5174`. |

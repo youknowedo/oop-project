@@ -12,6 +12,7 @@ if [[ -n "${DOKPLOY_DEPLOY_URL:-}" ]]; then
   origin="https://${DOKPLOY_DEPLOY_URL#https://}"
 else
   origin="http://localhost:3000"
+  export PROTOCOL_HEADER=x-forwarded-proto
 fi
 
 # Previews hold no real data, so the dev login is on to let reviewers try every role.
@@ -28,7 +29,7 @@ done
 psql --host=localhost --username=postgres --dbname=oop --quiet \
   --set=ON_ERROR_STOP=1 --single-transaction --file=/app/seed.sql
 
-PORT=3001 HOST=127.0.0.1 ORIGIN="$origin" API_URL=http://localhost:8080 BODY_SIZE_LIMIT=3M \
+PORT=3001 HOST=127.0.0.1 API_URL=http://localhost:8080 BODY_SIZE_LIMIT=3M \
   node /app/web/build &
 
 caddy run --config /app/Caddyfile --adapter caddyfile &
