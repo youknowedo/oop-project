@@ -169,15 +169,12 @@
 								<input type="hidden" name="enabled" value={String(!data.reminder)} />
 								<Toggle
 									type="submit"
-									variant="outline"
-									class="size-11"
 									bind:pressed={reminder}
 									disabled={savingReminder}
 									aria-label="Mejla mig när anmälan öppnar"
 									title={reminder ? 'Ta bort påminnelsen' : 'Mejla mig när anmälan öppnar'}
 								>
-									{#if reminder}<BellRing class="size-5" aria-hidden="true" />{:else}<Bell
-											class="size-5"
+									{#if reminder}<BellRing aria-hidden="true" />{:else}<Bell
 											aria-hidden="true"
 										/>{/if}
 								</Toggle>
@@ -190,12 +187,12 @@
 							</form>
 						{:else}
 							<a
-								class={cn(toggleVariants({ variant: 'outline' }), 'size-11')}
+								class={toggleVariants()}
 								href={withNext(resolve('/login'), here)}
 								aria-label="Logga in för att få en påminnelse"
 								title="Logga in för att få en påminnelse"
 							>
-								<Bell class="size-5" aria-hidden="true" />
+								<Bell aria-hidden="true" />
 							</a>
 						{/if}
 					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
