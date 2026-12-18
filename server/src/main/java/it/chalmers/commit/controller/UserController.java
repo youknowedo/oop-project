@@ -6,6 +6,7 @@ import it.chalmers.commit.controller.http.Router;
 import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
 import it.chalmers.commit.model.Events;
+import it.chalmers.commit.model.NotificationSubscriptions;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
 import it.chalmers.commit.view.EventView;
@@ -29,13 +30,19 @@ public class UserController {
   private final SessionCookies cookies;
   private final Users users;
   private final Events events;
+  private final NotificationSubscriptions subscriptions;
 
   public UserController(
-      CurrentUser currentUser, SessionCookies cookies, Users users, Events events) {
+      CurrentUser currentUser,
+      SessionCookies cookies,
+      Users users,
+      Events events,
+      NotificationSubscriptions subscriptions) {
     this.currentUser = currentUser;
     this.cookies = cookies;
     this.users = users;
     this.events = events;
+    this.subscriptions = subscriptions;
   }
 
   public void register(Router router) {
@@ -120,6 +127,31 @@ public class UserController {
                   .flatMap(event -> MyRegistrationView.of(event, user, now).stream())
                   .toList());
         });
+
+    router.get(
+        "/api/events/{id}/signup-reminder",
+        request -> {
+          User user = currentUser.of(request);
+          var event = new EventAccess(events).find(request, user);
+          boolean enabled = subscriptions.isSubscribed(user.getId(), event.getId());
+          return Response.ok(new SignupReminder(enabled));
+        });
+
+    router.put(
+        "/api/events/{id}/signup-reminder",
+        request -> {
+          User user = currentUser.of(request);
+          var event = new EventAccess(events).find(request, user);
+          var update = request.body(UpdateSignupReminder.class);
+          if (update == null || update.enabled() == null) {
+            throw HttpException.badRequest("enabled is required");
+          }
+
+          if (!subscriptions.updateSubscription(user.getId(), event.getId(), update.enabled())) {
+            throw HttpException.badRequest("Signup reminders are unavailable for this event");
+          }
+          return Response.ok(new SignupReminder(update.enabled()));
+        });
   }
 
   private static void apply(UpdateMe update, User user) {
@@ -142,4 +174,8 @@ public class UserController {
       update.foodPreferences().forEach(user::addFoodPreference);
     }
   }
+
+  record SignupReminder(boolean enabled) {}
+
+  record UpdateSignupReminder(Boolean enabled) {}
 }

@@ -83,6 +83,11 @@ public class Event {
   @Column(name = "signup_opens")
   private LocalDateTime signupOpens;
 
+  // Whether the alert that signups have opened has been claimed for sending. It is sent once per
+  // event, also if signups close and open again.
+  @Column(name = "new_tickets_announced", nullable = false)
+  private boolean newTicketsAnnounced;
+
   // Null means the event has no cap on attendees.
   @Column private Integer capacity;
 
@@ -210,7 +215,7 @@ public class Event {
   // A null deadline means signups remain open until the event starts. A null opening time means
   // they open when the event is published.
   // dependent on queue
-  public void updateEvent(
+  public List<String> updateEvent(
       String name,
       String description,
       EventInfo info,
@@ -221,7 +226,7 @@ public class Event {
       LocalDateTime signupOpens,
       LocalDateTime signupDeadline,
       LocalDateTime now) {
-    updateEvent(
+    return updateEvent(
         name,
         description,
         info,
@@ -235,7 +240,7 @@ public class Event {
         now);
   }
 
-  public void updateEvent(
+  public List<String> updateEvent(
       String name,
       String description,
       EventInfo info,
@@ -294,7 +299,7 @@ public class Event {
     if (allocationMethod != null) {
       this.allocationMethod = allocationMethod;
     }
-    fillAvailableSpots();
+    return fillAvailableSpots();
   }
 
   /** Moves the signup deadline to now, and drops an opening time that has not come yet. */
@@ -412,6 +417,22 @@ public class Event {
     return statusAt(now).canSignup(now, signupOpens, signupDeadline);
   }
 
+  /**
+   * True the first time it is called while signups are open, and false otherwise. The caller that
+   * gets true is the one that sends the alert that signups have opened.
+   */
+  boolean claimNewTicketsAnnouncement(LocalDateTime now) {
+    if (newTicketsAnnounced || !canSignup(now)) {
+      return false;
+    }
+    newTicketsAnnounced = true;
+    return true;
+  }
+
+  boolean acceptsSignupReminder(LocalDateTime now) {
+    return !newTicketsAnnounced && isSignupUpcoming(now);
+  }
+
   /** Whether signups have not opened yet, so guests can be told when they will. */
   public boolean isSignupUpcoming(LocalDateTime now) {
     return statusAt(now) == EventStatus.PUBLISHED
@@ -519,11 +540,10 @@ public class Event {
     registrations().reorderQueue(expectedOrder, newOrder);
   }
 
-  // Any freed spot goes to the next in the queue.
-  // Cancel the guest's registration without deleting its history.
-  public void cancelSignup(User guest, LocalDateTime now) {
+  // Cancel the guest's registration without deleting its history and fill any freed spot.
+  public List<String> cancelSignup(User guest, LocalDateTime now) {
     requireEditableSignups(now);
-    removeRegistrationOf(guest, now);
+    return removeRegistrationOf(guest, now);
   }
 
   /** Marks an attendee as a no-show after the event has finished. */
@@ -618,12 +638,12 @@ public class Event {
         .orElseThrow(() -> new IllegalArgumentException("User is not an attendee at this event"));
   }
 
-  private void removeRegistrationOf(User guest, LocalDateTime now) {
+  private List<String> removeRegistrationOf(User guest, LocalDateTime now) {
     requireUserId(guest);
     if (!registrations().remove(guest, now)) {
       throw new IllegalArgumentException("User is not registered or queued");
     }
-    fillAvailableSpots();
+    return fillAvailableSpots();
   }
 
   /**
@@ -682,11 +702,18 @@ public class Event {
   }
 
   // Admit queued guests until all spots are filled or the queue is empty.
-  private void fillAvailableSpots() {
-    while ((capacity == null || getAvailableSpots() > 0)
-        && registrations().admitNext().isPresent()) {
-      // admitNext does the work.
+  private List<String> fillAvailableSpots() {
+    List<String> admittedUserIds = new ArrayList<>();
+
+    while (capacity == null || getAvailableSpots() > 0) {
+      var next = registrations().admitNext();
+      if (next.isEmpty()) {
+        break;
+      }
+      admittedUserIds.add(next.get().getUser().getId());
     }
+
+    return admittedUserIds;
   }
 
   // Made on each use, so it works on the list Hibernate has filled in.

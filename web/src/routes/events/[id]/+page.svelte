@@ -2,6 +2,7 @@
 	import * as Table from '#lib/components/ui/table/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { Toggle } from '#lib/components/ui/toggle/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import { cn } from '#lib/utils.ts';
 	import { enhance } from '$app/forms';
@@ -12,6 +13,8 @@
 	import { fromQuery } from '#lib/features/events/manage.ts';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Bell from '@lucide/svelte/icons/bell';
+	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import Check from '@lucide/svelte/icons/check';
 	import Clock from '@lucide/svelte/icons/clock';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
@@ -35,8 +38,12 @@
 	import PageIntro from '#lib/components/layout/PageIntro.svelte';
 	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { PageProps } from './$types';
-	let { data }: PageProps = $props();
+	const eventIconButton = cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'size-11');
+
+	let { data, form }: PageProps = $props();
 	let event = $derived(data.event);
+	let reminder = $derived(data.reminder ?? false);
+	let savingReminder = $state(false);
 	let here = $derived(currentPath(page.url));
 	let cancelled = $derived(event.status === 'CANCELLED');
 	// People can leave until the event starts.
@@ -144,6 +151,54 @@
 								>
 							</form>
 						{/if}
+					{:else if event.registrationStatus === 'upcoming'}
+						{#if data.user}
+							<form
+								method="POST"
+								action="?/reminder"
+								use:enhance={() => {
+									savingReminder = true;
+									return async ({ update }) => {
+										try {
+											await update({ reset: false });
+										} finally {
+											reminder = data.reminder ?? false;
+											savingReminder = false;
+										}
+									};
+								}}
+							>
+								<input type="hidden" name="enabled" value={String(!data.reminder)} />
+								<Toggle
+									variant="outline"
+									class={eventIconButton}
+									type="submit"
+									bind:pressed={reminder}
+									disabled={savingReminder}
+									aria-label="Mejla mig när anmälan öppnar"
+									title={reminder ? 'Ta bort påminnelsen' : 'Mejla mig när anmälan öppnar'}
+								>
+									{#if reminder}<BellRing aria-hidden="true" />{:else}<Bell
+											aria-hidden="true"
+										/>{/if}
+								</Toggle>
+								{#if form && 'reminderError' in form}<p
+										role="alert"
+										class="text-sm text-destructive"
+									>
+										{form.reminderError}
+									</p>{/if}
+							</form>
+						{:else}
+							<a
+								class={eventIconButton}
+								href={withNext(resolve('/login'), here)}
+								aria-label="Logga in för att få en påminnelse"
+								title="Logga in för att få en påminnelse"
+							>
+								<Bell aria-hidden="true" />
+							</a>
+						{/if}
 					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
 						<Button class="h-11" href={resolve('/events/[id]/signup', { id: event.id })}
 							>{event.registrationStatus === 'full' ? 'Ställ dig i kö' : 'Anmäl dig'}
@@ -166,10 +221,7 @@
 					{#if data.canManage}
 						{@const list = data.user?.role === 'ADMIN' ? 'admin' : 'host'}
 						<DropdownMenu.Root>
-							<DropdownMenu.Trigger
-								class={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'size-11')}
-								aria-label="Fler åtgärder"
-							>
+							<DropdownMenu.Trigger class={eventIconButton} aria-label="Fler åtgärder">
 								<EllipsisVertical size={18} />
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="start" class="min-w-56">

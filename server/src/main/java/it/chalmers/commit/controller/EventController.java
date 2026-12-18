@@ -14,13 +14,18 @@ import it.chalmers.commit.model.EventCategory;
 import it.chalmers.commit.model.EventInfo;
 import it.chalmers.commit.model.EventPage;
 import it.chalmers.commit.model.EventSearch;
+import it.chalmers.commit.model.EventStatus;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.QuestionType;
 import it.chalmers.commit.model.SignUpQuestion;
 import it.chalmers.commit.model.TicketOptionChange;
 import it.chalmers.commit.model.User;
+import it.chalmers.commit.notification.Notification;
+import it.chalmers.commit.notification.NotificationSystem;
+import it.chalmers.commit.notification.NotificationType;
 import it.chalmers.commit.view.EventView;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -118,11 +123,13 @@ public class EventController {
   private final CurrentUser currentUser;
   private final Events events;
   private final EventAccess access;
+  private final NotificationSystem notifications;
 
-  public EventController(CurrentUser currentUser, Events events) {
+  public EventController(CurrentUser currentUser, Events events, NotificationSystem notifications) {
     this.currentUser = currentUser;
     this.events = events;
     this.access = new EventAccess(events);
+    this.notifications = notifications;
   }
 
   public void register(Router router) {
@@ -181,6 +188,7 @@ public class EventController {
           User user = currentUser.of(request);
           EventBody body = request.body(EventBody.class);
           body.requireComplete();
+          List<String> admittedUserIds = new ArrayList<>();
           Event event =
               access.change(
                   request,
@@ -191,23 +199,28 @@ public class EventController {
                     if (!body.info().organizer().equals(stored.getInfo().organizer())) {
                       requireOrganizerName(user, body.info());
                     }
-                    stored.updateEvent(
-                        body.name(),
-                        body.description(),
-                        body.info(),
-                        body.ticketOptionChanges(),
-                        body.date(),
-                        body.endDate(),
-                        body.capacity(),
-                        body.signupOpens(),
-                        body.signupDeadline(),
-                        body.allocationStrategy(),
-                        LocalDateTime.now());
+                    admittedUserIds.addAll(
+                        stored.updateEvent(
+                            body.name(),
+                            body.description(),
+                            body.info(),
+                            body.ticketOptionChanges(),
+                            body.date(),
+                            body.endDate(),
+                            body.capacity(),
+                            body.signupOpens(),
+                            body.signupDeadline(),
+                            body.allocationStrategy(),
+                            LocalDateTime.now()));
                   });
+          for (String userId : admittedUserIds) {
+            notifications.notifyAdmitted(event.getName(), userId);
+          }
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
-    // Creating and publishing are separate steps, so an event starts out as a private draft.
+    // Creating and publishing are separate steps, so an event starts out as a
+    // private draft.
     router.post(
         "/api/events/{id}/publish",
         request -> {
@@ -242,18 +255,36 @@ public class EventController {
         "/api/events/{id}",
         request -> {
           User user = currentUser.of(request);
+          LocalDateTime now = LocalDateTime.now();
+          List<String> recipientIds = new ArrayList<>();
           Event event =
               events
                   .deleteOrCancel(
                       request.pathParam("id"),
-                      LocalDateTime.now(),
+                      now,
                       stored -> {
                         requireVisible(stored, user);
                         requireManagerOf(stored, user);
+                        if (stored.statusAt(now) == EventStatus.PUBLISHED) {
+                          stored
+                              .getAttendees()
+                              .forEach(entry -> recipientIds.add(entry.getUser().getId()));
+                          stored
+                              .getQueue()
+                              .forEach(entry -> recipientIds.add(entry.getUser().getId()));
+                        }
                       })
                   .orElseThrow(EventAccess::eventNotFound);
           if (event.isDraft()) {
             return Response.ok(Map.of("deleted", true));
+          }
+          for (String userId : recipientIds) {
+            notifications.notifyObserver(
+                new Notification(
+                    NotificationType.EVENT_CANCELLED,
+                    userId,
+                    event.getName() + " är inställt",
+                    "Eventet " + event.getName() + " har ställts in."));
           }
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
@@ -278,14 +309,16 @@ public class EventController {
               Optional.ofNullable(event.getBannerId())
                   .flatMap(events::banner)
                   .orElseThrow(() -> HttpException.notFound("The event has no banner"));
-          // Private, because a draft's banner is only for its organizer. The web app adds the
+          // Private, because a draft's banner is only for its organizer. The web app adds
+          // the
           // banner's ID to the URL, so a new banner is not hidden by a cached old one.
           return Response.file(banner.getContentType(), banner.getData())
               .withHeader("Cache-Control", "private, max-age=86400")
               .withHeader("X-Content-Type-Options", "nosniff");
         });
 
-    // The questions are replaced as a whole, so the organizer's form can always send all of them.
+    // The questions are replaced as a whole, so the organizer's form can always
+    // send all of them.
     router.put(
         "/api/events/{id}/questions",
         request -> {

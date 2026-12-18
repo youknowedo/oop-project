@@ -11,7 +11,11 @@ import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.KarappCode;
 import it.chalmers.commit.model.Registration;
+import it.chalmers.commit.model.RegistrationStatus;
 import it.chalmers.commit.model.User;
+import it.chalmers.commit.notification.Notification;
+import it.chalmers.commit.notification.NotificationSystem;
+import it.chalmers.commit.notification.NotificationType;
 import it.chalmers.commit.view.CheckInView;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyRegistrationView;
@@ -20,6 +24,7 @@ import it.chalmers.commit.view.RegistrationsCsv;
 import it.chalmers.commit.view.RegistrationsView;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,10 +58,13 @@ public class SignUpController {
 
   private final CurrentUser currentUser;
   private final EventAccess access;
+  private final NotificationSystem notifications;
 
-  public SignUpController(CurrentUser currentUser, Events events) {
+  public SignUpController(
+      CurrentUser currentUser, Events events, NotificationSystem notifications) {
     this.currentUser = currentUser;
     this.access = new EventAccess(events);
+    this.notifications = notifications;
   }
 
   public void register(Router router) {
@@ -72,17 +80,33 @@ public class SignUpController {
                   user,
                   stored ->
                       stored.signUp(user, body.ticketOptionId(), answers, LocalDateTime.now()));
-          return Response.created(
-              MyRegistrationView.of(event, user, LocalDateTime.now()).orElseThrow());
+          MyRegistrationView signup =
+              MyRegistrationView.of(event, user, LocalDateTime.now()).orElseThrow();
+          if (RegistrationStatus.ATTENDING.name().equals(signup.status())) {
+            notifications.notifyAdmitted(event.getName(), user.getId());
+          }
+          return Response.created(signup);
         });
 
     router.delete(
         "/api/events/{id}/signups/me",
         request -> {
           User user = currentUser.of(request);
+          List<String> admittedUserIds = new ArrayList<>();
           Event event =
               access.change(
-                  request, user, stored -> stored.cancelSignup(user, LocalDateTime.now()));
+                  request,
+                  user,
+                  stored -> admittedUserIds.addAll(stored.cancelSignup(user, LocalDateTime.now())));
+          notifications.notifyObserver(
+              new Notification(
+                  NotificationType.SIGNUP_CANCELLED,
+                  user.getId(),
+                  "Din anmälan har avbokats",
+                  "Din anmälan till " + event.getName() + " har avbokats."));
+          for (String userId : admittedUserIds) {
+            notifications.notifyAdmitted(event.getName(), userId);
+          }
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 

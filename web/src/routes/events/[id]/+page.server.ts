@@ -3,6 +3,8 @@ import { fail } from '@sveltejs/kit';
 import { ApiError, actionError, signUpsCsvUrl } from '#lib/server/api.ts';
 import {
 	closeSignUp,
+	signupReminder,
+	setSignupReminder,
 	listParticipants,
 	listSignUps,
 	markNoShow,
@@ -21,9 +23,12 @@ import type { Actions, PageServerLoad } from './$types';
 export const load = (async ({ parent, cookies }) => {
 	const { event, user } = await parent();
 	if (!user) return { signUps: undefined, canManage: false };
+	const reminder =
+		event.registrationStatus === 'upcoming' && (await signupReminder(cookies, event.id)).enabled;
 	// Everyone else who is logged in gets the nicks of the attendees instead.
 	const guestView = async () => ({
 		signUps: undefined,
+		reminder,
 		participants: await listParticipants(cookies, event.id),
 		canManage: false
 	});
@@ -31,6 +36,7 @@ export const load = (async ({ parent, cookies }) => {
 	if (event.status === 'DRAFT') return { signUps: undefined, canManage: true };
 	try {
 		return {
+			reminder,
 			signUps: await listSignUps(cookies, event.id),
 			signUpsCsvUrl: signUpsCsvUrl(dev, event.id),
 			canManage: true
@@ -42,8 +48,19 @@ export const load = (async ({ parent, cookies }) => {
 	}
 }) satisfies PageServerLoad;
 
-// Marks a guest as having paid, or not. The API only lets the event's organizers do it.
 export const actions = {
+	reminder: async ({ params, cookies, request, url }) => {
+		const data = await request.formData();
+		try {
+			await setSignupReminder(cookies, params.id, data.get('enabled') === 'true');
+		} catch (cause) {
+			const { status } = actionError(cause, currentPath(url));
+			return fail(status, {
+				reminderError: 'Det gick inte att ändra påminnelsen. Ladda om sidan och försök igen.'
+			});
+		}
+	},
+
 	paid: async ({ params, cookies, request, url }) => {
 		const data = await request.formData();
 		const userId = data.get('userId');

@@ -1,5 +1,6 @@
 package it.chalmers.commit.model;
 
+import it.chalmers.commit.persistence.NotificationSubscriptionEntity;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;
@@ -24,7 +25,8 @@ public class Database implements AutoCloseable {
           Registration.class,
           TicketOption.class,
           EventBanner.class,
-          SignUpQuestion.class);
+          SignUpQuestion.class,
+          NotificationSubscriptionEntity.class);
 
   private final SessionFactory sessionFactory;
 
