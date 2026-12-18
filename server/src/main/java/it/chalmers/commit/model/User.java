@@ -49,9 +49,19 @@ public class User {
   @Column(length = Length.LONG32)
   private String cid;
 
+  // The user's authorities in Gamma, as of the last time they were fetched. Loaded like the food
+  // preferences.
+  @ElementCollection(fetch = FetchType.EAGER)
+  @Fetch(FetchMode.SELECT)
+  @BatchSize(size = 100)
+  @CollectionTable(
+      name = "user_authorities",
+      joinColumns = @JoinColumn(name = "user_id"),
+      foreignKey = @ForeignKey(name = "user_authorities_user_id_fkey"))
+  @OrderBy
   @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private UserRole role;
+  @Column(name = "authority", nullable = false)
+  private Set<Authority> authorities = new LinkedHashSet<>();
 
   // Loaded together with the user, so it can still be read after the transaction has ended. It uses
   // a query of its own, which Users.update relies on to read the list after locking the user. When
@@ -108,7 +118,11 @@ public class User {
     this.id = id;
     this.name = name;
     this.nick = nick;
-    this.role = role;
+    if (role == UserRole.ADMIN) {
+      authorities.add(Authority.ADMIN);
+    } else if (role == UserRole.ORGANIZER) {
+      authorities.add(Authority.ORGANIZER);
+    }
     this.foodPreferences = new LinkedHashSet<>(foodPreferences);
   }
 
@@ -162,7 +176,16 @@ public class User {
   }
 
   public UserRole getRole() {
-    return this.role;
+    if (isAdmin()) {
+      return UserRole.ADMIN;
+    }
+    return authorities.contains(Authority.ORGANIZER) ? UserRole.ORGANIZER : UserRole.STUDENT;
+  }
+
+  /** Replaces the user's authorities with the ones Gamma says they have now. */
+  public void updateAuthorities(Collection<Authority> newAuthorities) {
+    authorities.clear();
+    authorities.addAll(newAuthorities);
   }
 
   /** Whether the user may create events and manage their own. */
@@ -179,7 +202,7 @@ public class User {
   }
 
   private boolean hasOrganizerRole() {
-    return getRole() == UserRole.ORGANIZER || isAdmin();
+    return getRole() != UserRole.STUDENT;
   }
 
   public Set<String> getGroups() {
@@ -193,7 +216,7 @@ public class User {
   }
 
   public boolean isAdmin() {
-    return getRole() == UserRole.ADMIN;
+    return authorities.contains(Authority.ADMIN);
   }
 
   /** Whether the user has accepted the current version of the privacy notice. */

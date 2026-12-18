@@ -88,7 +88,7 @@ Gamma at `https://auth.chalmers.it` is an OpenID Connect provider. The server us
 
 - `GET /api/login/gamma` redirects the browser to Gamma. A random `state` and PKCE verifier are kept in the `commit_gamma_login` cookie (`HttpOnly`, `SameSite=Lax`, path `/api/login/gamma`, 10 minutes).
 - Gamma redirects back to `GET /api/login/gamma/callback`. The server checks `state` against the cookie, exchanges the code at `/oauth2/token` (client secret sent with HTTP Basic), and reads `/oauth2/userinfo`.
-- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored as a `STUDENT`. The name is `given_name` and `family_name` (Gamma's `name` claim also holds the nick, so it is only a fallback), and the nick is `nickname` (or `cid`). Every later login stores both from Gamma again, and leaves the role as it is. Users cannot change either in the app. The `email` claim is also stored on every login. It is not returned by the API. So is the `cid` claim (the Chalmers ID), which [check-in](#check-in) matches against.
+- The user's ID is Gamma's `sub`, which never changes. A user seen for the first time is stored without any authorities (see [Admins and organizers](#admins-and-organizers)). The name is `given_name` and `family_name` (Gamma's `name` claim also holds the nick, so it is only a fallback), and the nick is `nickname` (or `cid`). Every later login stores both from Gamma again. Users cannot change either in the app. The `email` claim is also stored on every login. It is not returned by the API. So is the `cid` claim (the Chalmers ID), which [check-in](#check-in) matches against.
 - The address of the profile picture (`picture`) is stored at every login, because it changes when the user changes their picture. The picture itself stays at Gamma, and the browser loads it from there.
 - On success the server starts a session as for any login and redirects to `WEB_ORIGIN/`. If the user cancels or Gamma refuses, it redirects to `WEB_ORIGIN/login?gamma=failed`.
 
@@ -107,6 +107,10 @@ Without both `GAMMA_CLIENT_ID` and `GAMMA_CLIENT_SECRET` the Gamma routes do not
 ### Groups
 
 Gamma has no groups scope or claim, so groups do not come with the login. The server asks Gamma's client API (`/api/client/v1/groups/for/{sub}`, header `Authorization: pre-shared <id>:<token>`) at every Gamma login and on every `GET /api/me/groups`, and stores the names of the super groups (such as `digIT`) in `user_groups`. If Gamma cannot answer at login, the login works and the stored groups are kept. The list is empty without `GAMMA_API_KEY`, for the dev users, and for users who have not approved the client. If Gamma cannot answer, the route returns 502 and the profile page says the groups could not be fetched. Anyone with at least one stored group can create and manage events like an organizer (`User.canOrganize`), whatever their role. Someone who organizes only through their groups has to pick one of them as the event's `organizer` (`User.canOrganizeAs`), while organizers and admins can write anything.
+
+### Admins and organizers
+
+Who is an admin, and who is an organizer without being in a super group, is decided in Gamma with two authorities on our client: `admin` and `organizer`. They can be given to people, super groups or posts. The server asks `/api/client/v1/authorities/for/{sub}` with the same API key as for groups, at every Gamma login and on every `GET /api/me/groups`, and stores the ones it knows in `user_authorities`. So a change in Gamma takes effect the next time the user logs in or opens their profile. If Gamma cannot answer, or there is no `GAMMA_API_KEY`, the stored authorities are kept. The `role` in the API is derived from them: `ADMIN`, `ORGANIZER`, or `STUDENT` for neither.
 
 The API key is made when the client is created in Gamma, by choosing to generate one.
 
@@ -213,7 +217,7 @@ classDiagram
         -String id
         -String name
         -String nick
-        -Role role
+        -Set~Authority~ authorities
         -Set~String~ foodPreferences
         -String pictureUrl
     }
@@ -257,10 +261,10 @@ classDiagram
     Registrations "1" *-- "*" Registration : contains
 ```
 
-Enums: `Role` (STUDENT, ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
+Enums: `Authority` (ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLED, FINISHED), `RegistrationStatus` (ATTENDING, QUEUED, CANCELLED, NO_SHOW).
 
-- **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. No endpoint or page gives out the role: set it in the database with `update users set role = 'ADMIN' where id = '<gamma id>';`. A Gamma login leaves it as it is.
-- **An event can have several organizers.** They are users who can organize (the `ORGANIZER` or `ADMIN` role, or a group in Gamma), kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is the label guests see. When it is the name of a group in Gamma, everyone in that group is also an organizer of the event (`Event.isOrganizedBy`). They are not stored in `event_organizers`, so the access follows the stored groups and cannot be removed on the organizers page.
+- **Admins** can do everything an organizer can, and also see, edit, publish, cancel and delete other organizers' events and see who signed up. `Event.isManagedBy` holds the rule. The lifecycle rules apply to them too, so a started or cancelled event cannot be edited. Admin is the `admin` authority in Gamma (see [Admins and organizers](#admins-and-organizers)).
+- **An event can have several organizers.** They are users who can organize (the `organizer` or `admin` authority, or a group in Gamma), kept in the `event_organizers` table, and all of them can see the draft, edit, publish, cancel and delete the event and see who signed up. The creator (`events.poster_id`) is always one of them and cannot be removed. Any organizer of the event can add or remove the others. The event's `organizer` text is the label guests see. When it is the name of a group in Gamma, everyone in that group is also an organizer of the event (`Event.isOrganizedBy`). They are not stored in `event_organizers`, so the access follows the stored groups and cannot be removed on the organizers page.
 - **EventInfo** holds what an event only shows to guests: summary, category, location, organizing group, price (empty until decided), dress code, whether food is included and optional payment instructions and an optional Swish number (digits only) that the site turns into a Swish link with the amount and message filled in. None of it affects signing up.
 - **TicketOption** is one kind of ticket (name and price) that an event can offer. With ticket options, a guest picks one when signing up and the event's price is the lowest of them. Each registration keeps the chosen ticket and whether an organizer has marked it as paid.
 - **Event owns its registrations.** An event holds them in a `Registrations` object that it never hands out, so all changes go through the event. Other code asks the event, e.g. `event.signUp(user, ticketOptionId, answers, now)`.

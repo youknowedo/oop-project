@@ -7,16 +7,21 @@ set timezone = 'Europe/Stockholm';
 
 -- organizer, student and admin are the dev login's users, which the server may already have added. The
 -- others only fill up the sign-up lists.
-insert into users (id, name, nick, role) values
-    ('organizer', 'Olivia Organizer', 'Olivia', 'ORGANIZER'),
-    ('student', 'Sam Student', 'Sam', 'STUDENT'),
-    ('admin', 'Ada Admin', 'Ada', 'ADMIN'),
-    ('seed-alex', 'Alex Andersson', 'Alex', 'STUDENT'),
-    ('seed-kim', 'Kim Karlsson', 'Kim', 'STUDENT'),
-    ('seed-robin', 'Robin Berg', 'Robin', 'STUDENT'),
-    ('seed-charlie', 'Charlie Lund', 'Charlie', 'STUDENT'),
-    ('seed-noor', 'Noor Haddad', 'Noor', 'STUDENT')
+insert into users (id, name, nick) values
+    ('organizer', 'Olivia Organizer', 'Olivia'),
+    ('student', 'Sam Student', 'Sam'),
+    ('admin', 'Ada Admin', 'Ada'),
+    ('seed-alex', 'Alex Andersson', 'Alex'),
+    ('seed-kim', 'Kim Karlsson', 'Kim'),
+    ('seed-robin', 'Robin Berg', 'Robin'),
+    ('seed-charlie', 'Charlie Lund', 'Charlie'),
+    ('seed-noor', 'Noor Haddad', 'Noor')
 on conflict (id) do nothing;
+
+insert into user_authorities (user_id, authority) values
+    ('organizer', 'ORGANIZER'),
+    ('admin', 'ADMIN')
+on conflict do nothing;
 
 -- Chalmers IDs, which check-in matches kårapp QR codes against. Noor has none, like a user who has not
 -- logged in since we started storing them.
