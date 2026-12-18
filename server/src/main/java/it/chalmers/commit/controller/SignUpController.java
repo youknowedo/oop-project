@@ -67,6 +67,19 @@ public class SignUpController {
     this.notifications = notifications;
   }
 
+  /**
+   * {@code /signups.csv} is the same list as {@code /signups}, for a spreadsheet. The browser saves
+   * it as a file because of the header.
+   *
+   * <p>{@code POST /api/events/{id}/no-shows} marks everyone with a spot who was not checked in.
+   *
+   * <p>{@code PUT /api/events/{id}/signups/{userId}/paid} marks whether a guest has paid. The guest
+   * is found among the event's registrations, so the user list is not exposed to anyone who only
+   * manages this event.
+   *
+   * <p>{@code GET /api/events/{id}/participants} is who is going, for any logged-in user. Nicks
+   * only; the full list is for organizers.
+   */
   public void register(Router router) {
     router.post(
         "/api/events/{id}/signups",
@@ -110,7 +123,6 @@ public class SignUpController {
           return Response.ok(EventView.of(event, LocalDateTime.now()));
         });
 
-    // Who is going, for any logged-in user. Nicks only; the full list below is for organizers.
     router.get(
         "/api/events/{id}/participants",
         request -> {
@@ -118,8 +130,6 @@ public class SignUpController {
           return Response.ok(ParticipantView.of(access.find(request, user)));
         });
 
-    // Marks whether a guest has paid. The guest is found among the event's registrations, so the
-    // user list is not exposed to anyone who only manages this event.
     router.put(
         "/api/events/{id}/signups/{userId}/paid",
         request -> {
@@ -212,7 +222,6 @@ public class SignUpController {
           return Response.ok(RegistrationsView.of(event));
         });
 
-    // Everyone with a spot who was not checked in.
     router.post(
         "/api/events/{id}/no-shows",
         request -> {
@@ -237,7 +246,6 @@ public class SignUpController {
           return Response.ok(RegistrationsView.of(event));
         });
 
-    // The same list for a spreadsheet. The browser saves it as a file because of the header.
     router.get(
         "/api/events/{id}/signups.csv",
         request -> {

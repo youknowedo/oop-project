@@ -56,9 +56,6 @@ public enum EventStatus {
   CANCELLED,
   FINISHED;
 
-  // ABORTED: if you want to abort event while it is happening
-  //         alternative: be able to cancel event while it is happening
-
   EventStatus publish(LocalDateTime now, LocalDateTime startDate) {
     throw new IllegalStateException("Only draft events can be published");
   }
@@ -82,9 +79,8 @@ public enum EventStatus {
     return false;
   }
 
-  void validateNewStartDate(LocalDateTime now, LocalDateTime startDate) {
-    // Only published events require a future start date.
-  }
+  /** Only published events require a future start date. */
+  void validateNewStartDate(LocalDateTime now, LocalDateTime startDate) {}
 
   boolean canSignup(LocalDateTime now, LocalDateTime signupOpens, LocalDateTime signupDeadline) {
     return false;

@@ -17,7 +17,9 @@
 	let list = $derived(manageList(page.url));
 	let event = $derived(data.event);
 	let next = $derived(nextPath(page.url));
-	// The search is a link to this page with ?q=, which keeps this page and the dialog open.
+	/**
+	 * The search is a link to this page with ?q=, which keeps this page and the dialog open.
+	 */
 	// svelte-ignore state_referenced_locally
 	let adding = $state(data.query !== '');
 	const fromQuery = $derived(list === 'admin' ? '&from=admin' : '');

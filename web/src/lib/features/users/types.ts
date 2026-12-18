@@ -18,7 +18,7 @@ export interface User {
 	showInParticipantLists: boolean;
 }
 
-// Everything stored about the user, from GET /api/me/data.
+/** Everything stored about the user, from GET /api/me/data. */
 export interface MyData {
 	id: string;
 	name: string;
@@ -43,7 +43,7 @@ export interface MyData {
 	organizedEvents: { eventId: string; eventName: string; creator: boolean }[];
 }
 
-// A group the user is in according to Gamma.
+/** A group the user is in according to Gamma. */
 export interface Group {
 	name: string;
 	superGroup: string;

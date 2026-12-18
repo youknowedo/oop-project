@@ -41,7 +41,7 @@ public class SignUpQuestion {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
-  // Where the question is in the event's list. The event sets it.
+  /** Where the question is in the event's list. The event sets it. */
   @Column(nullable = false)
   private int position;
 
@@ -55,9 +55,11 @@ public class SignUpQuestion {
   @Column(nullable = false)
   private boolean required;
 
-  // Only choice questions have options. Loaded with the question, so it can be read after the
-  // transaction has ended, and in a query of its own that is shared by all questions loaded at
-  // once.
+  /**
+   * Only choice questions have options. Loaded with the question, so it can be read after the
+   * transaction has ended, and in a query of its own that is shared by all questions loaded at
+   * once.
+   */
   @ElementCollection(fetch = FetchType.EAGER)
   @Fetch(FetchMode.SELECT)
   @BatchSize(size = 100)

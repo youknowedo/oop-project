@@ -3,8 +3,10 @@ import { eventPage } from '#lib/server/event-search.ts';
 import { listAllEvents, listEvents, listHostEvents } from '#lib/server/events.ts';
 import type { RequestHandler } from './$types';
 
-// The next page of a list of events, for the "load more" button. The API checks who may see the
-// organizer's own events and the admin's list of all events.
+/**
+ * The next page of a list of events, for the "load more" button. The API checks who may see the
+ * organizer's own events and the admin's list of all events.
+ */
 export const GET = (async ({ cookies, url }) => {
 	const host = url.searchParams.has('host');
 	const admin = url.searchParams.has('admin');

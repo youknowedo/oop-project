@@ -128,10 +128,10 @@
 	}
 }
 
-/* The app's own colour tokens and element defaults. They come after shadcn's, so they win. */
+/** The app's own colour tokens and element defaults. They come after shadcn's, so they win. */
 @layer base {
 	:root {
-		/* IT section colour: https://docs.chalmers.it/stadga.pdf, §14.2. */
+		/** IT section colour: https://docs.chalmers.it/stadga.pdf, §14.2. */
 		--brand: #09cdda;
 		--brand-dark: #00666e;
 		--brand-soft: #e2f8f7;

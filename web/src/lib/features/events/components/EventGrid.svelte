@@ -1,3 +1,8 @@
+<!--
+@component
+The tags and the menu sit over the card's top corners, below its countdown banner. The menu cannot be inside the card's link.
+-->
+
 <script lang="ts">
 	import { page } from '$app/state';
 	import Check from '@lucide/svelte/icons/check';
@@ -13,18 +18,22 @@
 	import { currentPath, withNext } from '#lib/return-path.ts';
 	import EventCard from './EventCard.svelte';
 
-	// The grid of event cards that every list of events uses: the home page, the organizer's
-	// events, all events for admins and a student's sign-ups.
+	/**
+	 * The grid of event cards that every list of events uses: the home page, the organizer's
+	 * events, all events for admins and a student's sign-ups.
+	 */
 	let {
 		events,
 		manage,
 		signUps = {}
 	}: {
 		events: StudentEvent[];
-		// Says which list this is, for where the pages that change an event lead back to. The
-		// action menu is shown on every event the user can change, in any list.
+		/**
+		 * Says which list this is, for where the pages that change an event lead back to. The
+		 * action menu is shown on every event the user can change, in any list.
+		 */
 		manage?: ManageList;
-		// The user's own sign-ups by event id. They become tags on the cards.
+		/** The user's own sign-ups by event id. They become tags on the cards. */
 		signUps?: Record<string, Registration>;
 	} = $props();
 
@@ -105,8 +114,6 @@
 <div class="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3" {@attach alignBanners()}>
 	{#each events as event (event.id)}
 		{@const signUp = signUps[event.id]}
-		<!-- The tags and the menu sit over the card's top corners, below its countdown banner. The menu
-			cannot be inside the card's link. -->
 		<div class="relative grid min-w-0 grid-rows-[1fr]">
 			<EventCard {event} list={manage} />
 			<div

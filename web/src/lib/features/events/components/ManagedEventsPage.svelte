@@ -32,14 +32,14 @@
 			filters: ComponentProps<typeof EventFilters>['filters'];
 			filterError: ComponentProps<typeof EventFilters>['error'];
 		};
-		// The error from a failed form action on the page.
+		/** The error from a failed form action on the page. */
 		message?: string;
 		manage: ManageList;
-		// The title of the browser tab. The heading on the page is `title`.
+		/** The title of the browser tab. The heading on the page is `title`. */
 		pageTitle: string;
 		title: string;
 		intro?: string;
-		// Shows a button for creating an event.
+		/** Shows a button for creating an event. */
 		createLabel?: string;
 		emptyText: string;
 	} = $props();

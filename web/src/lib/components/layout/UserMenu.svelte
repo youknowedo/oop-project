@@ -8,7 +8,7 @@
 	import type { User } from '#lib/features/users/types.ts';
 
 	let { user }: { user: User } = $props();
-	// Outside the menu, which is gone before a button in it could submit the form.
+	/** Outside the menu, which is gone before a button in it could submit the form. */
 	let logout: HTMLFormElement;
 
 	let initials = $derived(

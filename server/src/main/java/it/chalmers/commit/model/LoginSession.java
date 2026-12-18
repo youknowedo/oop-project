@@ -9,16 +9,21 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
-/** One login of one user, valid until it expires or is ended. */
+/**
+ * One login of one user, valid until it expires or is ended. The table is not called "Session",
+ * which is what Hibernate calls its own.
+ */
 @Entity
-@Table(name = "login_sessions") // Not "Session", which is what Hibernate calls its own
+@Table(name = "login_sessions")
 class LoginSession {
-  // Only a hash is stored, so reading the table does not give anyone a token they can log in with.
+  /**
+   * Only a hash is stored, so reading the table does not give anyone a token they can log in with.
+   */
   @Id
   @Column(name = "token_hash", length = 64)
   private String tokenHash;
 
-  // Loaded together with the session, so it can still be read after the transaction has ended.
+  /** Loaded together with the session, so it can still be read after the transaction has ended. */
   @ManyToOne(optional = false)
   @JoinColumn(
       name = "user_id",

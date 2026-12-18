@@ -17,20 +17,27 @@
 		searching = false
 	}: {
 		events: StudentEvent[];
-		// The user's own sign-ups by event id, for the tags on the cards.
+		/** The user's own sign-ups by event id, for the tags on the cards. */
 		signUps?: Record<string, Registration>;
 		hasMore: boolean;
-		// Adds the buttons for changing the events, and says which list this is.
+		/** Adds the buttons for changing the events, and says which list this is. */
 		manage?: ManageList;
 		searching?: boolean;
 	} = $props();
 
-	// The first page comes with the page itself. Both start over when a new search arrives.
+	/**
+	 * The first page comes with the page itself. Both start over when a new search arrives.
+	 */
 	let shown = $derived(events);
 	let more = $derived(hasMore);
 	let loading = $state(false);
 	let failed = $state(false);
 
+	/**
+	 * Events that were added since can push one that is already shown onto the next page.
+	 *
+	 * The answer belongs to an old search if a new one has arrived meanwhile.
+	 */
 	async function loadMore() {
 		const search = events;
 		const params = new URLSearchParams(page.url.search);
@@ -42,9 +49,7 @@
 			const response = await fetch(`${resolve('/event-pages')}?${params}`);
 			if (!response.ok) throw new Error(`Loading events failed: ${response.status}`);
 			const next: { events: StudentEvent[]; hasMore: boolean } = await response.json();
-			// The answer belongs to an old search if a new one has arrived meanwhile.
 			if (search !== events) return;
-			// Events that were added since can push one that is already shown onto the next page.
 			const ids = new Set(shown.map((event) => event.id));
 			shown = [...shown, ...next.events.filter((event) => !ids.has(event.id))];
 			more = next.hasMore;

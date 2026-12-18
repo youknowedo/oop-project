@@ -36,7 +36,7 @@
 	const background = '#1e293b';
 	let geometry = $derived(cropGeometry(image, angle, zoom));
 	let { cropWidth, cropHeight } = $derived(geometry);
-	// Reserve room for every angle so turning the photo never resizes the preview.
+	/** Reserve room for every angle so turning the photo never resizes the preview. */
 	let fit = $derived(Math.min(areaWidth, areaHeight) / Math.hypot(image.width, image.height));
 
 	onMount(() => {
@@ -76,11 +76,12 @@
 		};
 	}
 
+	/** Clicks outside center the frame. Drags inside preserve the grip point. */
 	function start(event: PointerEvent & { currentTarget: HTMLButtonElement }) {
 		if (!event.isPrimary || event.button !== 0) return;
 		event.currentTarget.setPointerCapture(event.pointerId);
 		const { x, y } = position(event);
-		// Clicking the dimmed area centres the frame there. Dragging inside keeps the grip point.
+
 		if (Math.abs(x - frame.x) > cropWidth / 2 || Math.abs(y - frame.y) > cropHeight / 2) {
 			moveTo(x, y);
 		}
@@ -117,6 +118,7 @@
 		event.preventDefault();
 	}
 
+	/** Fills gaps outside the photo and preserves transparency inside it. */
 	function apply() {
 		saving = true;
 		const canvas = document.createElement('canvas');
@@ -128,7 +130,7 @@
 		context.scale(1 / geometry.scale, 1 / geometry.scale);
 		context.translate(-frame.x, -frame.y);
 		context.rotate(geometry.radians);
-		// Fill only the gaps outside the photo, preserving transparency inside it.
+
 		context.rect(-image.width / 2, -image.height / 2, image.width, image.height);
 		context.fillStyle = background;
 		context.fill('evenodd');

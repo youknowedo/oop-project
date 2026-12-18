@@ -34,9 +34,11 @@
 	let registration = $derived(data.registration);
 	let full = $derived(event.registrationStatus === 'full');
 	let submitting = $state(false);
-	// The ticket the guest chose, or the event's single price.
+	/** The ticket the guest chose, or the event's single price. */
 	let amountToPay = $derived(registration?.ticket?.price ?? event.price);
-	// Whether the form has anything besides the button, which then gets a panel of its own.
+	/**
+	 * Whether the form has anything besides the button, which then gets a panel of its own.
+	 */
 	let boxed = $derived(
 		event.includesFood || event.questions.length > 0 || event.ticketOptions.length > 0
 	);

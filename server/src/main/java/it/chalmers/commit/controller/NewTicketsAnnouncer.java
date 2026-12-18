@@ -34,8 +34,8 @@ public class NewTicketsAnnouncer {
     scheduler.scheduleWithFixedDelay(this::announce, 0, 1, TimeUnit.MINUTES);
   }
 
+  /** Catches failures so the scheduler continues running after an error. */
   private void announce() {
-    // An exception that escapes would stop all later runs.
     try {
       List<Event> opened = events.claimSignupOpenings(LocalDateTime.now());
       if (opened.isEmpty()) {

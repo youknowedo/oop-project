@@ -25,11 +25,11 @@
 	}: {
 		errors: Record<string, string>;
 		initial: SignUpQuestion[];
-		// The questions cannot change once someone has signed up.
+		/** The questions cannot change once someone has signed up. */
 		locked?: boolean;
 	} = $props();
 
-	// One alternative per line while editing.
+	/** One alternative per line while editing. */
 	interface Draft {
 		key: number;
 		prompt: string;
@@ -51,7 +51,7 @@
 	const types = Object.keys(questionTypeLabels) as QuestionType[];
 	const hasOptions = (type: QuestionType) => type === 'SINGLE_CHOICE' || type === 'MULTIPLE_CHOICE';
 
-	// What the form sends. The server checks it again.
+	/** What the form sends. The server checks it again. */
 	let json = $derived(
 		JSON.stringify(
 			drafts.map(({ prompt, type, required, optionsText }) => ({

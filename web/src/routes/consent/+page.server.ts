@@ -6,10 +6,10 @@ import { deleteAccount, giveConsent } from '#lib/server/users.ts';
 import { currentPath, returnPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
+/** Nothing to decide for someone who has already consented. */
 export const load = (async ({ cookies, url }) => {
 	const user = await currentUser(cookies);
 	if (!user) redirect(303, loginPath(currentPath(url)));
-	// Nothing to decide for someone who has already consented.
 	if (user.noticeAccepted) redirect(303, returnPath(url, resolve('/')));
 	return { user };
 }) satisfies PageServerLoad;
@@ -19,7 +19,9 @@ export const actions = {
 		await giveConsent(cookies);
 		redirect(303, returnPath(url, resolve('/')));
 	},
-	// Refusing means not using the app, so the account that the login created is removed again.
+	/**
+	 * Refusing means not using the app, so the account that the login created is removed again.
+	 */
 	decline: async ({ cookies }) => {
 		await deleteAccount(cookies);
 		redirect(303, resolve('/'));

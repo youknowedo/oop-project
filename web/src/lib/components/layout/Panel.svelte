@@ -3,7 +3,7 @@
 	import { cn } from '#lib/utils.ts';
 	import type { ComponentProps } from 'svelte';
 
-	// A card for a whole section of a page, roomier than the default card.
+	/** A card for a whole section of a page, roomier than the default card. */
 	let { class: className, ...restProps }: ComponentProps<typeof Card.Root> = $props();
 </script>
 

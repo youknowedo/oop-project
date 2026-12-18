@@ -2,7 +2,7 @@
 	import { cn } from '#lib/utils.ts';
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	// The centered column that the pages, the header and the footer share.
+	/** The centered column that the pages, the header and the footer share. */
 	let {
 		as = 'div',
 		narrow = false,
@@ -12,9 +12,9 @@
 		...restProps
 	}: HTMLAttributes<HTMLElement> & {
 		as?: 'div' | 'section';
-		// A narrow single column, for forms and text pages.
+		/** A narrow single column, for forms and text pages. */
 		narrow?: boolean;
-		// The space above and below the content of a page.
+		/** The space above and below the content of a page. */
 		page?: boolean;
 	} = $props();
 </script>

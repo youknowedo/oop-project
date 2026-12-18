@@ -18,23 +18,27 @@
 	let video = $state<HTMLVideoElement>();
 	let stream: MediaStream | undefined;
 	let resultArea = $state<HTMLDivElement>();
-	// Goes up every time the camera is started or stopped, which ends the loop reading from it.
+	/**
+	 * Goes up every time the camera is started or stopped, which ends the loop reading from it.
+	 */
 	let session = 0;
 	let camera = $state<'off' | 'starting' | 'on'>('off');
 	let cameraError = $state('');
 	let result = $state<CheckInResult>();
 	let scanError = $state('');
 
-	// The camera reports the same code many times a second, so a code is only sent again once it has
-	// been out of view for a while. Otherwise a guest who holds their phone up would see their own
-	// check-in turn into "already checked in".
+	/**
+	 * The camera reports the same code many times a second, so a code is only sent again once it has
+	 * been out of view for a while. Otherwise a guest who holds their phone up would see their own
+	 * check-in turn into "already checked in".
+	 */
 	const REPEAT_AFTER_MS = 4000;
 	let sending = false;
 	let lastCode = '';
 	let lastSeen = 0;
 
 	let attendees = $derived(data.signUps.attendees);
-	// The same rows as on the event page.
+	/** The same rows as on the event page. */
 	let people = $derived([
 		...attendees,
 		...data.signUps.noShows.map((person) => ({ ...person, noShow: true }))
@@ -62,7 +66,7 @@
 		INVALID: 'Be gästen öppna ”Personlig QR-kod” i kårappen.'
 	};
 
-	// The time of day from a wall-clock time like 2026-12-17T19:42:10.
+	/** The time of day from a wall-clock time like 2026-12-17T19:42:10. */
 	const clock = (time: string) => time.slice(11, 16);
 	const isUnpaid = (guest: Participant) =>
 		!guest.paid && (guest.ticket ? guest.ticket.price > 0 : (data.event.price ?? 0) > 0);
@@ -107,20 +111,26 @@
 		}
 	}
 
-	// On a phone the answer is below the camera, often outside the screen.
+	/** On a phone the answer is below the camera, often outside the screen. */
 	$effect(() => {
 		if (result || scanError)
 			void tick().then(() => resultArea?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
 	});
 
+	/**
+	 * The square in the middle of the frame, which is the part the preview shows.
+	 *
+	 * The element has to be visible before iOS will play into it.
+	 *
+	 * ZXing for every browser. Safari has no BarcodeDetector, and lighter JavaScript decoders
+	 * cannot read a code as dense as the kårapp's.
+	 */
 	async function start() {
 		if (!video || camera !== 'off') return;
 		camera = 'starting';
 		cameraError = '';
 		const started = ++session;
 		try {
-			// ZXing for every browser. Safari has no BarcodeDetector, and lighter JavaScript decoders
-			// cannot read a code as dense as the kårapp's.
 			const { prepareZXingModule, readBarcodes } = await import('zxing-wasm/reader');
 			const decoder = prepareZXingModule({
 				overrides: {
@@ -142,7 +152,6 @@
 			stream = media;
 			video.srcObject = media;
 			camera = 'on';
-			// The element has to be visible before iOS will play into it.
 			await tick();
 			await video.play();
 
@@ -150,7 +159,6 @@
 			const context = canvas.getContext('2d', { willReadFrequently: true });
 			if (!context) throw new Error('No canvas');
 			while (started === session) {
-				// The square in the middle of the frame, which is the part the preview shows.
 				const side = Math.min(video.videoWidth, video.videoHeight);
 				if (side > 0) {
 					const size = Math.min(side, 1080);

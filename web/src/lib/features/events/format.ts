@@ -1,6 +1,6 @@
 import type { RegistrationStatus } from './types';
 
-// Use the same timezone during SSR and in the browser.
+/** Use the same timezone during SSR and in the browser. */
 const timeZone = 'Europe/Stockholm';
 const dateFormatter = new Intl.DateTimeFormat('sv-SE', {
 	day: 'numeric',

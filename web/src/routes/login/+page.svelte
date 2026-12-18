@@ -6,7 +6,7 @@
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
-	// Keep ?next= when posting to the login action.
+	/** Keep ?next= when posting to the login action. */
 	let next = $derived(page.url.searchParams.get('next'));
 	let action = $derived(next ? `?/login&next=${encodeURIComponent(next)}` : '?/login');
 </script>

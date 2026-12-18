@@ -21,7 +21,9 @@ import { stockholmTime } from '#lib/features/events/time.ts';
 import { api, ApiError, bannerUrl } from './api.ts';
 import { requireOrganizer } from './session.ts';
 
-// The body of POST /api/events and PUT /api/events/{id}. Times are Swedish wall-clock times.
+/**
+ * The body of POST /api/events and PUT /api/events/{id}. Times are Swedish wall-clock times.
+ */
 export interface EventBody {
 	name: string;
 	summary: string;
@@ -37,14 +39,14 @@ export interface EventBody {
 	ticketOptions: TicketOption[];
 	date: string;
 	endDate: string;
-	// Null means no cap on attendees.
+	/** Null means no cap on attendees. */
 	capacity: number | null;
 	allocationStrategy: AllocationMethod;
 	signupOpens: string | null;
 	signupDeadline: string | null;
 }
 
-// An event as the API returns it.
+/** An event as the API returns it. */
 interface ApiEvent extends Omit<
 	EventBody,
 	| 'capacity'
@@ -61,7 +63,7 @@ interface ApiEvent extends Omit<
 	status: EventStatus;
 	signupOpens: string | null;
 	signupDeadline: string;
-	// Both are left out when the event has no cap on attendees.
+	/** Both are left out when the event has no cap on attendees. */
 	capacity?: number | null;
 	availableSpots?: number | null;
 	attendeeCount: number;
@@ -78,8 +80,10 @@ export function categoryCode(label: EventCategory) {
 	return codes.find((code) => eventCategoryLabels[code] === label)!;
 }
 
+/**
+ * An event created directly through the API may have seconds, or a time that the clocks skip.
+ */
 function instant(local: string) {
-	// An event created directly through the API may have seconds, or a time that the clocks skip.
 	const minutes = local.slice(0, 16);
 	return stockholmTime(minutes) ?? new Date(minutes).toISOString();
 }
@@ -128,7 +132,7 @@ async function fetchEventList(cookies: Cookies, path: string, filters?: URLSearc
 	return (await api<ApiEvent[]>(cookies, search ? `${path}?${search}` : path)).map(toEvent);
 }
 
-// Soonest first. Includes the viewer's own drafts, if they are an organizer.
+/** Soonest first. Includes the viewer's own drafts, if they are an organizer. */
 export function listEvents(cookies: Cookies, filters?: URLSearchParams): Promise<StudentEvent[]> {
 	return fetchEventList(cookies, '/events', filters);
 }
@@ -149,7 +153,7 @@ export function listHostEvents(
 	return fetchEventList(cookies, '/me/events', filters);
 }
 
-// Every organizer's events. The API only answers admins.
+/** Every organizer's events. The API only answers admins. */
 export function listAllEvents(
 	cookies: Cookies,
 	filters?: URLSearchParams
@@ -157,8 +161,10 @@ export function listAllEvents(
 	return fetchEventList(cookies, '/admin/events', filters);
 }
 
-// For the host pages about one event. Organizers get the events they organize and admins get any
-// event. An event the user cannot manage answers 404, like one that does not exist.
+/**
+ * For the host pages about one event. Organizers get the events they organize and admins get any
+ * event. An event the user cannot manage answers 404, like one that does not exist.
+ */
 export async function requireManagedEvent(
 	cookies: Cookies,
 	url: URL,
@@ -171,8 +177,10 @@ export async function requireManagedEvent(
 	return event;
 }
 
-// For the host pages that change one event. Drafts, and published events that have not started,
-// can be edited, and also deleted or cancelled.
+/**
+ * For the host pages that change one event. Drafts, and published events that have not started,
+ * can be edited, and also deleted or cancelled.
+ */
 export async function requireChangeableEvent(
 	cookies: Cookies,
 	url: URL,
@@ -184,7 +192,7 @@ export async function requireChangeableEvent(
 	return event;
 }
 
-// A new file replaces the banner, null removes it and undefined leaves it as it is.
+/** A new file replaces the banner, null removes it and undefined leaves it as it is. */
 export async function saveBanner(cookies: Cookies, id: string, banner: File | null | undefined) {
 	if (banner === undefined) return;
 	await api(cookies, `${eventPath(id)}/banner`, {
@@ -193,8 +201,10 @@ export async function saveBanner(cookies: Cookies, id: string, banner: File | nu
 	});
 }
 
-// The API creates a draft, which gets its banner and is then published. A draft that cannot be
-// finished is removed again, so a retry does not leave copies behind.
+/**
+ * The API creates a draft, which gets its banner and is then published. A draft that cannot be
+ * finished is removed again, so a retry does not leave copies behind.
+ */
 export async function publishEvent(
 	cookies: Cookies,
 	body: EventBody,
@@ -212,8 +222,10 @@ export async function publishEvent(
 	}
 }
 
-// Replaces all the questions. The API refuses a change once people have signed up, but accepts the
-// questions the event already has.
+/**
+ * Replaces all the questions. The API refuses a change once people have signed up, but accepts the
+ * questions the event already has.
+ */
 export async function saveQuestions(cookies: Cookies, id: string, questions: SignUpQuestion[]) {
 	const body = {
 		questions: questions.map(({ prompt, type, required, options }) => ({
@@ -242,12 +254,12 @@ export async function closeSignUp(cookies: Cookies, id: string) {
 	await api(cookies, `${eventPath(id)}/close-signup`, { method: 'POST' });
 }
 
-// Deletes a draft, but cancels a published event, which stays visible.
+/** Deletes a draft, but cancels a published event, which stays visible. */
 export async function deleteOrCancelEvent(cookies: Cookies, id: string) {
 	await api(cookies, eventPath(id), { method: 'DELETE' });
 }
 
-// Every event the current user is attending or queued for, in the API's order.
+/** Every event the current user is attending or queued for, in the API's order. */
 export async function listMySignUps(cookies: Cookies): Promise<MySignUp[]> {
 	const registrations = await api<(Registration & { event: ApiEvent })[]>(cookies, '/me/signups');
 	return registrations.map(({ event, status, queuePosition, ticket, paid }) => ({
@@ -256,8 +268,10 @@ export async function listMySignUps(cookies: Cookies): Promise<MySignUp[]> {
 	}));
 }
 
-// The current user's sign-ups by event id, for the tags on the event cards. Empty for a guest,
-// since the API only answers a logged in user.
+/**
+ * The current user's sign-ups by event id, for the tags on the event cards. Empty for a guest,
+ * since the API only answers a logged in user.
+ */
 export async function mySignUpsById(cookies: Cookies): Promise<Record<string, Registration>> {
 	try {
 		const signUps = await listMySignUps(cookies);
@@ -275,19 +289,23 @@ export async function findRegistration(
 	return signUps.find(({ event }) => event.id === eventId)?.registration;
 }
 
-// The API only answers the event's organizer.
+/** The API only answers the event's organizer. */
 export function listSignUps(cookies: Cookies, eventId: string): Promise<SignUpList> {
 	return api<SignUpList>(cookies, `${eventPath(eventId)}/signups`);
 }
 
-// The nicks of the attendees, left out for those who opted out. The API only answers a logged in
-// user.
+/**
+ * The nicks of the attendees, left out for those who opted out. The API only answers a logged in
+ * user.
+ */
 export function listParticipants(cookies: Cookies, eventId: string) {
 	return api<{ nick?: string }[]>(cookies, `${eventPath(eventId)}/participants`);
 }
 
-// The answers are the values given to each question, by question id. The ticket option is only
-// given for an event that has some.
+/**
+ * The answers are the values given to each question, by question id. The ticket option is only
+ * given for an event that has some.
+ */
 export async function signUp(
 	cookies: Cookies,
 	eventId: string,
@@ -301,7 +319,7 @@ export async function signUp(
 	await api(cookies, `${eventPath(eventId)}/signups`, { method: 'POST', body });
 }
 
-// Marks whether a guest has paid. The API only answers the event's organizers.
+/** Marks whether a guest has paid. The API only answers the event's organizers. */
 export async function setPaid(cookies: Cookies, eventId: string, userId: string, paid: boolean) {
 	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/paid`, {
 		method: 'PUT',
@@ -309,8 +327,10 @@ export async function setPaid(cookies: Cookies, eventId: string, userId: string,
 	});
 }
 
-// Marks an attendee as a no-show. The API only answers the event's organizers, and only after the
-// event has finished.
+/**
+ * Marks an attendee as a no-show. The API only answers the event's organizers, and only after the
+ * event has finished.
+ */
 export async function markNoShow(cookies: Cookies, eventId: string, userId: string) {
 	await api(cookies, `${eventPath(eventId)}/signups/${encodeURIComponent(userId)}/no-show`, {
 		method: 'POST'
@@ -323,12 +343,14 @@ export async function undoNoShow(cookies: Cookies, eventId: string, userId: stri
 	});
 }
 
-// Marks everyone with a spot who has not been checked in as a no-show.
+/** Marks everyone with a spot who has not been checked in as a no-show. */
 export async function markRemainingNoShow(cookies: Cookies, eventId: string) {
 	await api(cookies, `${eventPath(eventId)}/no-shows`, { method: 'POST' });
 }
 
-// Checks an attendee in, or takes the check-in back. Possible once the event has started.
+/**
+ * Checks an attendee in, or takes the check-in back. Possible once the event has started.
+ */
 export async function setCheckedIn(
 	cookies: Cookies,
 	eventId: string,
@@ -341,8 +363,10 @@ export async function setCheckedIn(
 	});
 }
 
-// Removes a guest, found by the ID of their registration, from the attendees or from the queue.
-// The API only lets the event's organizers do it.
+/**
+ * Removes a guest, found by the ID of their registration, from the attendees or from the queue.
+ * The API only lets the event's organizers do it.
+ */
 export async function removeGuest(
 	cookies: Cookies,
 	eventId: string,
@@ -358,12 +382,12 @@ export async function cancelSignUp(cookies: Cookies, eventId: string) {
 	await api(cookies, `${eventPath(eventId)}/signups/me`, { method: 'DELETE' });
 }
 
-// The users who can manage the event. The API only answers them and admins.
+/** The users who can manage the event. The API only answers them and admins. */
 export function listOrganizers(cookies: Cookies, eventId: string): Promise<Organizer[]> {
 	return api<Organizer[]>(cookies, `${eventPath(eventId)}/organizers`);
 }
 
-// Users who can be added as organizers and whose name or nick contains the text.
+/** Users who can be added as organizers and whose name or nick contains the text. */
 export function searchOrganizers(cookies: Cookies, text: string): Promise<Organizer[]> {
 	return api<Organizer[]>(cookies, `/organizers?q=${encodeURIComponent(text)}`);
 }
@@ -380,7 +404,7 @@ export async function removeOrganizer(cookies: Cookies, eventId: string, userId:
 	});
 }
 
-// Sends the text of a scanned QR code to the API, which checks the guest in if it can.
+/** Sends the text of a scanned QR code to the API, which checks the guest in if it can. */
 export function scanCode(cookies: Cookies, eventId: string, code: string): Promise<CheckInResult> {
 	return api<CheckInResult>(cookies, `${eventPath(eventId)}/check-ins`, {
 		method: 'POST',

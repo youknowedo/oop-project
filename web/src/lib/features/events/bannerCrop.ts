@@ -6,7 +6,10 @@ export interface CropSettings {
 	center: { x: number; y: number };
 }
 
-// The frame stays horizontal. Only manual zoom changes how much of the image it spans.
+/**
+ * The frame stays horizontal. Only manual zoom changes how much of the image it spans.
+ * Dragging stops at the rotated photo's bounding box, leaving uncovered corners visible.
+ */
 export function cropGeometry(image: ImageBitmap, angle: number, zoom: number) {
 	const radians = (angle * Math.PI) / 180;
 	const cos = Math.abs(Math.cos(radians));
@@ -15,7 +18,6 @@ export function cropGeometry(image: ImageBitmap, angle: number, zoom: number) {
 	const cropWidth = bannerWidth * scale;
 	const cropHeight = bannerHeight * scale;
 
-	// Limit dragging to the rotated photo's outer rectangle, leaving uncovered corners visible.
 	const limitX = Math.max(0, (image.width * cos + image.height * sin - cropWidth) / 2);
 	const limitY = Math.max(0, (image.width * sin + image.height * cos - cropHeight) / 2);
 	return {

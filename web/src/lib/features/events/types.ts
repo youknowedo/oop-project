@@ -18,13 +18,15 @@ export interface EventFilters {
 	sort: SortOrder;
 }
 
-// 'full' means that new sign-ups join the queue.
-// 'upcoming' means that sign-up has not opened yet.
+/**
+ * 'full' means that new sign-ups join the queue.
+ * 'upcoming' means that sign-up has not opened yet.
+ */
 export type RegistrationStatus = 'upcoming' | 'open' | 'full' | 'closed';
 export type EventStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELLED' | 'FINISHED';
 export type AllocationMethod = 'FIRST_COME_FIRST_SERVED' | 'WEIGHTED';
 
-// Mirrors EventStatus.canEdit in the server's model.
+/** Mirrors EventStatus.canEdit in the server's model. */
 export function canEditEvent(event: StudentEvent): boolean {
 	return (
 		event.status === 'DRAFT' ||
@@ -32,8 +34,10 @@ export function canEditEvent(event: StudentEvent): boolean {
 	);
 }
 
-// Whether the user can change the event: an admin can change every event, an organizer the ones
-// they organize, by name or through the organizing group. Mirrors Event.isManagedBy in the server.
+/**
+ * Whether the user can change the event: an admin can change every event, an organizer the ones
+ * they organize, by name or through the organizing group. Mirrors Event.isManagedBy in the server.
+ */
 export function canManageEvent(
 	event: StudentEvent,
 	user:
@@ -54,14 +58,14 @@ export function canManageEvent(
 	);
 }
 
-// Mirrors EventBanner in the server's model.
+/** Mirrors EventBanner in the server's model. */
 export const bannerTypes = ['image/jpeg', 'image/png', 'image/webp'];
 export const maxBannerBytes = 2 * 1024 * 1024;
-// Both the event page and the event cards display a 3:1 banner.
+/** Both the event page and the event cards display a 3:1 banner. */
 export const bannerWidth = 1200;
 export const bannerHeight = 400;
 
-// One kind of ticket. The ID is only set once the server has stored it.
+/** One kind of ticket. The ID is only set once the server has stored it. */
 export interface TicketOption {
 	id?: number;
 	name: string;
@@ -77,7 +81,7 @@ export const questionTypeLabels = {
 } as const;
 export type QuestionType = keyof typeof questionTypeLabels;
 
-// Mirrors SignUpQuestion in the server's model.
+/** Mirrors SignUpQuestion in the server's model. */
 export const maxQuestions = 20;
 export const maxPromptLength = 200;
 export const maxOptionLength = 100;
@@ -86,8 +90,10 @@ export const maxTextAnswerLength = 1000;
 export const maxScrambledAnswerLength = 100;
 export const scaleValues = ['1', '2', '3', '4', '5'];
 
-// A question the organizer asks when people sign up. Only choice questions have options. The id is
-// not set for a question that is not saved yet.
+/**
+ * A question the organizer asks when people sign up. Only choice questions have options. The id is
+ * not set for a question that is not saved yet.
+ */
 export interface SignUpQuestion {
 	id?: number;
 	prompt: string;
@@ -109,28 +115,28 @@ export interface StudentEvent {
 	organizer: string;
 	price: number | null;
 	registrationStatus: RegistrationStatus;
-	// Both are null when the event has no cap on attendees.
+	/** Both are null when the event has no cap on attendees. */
 	capacity: number | null;
 	allocationStrategy: AllocationMethod;
 	spotsLeft: number | null;
 	attendeeCount: number;
-	// Null when sign-up opens as soon as the event is published.
+	/** Null when sign-up opens as soon as the event is published. */
 	registrationOpens: string | null;
 	registrationDeadline: string;
 	dressCode: string;
 	includesFood: boolean;
-	// When there are ticket options, the price above is the lowest of them.
+	/** When there are ticket options, the price above is the lowest of them. */
 	ticketOptions: (TicketOption & { id: number })[];
 	paymentInstructions?: string;
-	// Digits only. Lets guests open Swish with the amount and message filled in.
+	/** Digits only. Lets guests open Swish with the amount and message filled in. */
 	swishNumber?: string;
 	bannerUrl?: string;
 	questions: SignUpQuestion[];
-	// The ids of the users who organize the event.
+	/** The ids of the users who organize the event. */
 	organizerIds: string[];
 }
 
-// The current user's own sign-up. The queue position is only set while queued.
+/** The current user's own sign-up. The queue position is only set while queued. */
 export interface Registration {
 	status: 'ATTENDING' | 'QUEUED';
 	queuePosition?: number;
@@ -138,15 +144,15 @@ export interface Registration {
 	paid: boolean;
 }
 
-// An event the current user is attending or queued for.
+/** An event the current user is attending or queued for. */
 export interface MySignUp {
 	event: StudentEvent;
 	registration: Registration;
 }
 
-// One person on an organizer's sign-up list.
+/** One person on an organizer's sign-up list. */
 export interface Participant {
-	// The ID of the registration, which is what removing a guest goes by.
+	/** The ID of the registration, which is what removing a guest goes by. */
 	registrationId: string;
 	userId: string;
 	userName: string;
@@ -154,37 +160,41 @@ export interface Participant {
 	ticket?: TicketOption;
 	paid: boolean;
 	checkedIn: boolean;
-	// Set by the event page for the people in SignUpList.noShows.
+	/** Set by the event page for the people in SignUpList.noShows. */
 	noShow?: boolean;
 	foodPreferences: string[];
-	// The values they gave, by question id. A question they did not answer is left out.
+	/** The values they gave, by question id. A question they did not answer is left out. */
 	answers: Record<string, string[]>;
 }
 
-// What the API answered to a scanned QR code. The guest is missing if the code led to no sign-up.
+/**
+ * What the API answered to a scanned QR code. The guest is missing if the code led to no sign-up.
+ */
 export interface CheckInResult {
 	outcome: 'CHECKED_IN' | 'ALREADY_CHECKED_IN' | 'QUEUED' | 'NOT_SIGNED_UP' | 'EXPIRED' | 'INVALID';
 	guest?: Participant;
-	// When the guest was checked in, as a Swedish wall-clock time.
+	/** When the guest was checked in, as a Swedish wall-clock time. */
 	checkedInAt?: string;
 }
 
-// The queue is in the order people will get a spot.
+/** The queue is in the order people will get a spot. */
 export interface SignUpList {
 	attendees: Participant[];
-	// Had a spot, but were marked as not having shown up.
+	/** Had a spot, but were marked as not having shown up. */
 	noShows: Participant[];
 	queue: Participant[];
 	questions: SignUpQuestion[];
 }
 
-// A user who can manage an event, or who can be added to it.
+/** A user who can manage an event, or who can be added to it. */
 export interface Organizer {
 	id: string;
 	name: string;
 	nick: string;
-	// The one who created the event. They cannot be removed.
+	/** The one who created the event. They cannot be removed. */
 	creator: boolean;
-	// The organizing group, if they organize the event by being in it. They cannot be removed either.
+	/**
+	 * The organizing group, if they organize the event by being in it. They cannot be removed either.
+	 */
 	group: string | null;
 }

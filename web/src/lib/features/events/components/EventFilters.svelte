@@ -1,3 +1,10 @@
+<!--
+@component
+At the far end, so that the search field stays put when the reset button comes and goes.
+
+Hidden with CSS, so that the dates are still sent with the search.
+-->
+
 <script lang="ts">
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import ArrowDown01 from '@lucide/svelte/icons/arrow-down-0-1';
@@ -19,7 +26,7 @@
 	let { filters, error, action }: { filters: EventFilters; error: string; action: string } =
 		$props();
 	const id = $props.id();
-	// The select cannot hold an empty value, so "all categories" needs one of its own.
+	/** The select cannot hold an empty value, so "all categories" needs one of its own. */
 	const allCategories = 'ALL';
 	const categoryOptions = { [allCategories]: 'Alla kategorier', ...eventCategoryLabels };
 	const sortIcons: Record<SortOrder, typeof ArrowDownAZ> = {
@@ -30,16 +37,19 @@
 		'price-asc': ArrowDown01,
 		'price-desc': ArrowDown10
 	};
-	// A square button with one icon: the last child is the chevron, which is hidden.
+	/** A square button with one icon: the last child is the chevron, which is hidden. */
 	const iconTrigger =
 		'size-11 justify-center bg-card p-0 data-[size=default]:h-11 [&>svg:last-child]:hidden';
 	let form: HTMLFormElement;
+	/** Form responses must preserve newer edits that are still waiting to submit. */
 	let values = $state(untrack(() => ({ ...filters })));
 	let SortIcon = $derived(sortIcons[values.sort]);
-	// The dates start hidden, unless the search already uses them.
+	/** The dates start hidden, unless the search already uses them. */
 	let showDates = $state(untrack(() => Boolean(filters.from || filters.to)));
 	let searchTimer: ReturnType<typeof setTimeout> | undefined;
-	// What the last request asked for, so that changing something and back again sends nothing.
+	/**
+	 * What the last request asked for, so that changing something and back again sends nothing.
+	 */
 	let requested = untrack(() => JSON.stringify(filters));
 
 	function cancelPendingSearch() {
@@ -54,15 +64,17 @@
 		form.requestSubmit();
 	}
 
-	// Every change restarts the wait, so changes made in quick succession share one request.
+	/**
+	 * Every change restarts the wait, so changes made in quick succession share one request.
+	 */
 	function scheduleSearch() {
 		cancelPendingSearch();
 		searchTimer = setTimeout(submitFilters, 700);
 	}
 
+	/** The hidden input must have the new value before the form is read. */
 	async function selectCategory(value: string) {
 		values.category = value === allCategories ? '' : value;
-		// The hidden input must have the new value before the form is read.
 		await tick();
 		scheduleSearch();
 	}
@@ -73,7 +85,7 @@
 		scheduleSearch();
 	}
 
-	// There is no submit button, so Enter has to be handled here.
+	/** There is no submit button, so Enter has to be handled here. */
 	function submitOnEnter(event: KeyboardEvent) {
 		if (event.key !== 'Enter' || event.isComposing) return;
 		event.preventDefault();
@@ -82,7 +94,6 @@
 
 	beforeNavigate(cancelPendingSearch);
 	afterNavigate(({ type }) => {
-		// Form responses can arrive while a newer edit is still waiting to submit.
 		if (type !== 'form') {
 			values = { ...filters };
 			requested = JSON.stringify(filters);
@@ -134,7 +145,6 @@
 			placeholder="Namn, plats eller beskrivning"
 			aria-label="Sök event"
 		/>
-		<!-- At the far end, so that the search field stays put when the reset button comes and goes. -->
 		<div class="ml-auto flex gap-3">
 			{#if filters.q || filters.category || filters.from || filters.to || filters.sort !== defaultSort}
 				<Button
@@ -174,7 +184,6 @@
 		</div>
 	</div>
 	{#each [['from', 'Från datum'], ['to', 'Till datum']] as const as [name, label] (name)}
-		<!-- Hidden with CSS, so that the dates are still sent with the search. -->
 		<div
 			id="{id}-{name}-field"
 			class={['col-span-full grid gap-1.5 min-[421px]:col-span-1', !showDates && 'hidden']}

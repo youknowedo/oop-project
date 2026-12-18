@@ -40,10 +40,15 @@ import java.util.concurrent.ScheduledExecutorService;
 /** Starts the server. Settings come from environment variables, see {@link Settings}. */
 public class Main {
 
+  /**
+   * Logins from an earlier run with the dev login on must not keep working.
+   *
+   * <p>Event times are Swedish wall-clock times without a zone, so "now" has to be Swedish time
+   * too, also when the machine runs on UTC.
+   *
+   * <p>A single background thread sends emails so requests never wait for the mail server.
+   */
   public static void main(String[] args) throws IOException {
-    // Event times are Swedish wall-clock times without a zone, so "now" has to be
-    // Swedish time too,
-    // also when the machine runs on UTC.
     TimeZone.setDefault(TimeZone.getTimeZone("Europe/Stockholm"));
     Settings settings = Settings.fromEnvironment();
 
@@ -69,7 +74,6 @@ public class Main {
             System.out.println(notification.type() + " -> " + notification.recipientUserId()));
 
     String devStudentEmail = System.getenv("DEV_STUDENT_EMAIL");
-    // Emails are sent here, one at a time, so no request waits for the mail server.
     ExecutorService emails =
         Executors.newSingleThreadExecutor(
             task -> {
@@ -121,7 +125,6 @@ public class Main {
       devLogin.register(router);
       System.out.println("DEV_LOGIN is on: anyone can log in as a dev user without a password");
     } else {
-      // Logins from an earlier run with the dev login on must not keep working.
       loginSessions.endAllFor(DevLoginController.USER_IDS);
     }
 

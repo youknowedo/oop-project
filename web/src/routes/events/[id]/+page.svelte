@@ -1,3 +1,12 @@
+<!--
+@component
+An event without a banner gets the same placeholder as its card. The countdown, when there is one, is joined to the bottom of the banner.
+
+Leaving goes through the sign-up page's cancel action, which brings you back here.
+
+Attendees and queue, for a spreadsheet. The file name comes from the server.
+-->
+
 <script lang="ts">
 	import * as Table from '#lib/components/ui/table/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
@@ -46,9 +55,11 @@
 	let savingReminder = $state(false);
 	let here = $derived(currentPath(page.url));
 	let cancelled = $derived(event.status === 'CANCELLED');
-	// People can leave until the event starts.
+	/** People can leave until the event starts. */
 	let canLeave = $derived(Date.parse(event.startsAt) > Date.now());
-	// Check-in opens an hour before the start. Mirrors Event.checkIn in the server's model.
+	/**
+	 * Check-in opens an hour before the start. Mirrors Event.checkIn in the server's model.
+	 */
 	let takesAttendance = $derived(
 		(event.status === 'PUBLISHED' || event.status === 'FINISHED') &&
 			Date.parse(event.startsAt) - 60 * 60 * 1000 <= Date.now()
@@ -67,8 +78,6 @@
 	<Button variant="link" class="mb-8 h-auto px-0 text-(--ui-muted)" href={`${resolve('/')}#events`}
 		><ArrowLeft size={17} />Alla event</Button
 	>
-	<!-- An event without a banner gets the same placeholder as its card. The countdown, when there is
-	one, is joined to the bottom of the banner. -->
 	<div class="mb-8 overflow-hidden rounded-xl border">
 		{#if event.bannerUrl}
 			<img class="aspect-3/1 w-full object-cover" src={event.bannerUrl} alt="" />
@@ -140,7 +149,6 @@
 			{:else}
 				<div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
 					{#if data.registration}
-						<!-- Leaving goes through the sign-up page's cancel action, which brings you back here. -->
 						{#if canLeave}
 							<form
 								method="POST"
@@ -346,7 +354,6 @@
 								><ScanQrCode />Skanna</Button
 							>
 						{/if}
-						<!-- Attendees and queue, for a spreadsheet. The file name comes from the server. -->
 						<Button variant="outline" size="sm" href={data.signUpsCsvUrl} download
 							>Exportera som CSV</Button
 						>

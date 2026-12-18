@@ -4,9 +4,9 @@ import { listSignUps, requireManagedEvent, scanCode } from '#lib/server/events.t
 import { currentPath } from '#lib/return-path.ts';
 import type { Actions, PageServerLoad } from './$types';
 
+/** Mirrors when Event.checkIn in the server's model allows it. */
 export const load = (async ({ params, cookies, url }) => {
 	const event = await requireManagedEvent(cookies, url, params.id);
-	// Mirrors when Event.checkIn in the server's model allows it.
 	if (event.status !== 'PUBLISHED' || Date.parse(event.startsAt) - 60 * 60 * 1000 > Date.now())
 		error(409, 'Incheckningen öppnar en timme innan eventet börjar.');
 	return { event, signUps: await listSignUps(cookies, event.id) };

@@ -16,8 +16,10 @@ import {
 import { localDateTime, stockholmTime } from '#lib/features/events/time.ts';
 import { categoryCode, type EventBody } from './events.ts';
 
-// The questions come as JSON in one form field, from the questions editor. Returns undefined if
-// they are not valid. Mirrors SignUpQuestion in the server's model, which checks them again.
+/**
+ * The questions come as JSON in one form field, from the questions editor. Returns undefined if
+ * they are not valid. Mirrors SignUpQuestion in the server's model, which checks them again.
+ */
 function parseQuestions(raw: string): SignUpQuestion[] | undefined {
 	let list: unknown;
 	try {
@@ -57,6 +59,11 @@ function parseQuestions(raw: string): SignUpQuestion[] | undefined {
 	return questions;
 }
 
+/**
+ * Questions cannot change once someone has signed up.
+ *
+ * Empty when sign-up closes at the start, so the deadline follows a new start time.
+ */
 export function eventFormValues(event: StudentEvent) {
 	return {
 		title: event.title,
@@ -69,7 +76,6 @@ export function eventFormValues(event: StudentEvent) {
 		dressCode: event.dressCode,
 		startsAt: localDateTime(event.startsAt),
 		endsAt: localDateTime(event.endsAt),
-		// Empty when sign-up closes at the start, so the deadline follows a new start time.
 		signupOpens: event.registrationOpens ? localDateTime(event.registrationOpens) : '',
 		signupDeadline:
 			event.registrationDeadline === event.startsAt
@@ -87,7 +93,6 @@ export function eventFormValues(event: StudentEvent) {
 		})),
 		bannerUrl: event.bannerUrl,
 		questions: event.questions,
-		// Questions cannot change once someone has signed up.
 		hasSignUps: event.attendeeCount > 0
 	};
 }
@@ -96,20 +101,35 @@ export type EventFormValues = Omit<ReturnType<typeof eventFormValues>, 'category
 	category: string;
 };
 
-// A row of ticket fields, as typed. The ID is empty for a new ticket option.
+/** A row of ticket fields, as typed. The ID is empty for a new ticket option. */
 export interface TicketRow {
 	id: string;
 	name: string;
 	price: string;
 }
 
-// The ticket fields come in as parallel lists, one entry per row.
+/** The ticket fields come in as parallel lists, one entry per row. */
 function ticketRows(data: FormData): TicketRow[] {
 	const list = (name: string) => data.getAll(name).map((value) => String(value).trim());
 	const [ids, names, prices] = [list('ticketId'), list('ticketName'), list('ticketPrice')];
 	return names.map((name, index) => ({ id: ids[index] ?? '', name, price: prices[index] ?? '' }));
 }
 
+/**
+ * A row left completely empty is ignored.
+ *
+ * The API stores both as 32-bit integers.
+ *
+ * Empty means the price is not decided yet, which is not the same as 0 (free).
+ *
+ * Empty means no cap on attendees.
+ *
+ * Empty opens sign-up as soon as the event is published.
+ *
+ * Empty keeps sign-up open until the event starts. A past time closes it right away.
+ *
+ * A file input that was left empty still sends an empty file.
+ */
 export function validateEventForm(data: FormData, original?: StudentEvent) {
 	const field = (name: string) => {
 		const value = data.get(name);
@@ -160,7 +180,6 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		return invalid(
 			`Kontrollera frågorna: varje fråga behöver en text, och val-frågor behöver 2–${maxOptions} olika alternativ. Högst ${maxQuestions} frågor.`
 		);
-	// A file input that was left empty still sends an empty file.
 	const upload = data.get('banner');
 	const file = upload instanceof File && upload.size > 0 ? upload : undefined;
 	if (file && (!bannerTypes.includes(file.type) || file.size > maxBannerBytes))
@@ -172,21 +191,16 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 		return invalid('Ange giltiga tider i svensk tid. Eventet måste sluta efter att det börjar.');
 	}
 	if (Date.parse(startsAt) <= Date.now()) return invalid('Välj en starttid i framtiden.');
-	// Empty keeps sign-up open until the event starts. A past time closes it right away.
 	const deadline = values.signupDeadline ? stockholmTime(values.signupDeadline) : undefined;
 	if (values.signupDeadline && !deadline) return invalid('Ange en giltig tid för sista anmälan.');
 	if (deadline && Date.parse(deadline) >= Date.parse(startsAt))
 		return invalid('Sista anmälan måste vara före att eventet börjar.');
-	// Empty opens sign-up as soon as the event is published.
 	const opens = values.signupOpens ? stockholmTime(values.signupOpens) : undefined;
 	if (values.signupOpens && !opens) return invalid('Ange en giltig tid för när anmälan öppnar.');
 	if (opens && Date.parse(opens) >= Date.parse(deadline ?? startsAt))
 		return invalid('Anmälan måste öppna före sista anmälan.');
-	// Empty means no cap on attendees.
 	const capacity = values.capacity === '' ? null : Number(values.capacity);
-	// Empty means the price is not decided yet, which is not the same as 0 (free).
 	const price = values.price === '' ? null : Number(values.price);
-	// The API stores both as 32-bit integers.
 	const maxNumber = 2_147_483_647;
 	if (
 		capacity !== null &&
@@ -198,7 +212,6 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	if (price !== null && (!Number.isSafeInteger(price) || price < 0 || price > maxNumber))
 		return invalid('Ange priset i hela kronor, minst 0, eller lämna fältet tomt.');
 
-	// A row left completely empty is ignored.
 	const tickets = values.ticketOptions.filter((row) => row.name || row.price);
 	if (tickets.some((row) => !row.name || row.name.length > 120))
 		return invalid('Varje biljett behöver ett namn på högst 120 tecken.');

@@ -20,7 +20,7 @@ import java.util.Optional;
  */
 public class Router implements HttpHandler {
 
-  // Larger than any file a handler accepts, so the handler can explain its own limit.
+  /** Larger than any file a handler accepts, so the handler can explain its own limit. */
   private static final int MAX_BODY_BYTES = 3 * 1024 * 1024;
 
   private record Route(String method, List<String> segments, Handler handler) {}
@@ -54,6 +54,12 @@ public class Router implements HttpHandler {
     }
   }
 
+  /**
+   * The model rejects changes that are not allowed right now, for example signing up late.
+   *
+   * <p>The model rejects bad input this way, for example a blank name. A NullPointerException is a
+   * bug and ends up as a 500 below, so handlers check for missing fields themselves.
+   */
   private Response respond(HttpExchange exchange) throws IOException {
     String method = exchange.getRequestMethod();
     List<String> path = split(exchange.getRequestURI().getPath());
@@ -84,11 +90,8 @@ public class Router implements HttpHandler {
       } catch (HttpException e) {
         return error(e.status(), e.getMessage());
       } catch (IllegalArgumentException e) {
-        // The model rejects bad input this way, for example a blank name. A NullPointerException
-        // is a bug and ends up as a 500 below, so handlers check for missing fields themselves.
         return error(400, e.getMessage());
       } catch (IllegalStateException e) {
-        // The model rejects changes that are not allowed right now, for example signing up late.
         return error(409, e.getMessage());
       } catch (Exception e) {
         e.printStackTrace();

@@ -38,9 +38,10 @@ public class Users {
   /**
    * Users who can organize events and whose name or nick contains the text, in any letter case, by
    * name. A blank text matches everyone. At most {@code limit} users are returned.
+   *
+   * <p>Percent, underscore and backslash are matched as they are written.
    */
   public List<User> searchOrganizers(String text, int limit) {
-    // Percent, underscore and backslash are matched as they are written.
     String pattern =
         "%"
             + text.strip()
@@ -79,6 +80,8 @@ public class Users {
    * registrations (a freed spot goes to the next in the queue), and their access to events as an
    * organizer. Events they created stay, without a creator, since other people have signed up.
    * Returns whether there was a user with the ID.
+   *
+   * <p>Locked in ID order, so two deletions that share events cannot wait for each other.
    */
   public boolean delete(String id) {
     return database.inTransaction(
@@ -87,7 +90,6 @@ public class Users {
           if (user == null) {
             return false;
           }
-          // Locked in ID order, so two deletions that share events cannot wait for each other.
           List<String> eventIds =
               session
                   .createSelectionQuery(

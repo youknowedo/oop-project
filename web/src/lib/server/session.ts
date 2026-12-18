@@ -14,10 +14,10 @@ export async function currentUser(cookies: Cookies): Promise<User | null> {
 	}
 }
 
+/** The API refuses everything else until the user has consented. */
 export async function requireUser(cookies: Cookies, url: URL): Promise<User> {
 	const user = await currentUser(cookies);
 	if (!user) redirect(303, loginPath(currentPath(url)));
-	// The API refuses everything else until the user has consented.
 	if (!user.noticeAccepted) redirect(303, withNext(resolve('/consent'), currentPath(url)));
 	return user;
 }
@@ -34,8 +34,10 @@ export async function requireAdmin(cookies: Cookies, url: URL): Promise<User> {
 	return user;
 }
 
-// The API sets the session cookie on its own response, which only reaches the web server.
-// Copy the token into a cookie of our own so the browser keeps the session.
+/**
+ * The API sets the session cookie on its own response, which only reaches the web server.
+ * Copy the token into a cookie of our own so the browser keeps the session.
+ */
 export async function devLogin(cookies: Cookies, userId: string) {
 	const apiCookies: { token?: string; maxAge?: number } = {};
 	await api(cookies, '/dev/login', {

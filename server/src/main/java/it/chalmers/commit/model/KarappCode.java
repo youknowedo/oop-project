@@ -21,7 +21,7 @@ import java.util.Optional;
  */
 public record KarappCode(String cid, Instant expiresAt) {
 
-  // Room for the server's clock and the kår's to differ a little.
+  /** Room for the server's clock and the kår's to differ a little. */
   private static final Duration LEEWAY = Duration.ofSeconds(10);
 
   /** Reads the text of a scanned QR code, or empty if it is not a kårapp code. */

@@ -1,3 +1,8 @@
+<!--
+@component
+Every row is the same height, so the spacing is even. Övrigt is ticked by having something written next to it, so its box cannot be clicked.
+-->
+
 <script lang="ts">
 	import { Checkbox } from '#lib/components/ui/checkbox/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
@@ -5,7 +10,7 @@
 	import { foodOptions, splitFoodPreferences } from '../food.ts';
 
 	let { preferences }: { preferences: string[] } = $props();
-	// Only the starting values. After that the form is the one that knows what is ticked.
+	/** Only the starting values. After that the form is the one that knows what is ticked. */
 	// svelte-ignore state_referenced_locally
 	const split = splitFoodPreferences(preferences);
 	const options = split.options;
@@ -23,7 +28,6 @@
 				{option}
 			</Label>
 		{/each}
-		<!-- Every row is the same height, so the spacing is even. Övrigt is ticked by having something written next to it, so its box cannot be clicked. -->
 		<div class="flex h-8 items-center gap-2.5">
 			<Checkbox
 				disabled

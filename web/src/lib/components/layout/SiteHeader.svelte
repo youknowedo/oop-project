@@ -8,7 +8,7 @@
 	import Container from '#lib/components/layout/Container.svelte';
 	import UserMenu from '#lib/components/layout/UserMenu.svelte';
 
-	// Come back to this page after logging in, unless already on the login page.
+	/** Come back to this page after logging in, unless already on the login page. */
 	let loginHref = $derived(
 		withNext(
 			resolve('/login'),

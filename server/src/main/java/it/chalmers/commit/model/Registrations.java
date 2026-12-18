@@ -72,7 +72,11 @@ public class Registrations {
     return Collections.unmodifiableList(strategy.order(withStatus(RegistrationStatus.QUEUED)));
   }
 
-  /** Applies a permutation of the exact queue the organizer started editing. */
+  /**
+   * Applies a permutation of the exact queue the organizer started editing.
+   *
+   * <p>Check the whole list before changing any registration.
+   */
   void reorderQueue(List<Long> expectedOrder, List<Long> newOrder) {
     List<Registration> waiting = queue();
     List<Long> current = waiting.stream().map(Registration::getId).toList();
@@ -84,7 +88,6 @@ public class Registrations {
     for (int i = 0; i < newOrder.size(); i++) {
       positions.put(newOrder.get(i), i + 1);
     }
-    // Check the whole list before changing any registration.
     if (newOrder.size() != waiting.size() || !positions.keySet().containsAll(current)) {
       throw new IllegalArgumentException("Include every queued registration exactly once");
     }
@@ -113,7 +116,7 @@ public class Registrations {
         .findFirst();
   }
 
-  // Compare IDs, so two User objects for the same person count as one.
+  /** Compare IDs, so two User objects for the same person count as one. */
   private static boolean isFor(Registration registration, User user) {
     return registration.getUser().getId().equals(user.getId());
   }

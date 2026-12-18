@@ -122,6 +122,8 @@ public class GammaClient {
    * The groups the user is in. Empty if there is no API key, or if Gamma does not know the user as
    * one who has approved this client. Throws {@link IOException} if Gamma refuses or cannot be
    * reached.
+   *
+   * <p>Gamma answers 404 both for unknown users and for users who have not approved the client.
    */
   public List<Group> fetchGroups(UUID userId) throws IOException, InterruptedException {
     if (config.apiKey().isEmpty()) {
@@ -135,7 +137,6 @@ public class GammaClient {
             .GET()
             .build();
     HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-    // Gamma answers 404 both for unknown users and for users who have not approved the client.
     if (response.statusCode() == 404) {
       return List.of();
     }
@@ -224,10 +225,10 @@ public class GammaClient {
     return JsonParser.parseString(body(request, response)).getAsJsonObject();
   }
 
+  /** The body may name the reason, such as an expired code. It holds no secrets of ours. */
   private static String body(HttpRequest request, HttpResponse<String> response)
       throws IOException {
     if (response.statusCode() != 200) {
-      // The body may name the reason, such as an expired code. It holds no secrets of ours.
       throw new IOException(
           "Gamma answered "
               + response.statusCode()
@@ -239,8 +240,8 @@ public class GammaClient {
     return response.body();
   }
 
+  /** RFC 6749 section 2.3.1: both parts are form-encoded before they are joined. */
   private String basicAuth() {
-    // RFC 6749 section 2.3.1: both parts are form-encoded before they are joined.
     String credentials = encode(config.clientId()) + ":" + encode(config.clientSecret());
     return "Basic "
         + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));

@@ -57,13 +57,13 @@ public class GammaLoginController {
     this.webOrigin = webOrigin;
   }
 
+  /** The page to come back to is kept with the state, since Gamma only returns the state. */
   public void register(Router router) {
     router.get(
         "/api/login/gamma",
         request -> {
           String state = randomToken();
           String verifier = randomToken();
-          // The page to come back to is kept with the state, since Gamma only returns the state.
           String next =
               Base64.getUrlEncoder()
                   .withoutPadding()
@@ -79,9 +79,15 @@ public class GammaLoginController {
     router.get("/api/login/gamma/callback", this::callback);
   }
 
+  /**
+   * The picture is stored on every login, since its address changes when the picture does.
+   *
+   * <p>The name, nick and email are Gamma's to decide, so every login stores them again.
+   *
+   * <p>An error from Gamma, for example because the user pressed cancel there, fails the login.
+   */
   private Response callback(Request request) throws InterruptedException {
     if (request.queryParam("error").isPresent()) {
-      // For example the user pressed cancel at Gamma.
       return failed(request);
     }
     String[] started =
@@ -111,10 +117,8 @@ public class GammaLoginController {
 
     Optional<List<String>> groups = fetchGroups(gammaUser.id());
     Optional<Set<Authority>> authorities = fetchAuthorities(gammaUser.id());
-    // The name, nick and email are Gamma's to decide, so every login stores them again.
     users.addIfMissing(
         new User(gammaUser.id(), gammaUser.name(), gammaUser.nick(), UserRole.STUDENT, List.of()));
-    // The picture is stored on every login, since its address changes when the picture does.
     User user =
         users
             .update(

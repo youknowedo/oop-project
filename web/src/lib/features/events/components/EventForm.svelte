@@ -36,7 +36,7 @@
 		anyOrganizer?: boolean;
 	} = $props();
 	let values = $derived(form?.values ?? initial);
-	// An event keeps the organizer it has, also when another organizer of it edits it.
+	/** An event keeps the organizer it has, also when another organizer of it edits it. */
 	let organizerOptions = $derived([
 		...new Set(initial?.organizer ? [initial.organizer, ...groups] : groups)
 	]);
@@ -52,12 +52,16 @@
 	let allocationStrategy = $state<AllocationMethod>(
 		values?.allocationStrategy ?? 'FIRST_COME_FIRST_SERVED'
 	);
-	// The start decides what the other two times may be. The browser then refuses an end that is not
-	// after the start and a last sign-up time that is not before it, and the server checks the same.
+	/**
+	 * The start decides what the other two times may be. The browser then refuses an end that is not
+	 * after the start and a last sign-up time that is not before it, and the server checks the same.
+	 */
 	// svelte-ignore state_referenced_locally
 	let startsAt = $state(values?.startsAt ?? '');
 
-	// A datetime-local value moved by some minutes. The time zone does not matter for that.
+	/**
+	 * A datetime-local value moved by some minutes. The time zone does not matter for that.
+	 */
 	function shift(value: string, minutes: number) {
 		const time = value ? Date.parse(`${value}:00Z`) : NaN;
 		return Number.isNaN(time)
@@ -68,35 +72,37 @@
 	let signupOpens = $state(values?.signupOpens ?? '');
 	// svelte-ignore state_referenced_locally
 	let signupDeadline = $state(values?.signupDeadline ?? '');
-	// The current time in Sweden, in the format of a datetime-local value.
+	/** The current time in Sweden, in the format of a datetime-local value. */
 	const earliestStart = new Date()
 		.toLocaleString('sv-SE', { timeZone: 'Europe/Stockholm' })
 		.slice(0, 16)
 		.replace(' ', 'T');
 	let earliestEnd = $derived(shift(startsAt, 1));
 	let latestDeadline = $derived(shift(startsAt, -1));
-	// Sign-up must open before it closes, and before the event starts.
+	/** Sign-up must open before it closes, and before the event starts. */
 	let latestOpens = $derived(shift(signupDeadline, -1) ?? latestDeadline);
 	let earliestDeadline = $derived(shift(signupOpens, 1));
-	// The ticket rows being edited. The ID is empty for a new one, and kept for an existing one so
-	// that the people who chose it keep their choice.
+	/**
+	 * The ticket rows being edited. The ID is empty for a new one, and kept for an existing one so
+	 * that the people who chose it keep their choice.
+	 */
 	// svelte-ignore state_referenced_locally
 	let tickets = $state(values?.ticketOptions.map((row) => ({ ...row })) ?? []);
+	/** Uses native validation until JavaScript mounts the form. */
 	let eventForm: HTMLFormElement;
 	let errors = $state<Record<string, string>>({});
 	let submitted = false;
 
-	// Keep native validation without JavaScript. Once mounted we show all errors together.
 	onMount(() => {
 		eventForm.noValidate = true;
 	});
 
+	/** Shows field errors together and retains native checks for price and banner. */
 	async function validate(event: SubmitEvent) {
 		submitted = true;
 		errors = eventFieldErrors(eventForm);
 		const first = Object.keys(errors)[0];
 		if (!first) {
-			// Other controls, such as the optional price and banner, keep their native checks.
 			if (!eventForm.reportValidity()) event.preventDefault();
 			return;
 		}
@@ -105,9 +111,10 @@
 		document.getElementById(first)?.focus();
 	}
 
+	/** Waits for Svelte to update dependent fields such as end time and ticket price. */
 	async function revalidate() {
 		if (!submitted) return;
-		// Let Svelte update dependent fields such as the end time and ticket price first.
+
 		await tick();
 		errors = eventFieldErrors(eventForm);
 	}
