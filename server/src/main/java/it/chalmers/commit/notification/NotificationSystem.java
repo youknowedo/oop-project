@@ -10,10 +10,6 @@ public class NotificationSystem {
     this.observers.add(notificationObserver);
   }
 
-  public void removeObserver(NotificationObserver notificationObserver) {
-    this.observers.remove(notificationObserver);
-  }
-
   public void notifyObserver(Notification notification) {
     for (NotificationObserver observer : observers) {
       observer.onNotification(notification);
