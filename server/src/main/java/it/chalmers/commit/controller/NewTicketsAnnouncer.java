@@ -42,9 +42,8 @@ public class NewTicketsAnnouncer {
         return;
       }
       NotificationType type = NotificationType.NEW_TICKETS;
-      List<String> subscriberIds = subscriptions.findSubscriberIds(type);
       for (Event event : opened) {
-        for (String userId : subscriberIds) {
+        for (String userId : subscriptions.findSubscriberIds(event.getId())) {
           notifications.notifyObserver(
               new Notification(
                   type,

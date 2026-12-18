@@ -1,5 +1,6 @@
 package it.chalmers.commit.model;
 
+import it.chalmers.commit.persistence.NotificationSubscriptionEntity;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Function;

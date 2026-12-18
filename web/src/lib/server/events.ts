@@ -226,6 +226,14 @@ export async function saveQuestions(cookies: Cookies, id: string, questions: Sig
 	await api(cookies, `${eventPath(id)}/questions`, { method: 'PUT', body });
 }
 
+export function signupReminder(cookies: Cookies, id: string) {
+	return api<{ enabled: boolean }>(cookies, `${eventPath(id)}/signup-reminder`);
+}
+
+export function setSignupReminder(cookies: Cookies, id: string, enabled: boolean) {
+	return api(cookies, `${eventPath(id)}/signup-reminder`, { method: 'PUT', body: { enabled } });
+}
+
 export async function updateEvent(cookies: Cookies, id: string, body: EventBody) {
 	await api(cookies, eventPath(id), { method: 'PUT', body });
 }

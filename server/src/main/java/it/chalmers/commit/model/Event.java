@@ -429,6 +429,10 @@ public class Event {
     return true;
   }
 
+  boolean acceptsSignupReminder(LocalDateTime now) {
+    return !newTicketsAnnounced && isSignupUpcoming(now);
+  }
+
   /** Whether signups have not opened yet, so guests can be told when they will. */
   public boolean isSignupUpcoming(LocalDateTime now) {
     return statusAt(now) == EventStatus.PUBLISHED

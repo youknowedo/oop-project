@@ -35,7 +35,7 @@
 	import PageIntro from '#lib/components/layout/PageIntro.svelte';
 	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { PageProps } from './$types';
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	let event = $derived(data.event);
 	let here = $derived(currentPath(page.url));
 	let cancelled = $derived(event.status === 'CANCELLED');
@@ -143,6 +143,28 @@
 									>{data.registration.status === 'ATTENDING' ? 'Avanmäl mig' : 'Lämna kön'}</Button
 								>
 							</form>
+						{/if}
+					{:else if event.registrationStatus === 'upcoming'}
+						{#if data.user}
+							<form method="POST" action="?/reminder" use:enhance>
+								<input type="hidden" name="enabled" value={String(!data.reminder)} />
+								<Button type="submit" variant="outline" class="h-11"
+									>{data.reminder ? 'Ta bort påminnelsen' : 'Mejla mig när anmälan öppnar'}</Button
+								>
+								<p role="status" class="mt-2 text-sm">
+									{data.reminder ? 'Du får ett mejl när anmälan öppnar.' : ''}
+								</p>
+								{#if form && 'reminderError' in form}<p
+										role="alert"
+										class="text-sm text-destructive"
+									>
+										{form.reminderError}
+									</p>{/if}
+							</form>
+						{:else}
+							<Button variant="outline" href={withNext(resolve('/login'), here)}
+								>Logga in för att få en påminnelse</Button
+							>
 						{/if}
 					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
 						<Button class="h-11" href={resolve('/events/[id]/signup', { id: event.id })}

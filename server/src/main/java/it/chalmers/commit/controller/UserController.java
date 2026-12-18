@@ -9,7 +9,6 @@ import it.chalmers.commit.model.Events;
 import it.chalmers.commit.model.NotificationSubscriptions;
 import it.chalmers.commit.model.User;
 import it.chalmers.commit.model.Users;
-import it.chalmers.commit.notification.NotificationType;
 import it.chalmers.commit.view.EventView;
 import it.chalmers.commit.view.MyDataView;
 import it.chalmers.commit.view.MyRegistrationView;
@@ -130,25 +129,28 @@ public class UserController {
         });
 
     router.get(
-        "/api/me/notification-preferences",
+        "/api/events/{id}/signup-reminder",
         request -> {
-          String userId = currentUser.of(request).getId();
-          boolean enabled = subscriptions.isSubscribed(userId, NotificationType.NEW_TICKETS);
-          return Response.ok(new NotificationPreferences(enabled));
+          User user = currentUser.of(request);
+          var event = new EventAccess(events).find(request, user);
+          boolean enabled = subscriptions.isSubscribed(user.getId(), event.getId());
+          return Response.ok(new SignupReminder(enabled));
         });
 
     router.put(
-        "/api/me/notification-preferences",
+        "/api/events/{id}/signup-reminder",
         request -> {
-          String userId = currentUser.of(request).getId();
-          var update = request.body(UpdateNotificationPreferences.class);
-          if (update == null || update.newTickets() == null) {
-            throw HttpException.badRequest("newTickets is required");
+          User user = currentUser.of(request);
+          var event = new EventAccess(events).find(request, user);
+          var update = request.body(UpdateSignupReminder.class);
+          if (update == null || update.enabled() == null) {
+            throw HttpException.badRequest("enabled is required");
           }
 
-          subscriptions.updateSubscription(
-              userId, NotificationType.NEW_TICKETS, update.newTickets());
-          return Response.ok(new NotificationPreferences(update.newTickets()));
+          if (!subscriptions.updateSubscription(user.getId(), event.getId(), update.enabled())) {
+            throw HttpException.badRequest("Signup reminders are unavailable for this event");
+          }
+          return Response.ok(new SignupReminder(update.enabled()));
         });
   }
 
@@ -173,7 +175,7 @@ public class UserController {
     }
   }
 
-  record NotificationPreferences(boolean newTickets) {}
+  record SignupReminder(boolean enabled) {}
 
-  record UpdateNotificationPreferences(Boolean newTickets) {}
+  record UpdateSignupReminder(Boolean enabled) {}
 }

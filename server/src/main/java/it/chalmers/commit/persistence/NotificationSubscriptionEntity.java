@@ -1,6 +1,5 @@
-package it.chalmers.commit.model;
+package it.chalmers.commit.persistence;
 
-import it.chalmers.commit.notification.NotificationType;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
@@ -12,7 +11,7 @@ public class NotificationSubscriptionEntity {
 
   protected NotificationSubscriptionEntity() {}
 
-  public NotificationSubscriptionEntity(String userId, NotificationType notificationType) {
-    this.id = new NotificationSubscriptionId(userId, notificationType);
+  public NotificationSubscriptionEntity(String userId, String eventId) {
+    this.id = new NotificationSubscriptionId(userId, eventId);
   }
 }

@@ -336,7 +336,7 @@ public class Events {
   }
 
   // Locks the event's row until the transaction ends. Others that want to change it wait here.
-  private static Optional<Event> lock(Session session, String id) {
+  static Optional<Event> lock(Session session, String id) {
     return Optional.ofNullable(session.find(Event.class, id, LockMode.PESSIMISTIC_WRITE));
   }
 

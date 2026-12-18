@@ -1,10 +1,7 @@
-package it.chalmers.commit.model;
+package it.chalmers.commit.persistence;
 
-import it.chalmers.commit.notification.NotificationType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -15,15 +12,14 @@ public class NotificationSubscriptionId implements Serializable {
   @Column(name = "user_id", nullable = false, length = 255)
   private String userId;
 
-  @Enumerated(EnumType.STRING)
-  @Column(name = "notification_type", nullable = false, length = 64)
-  private NotificationType notificationType;
+  @Column(name = "event_id", nullable = false, length = 255)
+  private String eventId;
 
   protected NotificationSubscriptionId() {}
 
-  public NotificationSubscriptionId(String userId, NotificationType notificationType) {
+  public NotificationSubscriptionId(String userId, String eventId) {
     this.userId = Objects.requireNonNull(userId);
-    this.notificationType = Objects.requireNonNull(notificationType);
+    this.eventId = Objects.requireNonNull(eventId);
   }
 
   @Override
@@ -31,11 +27,11 @@ public class NotificationSubscriptionId implements Serializable {
     if (!(other instanceof NotificationSubscriptionId id)) {
       return false;
     }
-    return Objects.equals(userId, id.userId) && notificationType == id.notificationType;
+    return Objects.equals(userId, id.userId) && Objects.equals(eventId, id.eventId);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(userId, notificationType);
+    return Objects.hash(userId, eventId);
   }
 }
