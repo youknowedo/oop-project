@@ -12,6 +12,8 @@
 	import { fromQuery } from '#lib/features/events/manage.ts';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Bell from '@lucide/svelte/icons/bell';
+	import BellRing from '@lucide/svelte/icons/bell-ring';
 	import Check from '@lucide/svelte/icons/check';
 	import Clock from '@lucide/svelte/icons/clock';
 	import EllipsisVertical from '@lucide/svelte/icons/ellipsis-vertical';
@@ -148,12 +150,20 @@
 						{#if data.user}
 							<form method="POST" action="?/reminder" use:enhance>
 								<input type="hidden" name="enabled" value={String(!data.reminder)} />
-								<Button type="submit" variant="outline" class="h-11"
-									>{data.reminder ? 'Ta bort påminnelsen' : 'Mejla mig när anmälan öppnar'}</Button
+								<Button
+									type="submit"
+									size="icon"
+									class="size-11 rounded-full"
+									variant={data.reminder ? 'default' : 'outline'}
+									aria-label="Mejla mig när anmälan öppnar"
+									aria-pressed={data.reminder}
+									title={data.reminder ? 'Ta bort påminnelsen' : 'Mejla mig när anmälan öppnar'}
 								>
-								<p role="status" class="mt-2 text-sm">
-									{data.reminder ? 'Du får ett mejl när anmälan öppnar.' : ''}
-								</p>
+									{#if data.reminder}<BellRing class="size-5" aria-hidden="true" />{:else}<Bell
+											class="size-5"
+											aria-hidden="true"
+										/>{/if}
+								</Button>
 								{#if form && 'reminderError' in form}<p
 										role="alert"
 										class="text-sm text-destructive"
@@ -162,9 +172,16 @@
 									</p>{/if}
 							</form>
 						{:else}
-							<Button variant="outline" href={withNext(resolve('/login'), here)}
-								>Logga in för att få en påminnelse</Button
+							<Button
+								variant="outline"
+								size="icon"
+								class="size-11 rounded-full"
+								href={withNext(resolve('/login'), here)}
+								aria-label="Logga in för att få en påminnelse"
+								title="Logga in för att få en påminnelse"
 							>
+								<Bell class="size-5" aria-hidden="true" />
+							</Button>
 						{/if}
 					{:else if event.registrationStatus === 'open' || event.registrationStatus === 'full'}
 						<Button class="h-11" href={resolve('/events/[id]/signup', { id: event.id })}
