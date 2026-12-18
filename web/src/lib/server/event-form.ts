@@ -8,6 +8,7 @@ import {
 	maxPromptLength,
 	maxQuestions,
 	questionTypeLabels,
+	type AllocationMethod,
 	type QuestionType,
 	type SignUpQuestion,
 	type StudentEvent
@@ -59,6 +60,7 @@ function parseQuestions(raw: string): SignUpQuestion[] | undefined {
 export function eventFormValues(event: StudentEvent) {
 	return {
 		title: event.title,
+		allocationStrategy: event.allocationStrategy,
 		summary: event.summary,
 		description: event.description.join('\n'),
 		category: event.category,
@@ -116,6 +118,8 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	const questions = parseQuestions(field('questions'));
 	const values = {
 		title: field('title'),
+		allocationStrategy: (field('allocationStrategy') ||
+			'FIRST_COME_FIRST_SERVED') as AllocationMethod,
 		summary: field('summary'),
 		description: field('description'),
 		category: field('category'),
@@ -139,6 +143,8 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 	const invalid = (message: string) => fail(400, { message, values });
 	const category = eventCategories.find((item) => item === values.category);
 	if (!category) return invalid('Välj en kategori för eventet.');
+	if (!['FIRST_COME_FIRST_SERVED', 'WEIGHTED'].includes(values.allocationStrategy))
+		return invalid('Välj en giltig turordning för anmälan.');
 	for (const key of ['title', 'organizer', 'location'] as const) {
 		if (!values[key] || values[key].length > 120) {
 			return invalid('Titel, arrangör och plats måste innehålla mellan 1 och 120 tecken vardera.');
@@ -220,6 +226,7 @@ export function validateEventForm(data: FormData, original?: StudentEvent) {
 			location: values.location,
 			price,
 			capacity,
+			allocationStrategy: values.allocationStrategy as 'FIRST_COME_FIRST_SERVED' | 'WEIGHTED',
 			signupOpens: values.signupOpens || null,
 			signupDeadline: values.signupDeadline || null,
 			dressCode: values.dressCode,

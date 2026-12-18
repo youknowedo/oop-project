@@ -7,6 +7,7 @@ import {
 	type CheckInResult,
 	type EventCategory,
 	type EventCategoryCode,
+	type AllocationMethod,
 	type EventStatus,
 	type MySignUp,
 	type Organizer,
@@ -38,6 +39,7 @@ export interface EventBody {
 	endDate: string;
 	// Null means no cap on attendees.
 	capacity: number | null;
+	allocationStrategy: AllocationMethod;
 	signupOpens: string | null;
 	signupDeadline: string | null;
 }
@@ -63,6 +65,7 @@ interface ApiEvent extends Omit<
 	capacity?: number | null;
 	availableSpots?: number | null;
 	attendeeCount: number;
+	allocationStrategy: AllocationMethod;
 	signupOpen: boolean;
 	signupUpcoming: boolean;
 	bannerId?: string;
@@ -102,6 +105,7 @@ function toEvent(event: ApiEvent): StudentEvent {
 					? 'open'
 					: 'full',
 		capacity: event.capacity ?? null,
+		allocationStrategy: event.allocationStrategy,
 		spotsLeft: event.availableSpots ?? null,
 		attendeeCount: event.attendeeCount,
 		registrationOpens: event.signupOpens ? instant(event.signupOpens) : null,

@@ -90,6 +90,10 @@ public class Event {
   @Column(nullable = false)
   private EventStatus status = EventStatus.DRAFT;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "allocation_strategy", nullable = false, length = 32)
+  private AllocationMethod allocationMethod = AllocationMethod.FIRST_COME_FIRST_SERVED;
+
   // Only the ID, so the image itself is read only when someone asks for it. Null without a banner.
   @Column(name = "banner_id")
   private String bannerId;
@@ -107,8 +111,8 @@ public class Event {
   @OrderBy("id")
   private List<Registration> registrations = new ArrayList<>();
 
-  // The chosen queue rule is application configuration, not event data stored in the database.
-  private transient AllocationStrategy allocationStrategy = new FirstComeFirstServed();
+  // The weighted implementation is supplied by Events; the persisted choice is applied per event.
+  private transient AllocationStrategy weightedAllocationStrategy = new FirstComeFirstServed();
 
   // The tickets guests choose between, in the order they were added. Empty means the event has one
   // price, in info. Loaded with the event, like the registrations.
@@ -150,6 +154,36 @@ public class Event {
       LocalDateTime signupOpens,
       LocalDateTime signupDeadline,
       LocalDateTime now) {
+    this(
+        id,
+        poster,
+        name,
+        description,
+        info,
+        ticketOptions,
+        date,
+        endDate,
+        capacity,
+        signupOpens,
+        signupDeadline,
+        AllocationMethod.FIRST_COME_FIRST_SERVED,
+        now);
+  }
+
+  public Event(
+      String id,
+      User poster,
+      String name,
+      String description,
+      EventInfo info,
+      List<TicketOptionChange> ticketOptions,
+      LocalDateTime date,
+      LocalDateTime endDate,
+      Integer capacity,
+      LocalDateTime signupOpens,
+      LocalDateTime signupDeadline,
+      AllocationMethod allocationMethod,
+      LocalDateTime now) {
     this.id = requireText(id, "ID");
     this.poster = Objects.requireNonNull(poster, "Poster is required");
     this.organizers.add(poster);
@@ -163,6 +197,7 @@ public class Event {
         capacity,
         signupOpens,
         signupDeadline,
+        allocationMethod,
         now);
   }
 
@@ -185,6 +220,32 @@ public class Event {
       Integer capacity,
       LocalDateTime signupOpens,
       LocalDateTime signupDeadline,
+      LocalDateTime now) {
+    updateEvent(
+        name,
+        description,
+        info,
+        ticketOptions,
+        date,
+        endDate,
+        capacity,
+        signupOpens,
+        signupDeadline,
+        null,
+        now);
+  }
+
+  public void updateEvent(
+      String name,
+      String description,
+      EventInfo info,
+      List<TicketOptionChange> ticketOptions,
+      LocalDateTime date,
+      LocalDateTime endDate,
+      Integer capacity,
+      LocalDateTime signupOpens,
+      LocalDateTime signupDeadline,
+      AllocationMethod allocationMethod,
       LocalDateTime now) {
     EventStatus currentStatus = statusAt(now);
 
@@ -230,6 +291,9 @@ public class Event {
     this.capacity = capacity;
     this.signupOpens = signupOpens;
     this.signupDeadline = deadline;
+    if (allocationMethod != null) {
+      this.allocationMethod = allocationMethod;
+    }
     fillAvailableSpots();
   }
 
@@ -627,11 +691,20 @@ public class Event {
 
   // Made on each use, so it works on the list Hibernate has filled in.
   private Registrations registrations() {
-    return new Registrations(registrations, allocationStrategy);
+    AllocationStrategy strategy =
+        allocationMethod == AllocationMethod.WEIGHTED
+            ? weightedAllocationStrategy
+            : new FirstComeFirstServed();
+    return new Registrations(registrations, strategy);
   }
 
   void useAllocationStrategy(AllocationStrategy strategy) {
-    this.allocationStrategy = Objects.requireNonNull(strategy, "Allocation strategy is required");
+    this.weightedAllocationStrategy =
+        Objects.requireNonNull(strategy, "Allocation strategy is required");
+  }
+
+  public AllocationMethod getAllocationMethod() {
+    return allocationMethod;
   }
 
   private static void requireUserId(User user) {

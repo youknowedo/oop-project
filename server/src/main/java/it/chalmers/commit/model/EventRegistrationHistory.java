@@ -1,10 +1,5 @@
-package it.chalmers.commit.persistence;
+package it.chalmers.commit.model;
 
-import it.chalmers.commit.model.Event;
-import it.chalmers.commit.model.Events;
-import it.chalmers.commit.model.Registration;
-import it.chalmers.commit.model.RegistrationHistory;
-import it.chalmers.commit.model.User;
 import java.util.List;
 import java.util.Objects;
 

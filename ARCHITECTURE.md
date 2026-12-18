@@ -318,7 +318,7 @@ Editing a published event does not change its status. Only a draft can be delete
 
 ### Allocation (Strategy)
 
-How spots are given out is behind an interface, so the rule can change without touching the rest. The event's `Registrations` holds it as an `AllocationStrategy` object. The server uses `Weighted` for every event, set in `Main`. Planned, not implemented: letting the organizer pick a strategy per event.
+How spots are given out is behind an interface, so the rule can change without touching the rest. The event's `Registrations` holds it as an `AllocationStrategy` object. The organizer picks the rule per event. The choice is stored on the event as an `AllocationMethod`, `FIRST_COME_FIRST_SERVED` unless they choose otherwise. `Main` supplies the `Weighted` strategy through `Events`, and `Event` uses it for events set to `WEIGHTED`.
 
 ```mermaid
 classDiagram

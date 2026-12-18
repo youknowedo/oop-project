@@ -7,6 +7,7 @@ import it.chalmers.commit.controller.http.HttpException;
 import it.chalmers.commit.controller.http.Request;
 import it.chalmers.commit.controller.http.Response;
 import it.chalmers.commit.controller.http.Router;
+import it.chalmers.commit.model.AllocationMethod;
 import it.chalmers.commit.model.Event;
 import it.chalmers.commit.model.EventBanner;
 import it.chalmers.commit.model.EventCategory;
@@ -54,7 +55,8 @@ public class EventController {
       LocalDateTime endDate,
       Integer capacity,
       LocalDateTime signupOpens,
-      LocalDateTime signupDeadline) {
+      LocalDateTime signupDeadline,
+      AllocationMethod allocationStrategy) {
 
     /** Answers 400 for the fields the model needs to be present. It checks the values itself. */
     void requireComplete() {
@@ -158,6 +160,9 @@ public class EventController {
                   body.capacity(),
                   body.signupOpens(),
                   body.signupDeadline(),
+                  body.allocationStrategy() == null
+                      ? AllocationMethod.FIRST_COME_FIRST_SERVED
+                      : body.allocationStrategy(),
                   LocalDateTime.now());
           events.add(event);
           return Response.created(EventView.of(event, LocalDateTime.now()));
@@ -196,6 +201,7 @@ public class EventController {
                         body.capacity(),
                         body.signupOpens(),
                         body.signupDeadline(),
+                        body.allocationStrategy(),
                         LocalDateTime.now());
                   });
           return Response.ok(EventView.of(event, LocalDateTime.now()));
