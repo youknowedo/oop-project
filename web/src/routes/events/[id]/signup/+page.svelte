@@ -7,6 +7,7 @@
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { renderSVG } from 'uqr';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Calendar from '@lucide/svelte/icons/calendar';
@@ -20,7 +21,8 @@
 		formatPriceRange,
 		formatTime,
 		registrationLabels,
-		swishLink
+		swishLink,
+		swishQrText
 	} from '#lib/features/events/format.ts';
 	import Container from '#lib/components/layout/Container.svelte';
 	import PageTitle from '#lib/components/layout/PageTitle.svelte';
@@ -89,21 +91,40 @@
 					<PageTitle id="confirmation-heading">
 						{registration.status === 'ATTENDING' ? 'Du är anmäld!' : 'Du står i kö.'}
 					</PageTitle>
-					<p>
-						{registration.status === 'ATTENDING'
-							? 'Din plats är bokad.'
-							: `Din köplats är ${registration.queuePosition}. Du får en plats om någon framför dig avanmäler sig.`}
-					</p>
+					{#if registration.status === 'QUEUED'}<p>
+							Din köplats är {registration.queuePosition}. Du får en plats om någon framför dig
+							avanmäler sig.
+						</p>{/if}
 					{#if registration.ticket}<p>
 							Biljett: <strong class="font-medium">{registration.ticket.name}</strong>,
 							{formatPrice(registration.ticket.price)}.
 							{#if registration.paid}Betalningen är registrerad.{/if}
 						</p>{/if}
-					{#if event.swishNumber && amountToPay && !registration.paid}
-						<Button class="h-11 px-5" href={swishLink(event.swishNumber, amountToPay, event.title)}
+					{#if event.swishNumber && amountToPay && registration.status === 'ATTENDING' && !registration.paid}
+						{@const qr = renderSVG(swishQrText(event.swishNumber, amountToPay, event.title), {
+							border: 4
+						})}
+						<figure class="hidden justify-items-center gap-4 md:grid">
+							<img
+								class="size-48 rounded-lg border bg-white"
+								src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qr)}`}
+								alt={`QR-kod för att betala ${formatPrice(amountToPay)} med Swish`}
+							/>
+							<figcaption class="text-sm text-(--ui-muted)">
+								Skanna koden i Swish-appen eller
+								<a
+									class="text-(--ink) underline underline-offset-4"
+									href={swishLink(event.swishNumber, amountToPay, event.title)}
+									>betala på den här enheten</a
+								>.
+							</figcaption>
+						</figure>
+						<Button
+							class="h-11 px-5 md:hidden"
+							href={swishLink(event.swishNumber, amountToPay, event.title)}
 							>Betala {formatPrice(amountToPay)} med Swish</Button
 						>
-					{:else if event.paymentInstructions && !registration.paid}
+					{:else if event.paymentInstructions && registration.status === 'ATTENDING' && !registration.paid}
 						<Panel class="w-full text-left">
 							<h2 class="mb-1 text-sm font-medium">Så betalar du</h2>
 							<p class="text-sm whitespace-pre-line">{event.paymentInstructions}</p>
