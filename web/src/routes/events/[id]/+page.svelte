@@ -2,7 +2,7 @@
 	import * as Table from '#lib/components/ui/table/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
-	import { Toggle, toggleVariants } from '#lib/components/ui/toggle/index.ts';
+	import { Toggle } from '#lib/components/ui/toggle/index.ts';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
 	import { cn } from '#lib/utils.ts';
 	import { enhance } from '$app/forms';
@@ -38,6 +38,8 @@
 	import PageIntro from '#lib/components/layout/PageIntro.svelte';
 	import { currentPath, withNext } from '#lib/return-path.ts';
 	import type { PageProps } from './$types';
+	const eventIconButton = cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'size-11');
+
 	let { data, form }: PageProps = $props();
 	let event = $derived(data.event);
 	let reminder = $derived(data.reminder ?? false);
@@ -168,6 +170,8 @@
 							>
 								<input type="hidden" name="enabled" value={String(!data.reminder)} />
 								<Toggle
+									variant="outline"
+									class={eventIconButton}
 									type="submit"
 									bind:pressed={reminder}
 									disabled={savingReminder}
@@ -187,7 +191,7 @@
 							</form>
 						{:else}
 							<a
-								class={toggleVariants()}
+								class={eventIconButton}
 								href={withNext(resolve('/login'), here)}
 								aria-label="Logga in för att få en påminnelse"
 								title="Logga in för att få en påminnelse"
@@ -217,10 +221,7 @@
 					{#if data.canManage}
 						{@const list = data.user?.role === 'ADMIN' ? 'admin' : 'host'}
 						<DropdownMenu.Root>
-							<DropdownMenu.Trigger
-								class={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'size-11')}
-								aria-label="Fler åtgärder"
-							>
+							<DropdownMenu.Trigger class={eventIconButton} aria-label="Fler åtgärder">
 								<EllipsisVertical size={18} />
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="start" class="min-w-56">
