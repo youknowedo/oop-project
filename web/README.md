@@ -13,9 +13,10 @@ pnpm dev
 
 Frontend behöver Java-servern på `http://localhost:8080` (eller adressen i `API_URL`). Starta den enligt [projektets README](../README.md#starta-java-servern).
 
-Öppna http://localhost:5173. På Windows kan du använda `pnpm.cmd`; om pnpm inte är globalt installerat kan du använda `corepack pnpm`.
+Öppna http://localhost:5173. På Windows kan du använda `pnpm.cmd`; om pnpm inte är globalt installerat kan du använda `corepack pnpm@12.18.0`.
 
 ```bash
+pnpm format:check
 pnpm check
 pnpm build
 ```
