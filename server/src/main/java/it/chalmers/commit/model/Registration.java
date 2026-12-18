@@ -172,10 +172,6 @@ public class Registration {
     this.checkedInAt = null;
   }
 
-  public LocalDateTime getCreatedAt() {
-    return createdAt;
-  }
-
   boolean isActive() {
     return status == RegistrationStatus.QUEUED || status == RegistrationStatus.ATTENDING;
   }

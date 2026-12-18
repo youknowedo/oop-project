@@ -1,5 +1,4 @@
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
-import { resolve } from '$app/paths';
 import type { ManageList } from '#lib/features/events/manage.ts';
 import { atEvent, currentPath, returnPath } from '#lib/return-path.ts';
 import { actionError } from './api.ts';
