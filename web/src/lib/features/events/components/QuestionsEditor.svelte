@@ -8,6 +8,7 @@
 	import { Label } from '#lib/components/ui/label/index.ts';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
+	import EventField from './EventField.svelte';
 	import {
 		maxOptionLength,
 		maxPromptLength,
@@ -18,9 +19,11 @@
 	} from '../types.ts';
 
 	let {
+		errors,
 		initial,
 		locked = false
 	}: {
+		errors: Record<string, string>;
 		initial: SignUpQuestion[];
 		// The questions cannot change once someone has signed up.
 		locked?: boolean;
@@ -85,31 +88,44 @@
 	<input type="hidden" name="questions" value={json} />
 	{#each drafts as draft, index (draft.key)}
 		<div class="grid gap-3 rounded-lg border p-3.5">
-			<div class="grid content-start gap-2">
-				<Label for={`question-${draft.key}`}>Fråga {index + 1}</Label>
-				<Input
-					id={`question-${draft.key}`}
-					class="h-11"
-					maxlength={maxPromptLength}
-					bind:value={draft.prompt}
-					disabled={locked}
-					required
-				/>
-			</div>
-			<div class="grid gap-3 sm:grid-cols-2">
-				<div class="grid content-start gap-2">
-					<Label for={`type-${draft.key}`}>Typ av svar</Label>
-					<NativeSelect.Root
-						id={`type-${draft.key}`}
-						class="w-full [&>select]:h-11"
-						bind:value={draft.type}
+			<EventField
+				id={`question-${draft.key}`}
+				label={`Fråga ${index + 1}`}
+				missing="Skriv frågan som deltagarna ska svara på."
+				{errors}
+				required={!locked}
+			>
+				{#snippet children(field)}
+					<Input
+						{...field}
+						class="h-11"
+						maxlength={maxPromptLength}
+						bind:value={draft.prompt}
 						disabled={locked}
-					>
-						{#each types as type (type)}<NativeSelect.Option value={type}
-								>{questionTypeLabels[type]}</NativeSelect.Option
-							>{/each}
-					</NativeSelect.Root>
-				</div>
+					/>
+				{/snippet}
+			</EventField>
+			<div class="grid gap-3 sm:grid-cols-2">
+				<EventField
+					id={`type-${draft.key}`}
+					label="Typ av svar"
+					missing="Välj hur deltagarna ska svara."
+					{errors}
+					required={!locked}
+				>
+					{#snippet children(field)}
+						<NativeSelect.Root
+							{...field}
+							class="w-full [&>select]:h-11"
+							bind:value={draft.type}
+							disabled={locked}
+						>
+							{#each types as type (type)}<NativeSelect.Option value={type}
+									>{questionTypeLabels[type]}</NativeSelect.Option
+								>{/each}
+						</NativeSelect.Root>
+					{/snippet}
+				</EventField>
 				<Label class="self-end pb-3"
 					><input
 						type="checkbox"
@@ -120,19 +136,20 @@
 				>
 			</div>
 			{#if hasOptions(draft.type)}
-				<div class="grid content-start gap-2">
-					<Label for={`options-${draft.key}`}>Alternativ (ett per rad, minst två)</Label>
-					<Textarea
-						id={`options-${draft.key}`}
-						rows={3}
-						bind:value={draft.optionsText}
-						disabled={locked}
-						required
-					/>
-					<span class="text-xs text-(--ui-muted)"
-						>Varje alternativ får vara högst {maxOptionLength} tecken.</span
-					>
-				</div>
+				<EventField
+					id={`options-${draft.key}`}
+					label="Alternativ (ett per rad, minst två)"
+					missing="Skriv minst två olika svarsalternativ, ett per rad."
+					{errors}
+					required={!locked}
+				>
+					{#snippet children(field)}
+						<Textarea {...field} rows={3} bind:value={draft.optionsText} disabled={locked} />
+						<span class="text-xs text-(--ui-muted)"
+							>Varje alternativ får vara högst {maxOptionLength} tecken.</span
+						>
+					{/snippet}
+				</EventField>
 			{/if}
 			{#if !locked}
 				<div class="flex gap-2">
