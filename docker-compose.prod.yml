@@ -1,0 +1,73 @@
+# Production: the server, the web app and PostgreSQL, behind an existing Traefik.
+# Traefik sends https://$DOMAIN/api to the server and everything else to the web app.
+# The variables are read from a .env file next to this one, see "Deployment" in README.md.
+
+services:
+  server:
+    image: ghcr.io/youknowedo/oop-project-server:${TAG:-latest}
+    build: server
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/oop
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      WEB_ORIGIN: https://${DOMAIN:?Set DOMAIN in .env}
+      GAMMA_CLIENT_ID: ${GAMMA_CLIENT_ID:-}
+      GAMMA_CLIENT_SECRET: ${GAMMA_CLIENT_SECRET:-}
+      GAMMA_API_KEY: ${GAMMA_API_KEY:-}
+      GAMMA_REDIRECT_URI: https://${DOMAIN}/api/login/gamma/callback
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik
+      traefik.http.routers.commit-api.rule: "Host(`${DOMAIN}`) && (Path(`/api`) || PathPrefix(`/api/`))"
+      traefik.http.routers.commit-api.tls: "true"
+      traefik.http.routers.commit-api.tls.certresolver: ${CERT_RESOLVER:-cfResolver}
+      traefik.http.services.commit-api.loadbalancer.server.port: "8080"
+    networks:
+      - default
+      - traefik
+
+  web:
+    image: ghcr.io/youknowedo/oop-project-web:${TAG:-latest}
+    build: web
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      API_URL: http://server:8080
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: traefik
+      traefik.http.routers.commit-web.rule: "Host(`${DOMAIN}`)"
+      traefik.http.routers.commit-web.tls: "true"
+      traefik.http.routers.commit-web.tls.certresolver: ${CERT_RESOLVER:-cfResolver}
+      traefik.http.services.commit-web.loadbalancer.server.port: "3000"
+    networks:
+      - default
+      - traefik
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: oop
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "oop"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db:
+
+networks:
+  default:
+  traefik:
+    external: true

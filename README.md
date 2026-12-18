@@ -267,7 +267,32 @@ Formulärpostning fungerar även utan JavaScript. Sökning och kategorifilter kr
 
 ## Deployment
 
-Frontend byggs med `adapter-node` och behöver `API_URL` när servern inte finns på `http://localhost:8080`. Prototypen har `noindex` i sidornas metadata; ändra det när en riktig tjänst ska bli sökbar.
+Produktion körs med [docker-compose.prod.yml](docker-compose.prod.yml): servern, frontend och PostgreSQL, bakom en Traefik som redan finns på maskinen (nätverket `traefik`). Traefik skickar `/api` till servern och allt annat till frontend. Imagerna byggs från `server/Dockerfile` och `web/Dockerfile`, och pushas till ghcr.io av GitHub Actions vid varje push till `main`.
+
+1. Skapa en `.env` bredvid compose-filen:
+
+   ```text
+   DOMAIN=events.example.se
+   DB_PASSWORD=ett-långt-slumpat-lösenord
+   GAMMA_CLIENT_ID=...
+   GAMMA_CLIENT_SECRET=...
+   GAMMA_API_KEY=<id>:<token>
+   CERT_RESOLVER=cfResolver
+   ```
+
+   `CERT_RESOLVER` är namnet på certifikatlösaren i Traefik. `TAG` kan sättas för att låsa en viss image, annars används `latest`.
+
+2. Registrera `https://<DOMAIN>/api/login/gamma/callback` som redirect URI på klienten i Gamma.
+
+3. Starta:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d
+   ```
+
+Databasen ligger i volymen `db`. `DB_PASSWORD` sätts bara när volymen skapas.
+
+Prototypen har `noindex` i sidornas metadata; ändra det när en riktig tjänst ska bli sökbar.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
 
