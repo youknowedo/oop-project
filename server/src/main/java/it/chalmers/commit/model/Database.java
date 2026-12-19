@@ -43,9 +43,18 @@ public class Database implements AutoCloseable {
    * named {@code yyyyMMddHHmmss__description.sql} (UTC), for example {@code
    * 20261215130000__add_event_location.sql}. The oldest ones keep their numbers {@code 001} to
    * {@code 019}.
+   *
+   * <p>Out-of-order migrations are allowed: PRs merge in a different order than their timestamps,
+   * so a migration can arrive after the database already ran newer ones. Without this, Flyway's
+   * validation refuses to start with "Detected resolved migration not applied to database".
    */
   public static void migrate(String url, String user, String password) {
-    Flyway.configure().dataSource(url, user, password).sqlMigrationPrefix("").load().migrate();
+    Flyway.configure()
+        .dataSource(url, user, password)
+        .sqlMigrationPrefix("")
+        .outOfOrder(true)
+        .load()
+        .migrate();
   }
 
   /**
