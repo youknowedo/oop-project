@@ -5,33 +5,11 @@ mod db;
 mod settings;
 
 use anyhow::Context;
-use clap::{Parser, Subcommand};
 use settings::Settings;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
-/// The commit API server. Every option can also be set with the environment variable in its help.
-#[derive(Parser)]
-#[command(version)]
-struct Cli {
-    #[command(subcommand)]
-    command: Option<Command>,
-
-    #[command(flatten)]
-    settings: Settings,
-}
-
-#[derive(Subcommand)]
-enum Command {
-    /// Apply new migrations, then serve the API. The default.
-    Serve,
-    /// Apply new migrations and exit.
-    Migrate,
-    /// Take over a database the Java server's Flyway has migrated. Run once, before the first
-    /// start.
-    Adopt,
-}
-
+/// Brings the database up to date, then serves the API.
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
@@ -41,17 +19,10 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
-    let Cli { command, settings } = Cli::parse();
+    let settings = Settings::from_env()?;
     let pool = db::connect(&settings).await?;
-
-    match command.unwrap_or(Command::Serve) {
-        Command::Serve => {
-            db::migrate(&pool).await?;
-            serve(&settings, pool).await
-        }
-        Command::Migrate => db::migrate(&pool).await,
-        Command::Adopt => db::adopt(&pool).await,
-    }
+    db::migrate(&pool).await?;
+    serve(&settings, pool).await
 }
 
 /// Serves the API until the process gets Ctrl-C or SIGTERM, then lets running requests finish.

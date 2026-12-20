@@ -60,8 +60,18 @@ jobs:
           workspaces: server-rs
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
-      # Applies every migration to an empty PostgreSQL, as a new deployment would.
-      - run: cargo run --locked -- migrate
+      - run: cargo build --locked
+      # Starts the server on an empty PostgreSQL, which applies every migration, and waits for
+      # the health check to pass.
+      - name: Start the server
+        run: |
+          target/debug/server &
+          for _ in $(seq 30); do
+            curl -sf http://localhost:8080/api/health && exit 0
+            sleep 1
+          done
+          echo "The server did not become healthy" >&2
+          exit 1
 
   web:
     name: Web

@@ -30,14 +30,11 @@ pub async fn connect(settings: &Settings) -> anyhow::Result<PgPool> {
 /// Applies the migrations the database has not run yet, in version order.
 ///
 /// A migration older than the newest applied one still runs, since branches merge in a different
-/// order than their timestamps. A database only Flyway has migrated is refused, since running
-/// the migrations again would fail halfway: it has to be adopted first.
+/// order than their timestamps. A database that only the Java server's Flyway has migrated is
+/// taken over first, see [`adopt_flyway`].
 pub async fn migrate(pool: &PgPool) -> anyhow::Result<()> {
     if table_exists(pool, "flyway_schema_history").await? && sqlx_versions(pool).await?.is_empty() {
-        bail!(
-            "This database was migrated by the Java server's Flyway. \
-             Run the server with the command `adopt` once, then start it again"
-        );
+        adopt_flyway(pool).await?;
     }
     MIGRATOR
         .run(pool)
@@ -47,28 +44,13 @@ pub async fn migrate(pool: &PgPool) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Takes over a database that Flyway has migrated, by recording every migration as applied
-/// without running it.
+/// Records every migration as applied without running it, for a database Flyway has migrated.
 ///
 /// Only does so when Flyway has applied exactly the migrations this binary has, all of them
-/// successfully. Otherwise the schema might not be what the files say, so it stops and says what
-/// differs. Running it again after it succeeded changes nothing. `flyway_schema_history` is left
-/// alone, so the Java server can still start against the database.
-pub async fn adopt(pool: &PgPool) -> anyhow::Result<()> {
-    if !table_exists(pool, "flyway_schema_history").await? {
-        bail!("There is no Flyway history to adopt. A new database is migrated on start");
-    }
-
-    let files: BTreeSet<i64> = MIGRATOR.iter().map(|migration| migration.version).collect();
-    let adopted = sqlx_versions(pool).await?;
-    if !adopted.is_empty() {
-        if files.is_subset(&adopted) {
-            tracing::info!("The database is already adopted");
-            return Ok(());
-        }
-        bail!("The database is partly adopted. Compare _sqlx_migrations with the migration files");
-    }
-
+/// successfully. Otherwise the schema might not be what the files say, so the server refuses to
+/// start and says what differs. `flyway_schema_history` is left alone, so the Java server can
+/// still start against the database.
+async fn adopt_flyway(pool: &PgPool) -> anyhow::Result<()> {
     let failed: Vec<String> = sqlx::query_scalar(
         "select version from flyway_schema_history where version is not null and not success",
     )
@@ -91,12 +73,13 @@ pub async fn adopt(pool: &PgPool) -> anyhow::Result<()> {
                 .with_context(|| format!("Flyway version {version:?} is not a number"))
         })
         .collect::<anyhow::Result<BTreeSet<i64>>>()?;
+    let files: BTreeSet<i64> = MIGRATOR.iter().map(|migration| migration.version).collect();
 
     let not_applied: Vec<_> = files.difference(&applied).collect();
     if !not_applied.is_empty() {
         bail!(
             "Flyway has not applied {not_applied:?}. Start the Java server once to apply them, \
-             then adopt"
+             then start this one again"
         );
     }
     let unknown: Vec<_> = applied.difference(&files).collect();
@@ -107,9 +90,9 @@ pub async fn adopt(pool: &PgPool) -> anyhow::Result<()> {
     MIGRATOR
         .skip(pool, None)
         .await
-        .context("Could not record the migrations")?;
+        .context("Could not record the Flyway migrations")?;
     tracing::info!(
-        "Adopted the database: recorded {} migrations as applied",
+        "Took over the database from Flyway: recorded {} migrations as applied",
         files.len()
     );
     Ok(())
