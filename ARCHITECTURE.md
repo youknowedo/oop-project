@@ -13,9 +13,7 @@ The web app talks to the server over HTTP. The server owns all domain logic and 
 
 ## Moving to Rust
 
-> Decided. Nothing of the Rust server exists yet.
-
-The project started as a course project (TDA367), which required Java and a model-heavy MVC. The course is over, so the server is being rewritten in Rust. The tag `java-final` marks the version that was handed in. The rest of this document describes the Java server until the Rust server replaces it.
+The project started as a course project (TDA367), which required Java and a model-heavy MVC. The course is over, so the server is being rewritten in Rust. The tag `java-final` marks the version that was handed in. Nothing of the Rust server exists yet, so the rest of this document describes the Java server.
 
 - **Only the server changes.** The web app stays as it is, and the Rust server keeps the API it uses: the same routes, JSON shapes, status codes, error bodies and cookies (see [API](#api)).
 - **Stack:** axum on tokio for HTTP, sqlx with PostgreSQL for database access and migrations, serde for JSON, reqwest for Gamma and lettre for email.
@@ -32,16 +30,9 @@ The project started as a course project (TDA367), which required Java and a mode
 - No application framework. HTTP is the JDK's own `com.sun.net.httpserver.HttpServer`, with a small `Router` on top
 - Gson for JSON
 - Hibernate ORM (without Spring) with PostgreSQL, and Flyway for schema migrations in `src/main/resources/db/migration`. Hibernate only validates the schema, it never changes it
-- Settings come from environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` (default to a local `oop` database), `PORT` (default 8080), `WEB_ORIGIN` (the web app's origin for CORS, and where the browser lands after logging in, default `http://localhost:5173`), `DEV_LOGIN` (`true` turns on the fake login, off by default) and the Gamma settings (see [Gamma login](#gamma-login))
+- Settings come from environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` (default to a local `oop` database), `PORT` (default 8080), `WEB_ORIGIN` (the web app's origin for CORS, and where the browser lands after logging in, default `http://localhost:5173`), `DEV_LOGIN` (`true` turns on the fake login, off by default), the Gamma settings (see [Gamma login](#gamma-login)) and the SMTP settings (see [Notifications](#notifications))
 - All routes live under `/api`, and errors are JSON like `{"error": "message"}`
-
-#### Packages
-
-- `model`: the domain objects and all database access. A `Database` class owns the Hibernate `SessionFactory`, and collection-style classes (for example an `Events` class) use it, so nothing outside the model sees a Hibernate session. The model may use any library but must not depend on `view` or `controller`
-- `view`: the JSON representations of the model, so model objects are never sent directly
-- `controller`: the HTTP handlers. They parse the request, call the model and answer with a view. The generic HTTP machinery (`Server`, `Router`, `Request`, `Response`, `Json`) is in `controller/http`, and each resource gets its own controller next to it
-
-Dependencies run `controller -> view -> model`. These rules are checked by `ArchitectureTests`.
+- The packages are described in [Package structure](#package-structure)
 
 ### Web (`web/`)
 
@@ -52,8 +43,6 @@ Dependencies run `controller -> view -> model`. These rules are checked by `Arch
 - Geist as the font
 
 ## Web-server communication
-
-> Decided. The routing and the single domain are not implemented yet.
 
 Both apps are served on a single domain. The reverse proxy routes by path:
 
@@ -68,11 +57,9 @@ Consequences:
 - `/api` is reserved for the server. SvelteKit must not define routes under it, because the proxy would intercept them.
 - The server is publicly reachable, but only under `/api`. Every endpoint there requires login unless noted in the [API table](#api).
 - SvelteKit `load` functions and form actions may also call the server, over the private network (`API_URL`) and forwarding the user's cookie. So far this is the only way the web app calls it.
-- The limit to `/api` is enforced by the routing in Dokploy: only `/api` is forwarded to the server, so nothing else on it is reachable from outside.
+- The limit to `/api` is enforced by the reverse proxy: Traefik forwards only `/api` to the server (see `docker-compose.prod.yml`), so nothing else on it is reachable from outside.
 
 ## Authentication (Gamma)
-
-> Decided: the server implements the login flow itself, without Spring Security (see below). Sessions, the dev login and the Gamma flow exist. Gamma's groups are shown on the profile page and let their members organize events (see [Groups](#groups)).
 
 Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization code flow.
 
@@ -82,7 +69,7 @@ Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization 
 4. The user is stored or updated on our side and gets a session.
 5. Later requests from the web app to the server carry that session.
 
-- Decided: the server acts as the OAuth client and owns the whole login flow, using the JDK's `java.net.http.HttpClient` and server-side sessions kept in a cookie. The web app forwards the session cookie to the server.
+- The server acts as the OAuth client and owns the whole login flow, using the JDK's `java.net.http.HttpClient` and server-side sessions kept in a cookie. The web app forwards the session cookie to the server.
 - Roles (e.g. organizer vs. student) are decided on the server, never trusted from the web app.
 - Local development uses a fake login, so the app can run without access to Gamma (see below).
 - The web app's `/login` page links to `/api/login/gamma` when the server has Gamma turned on (it checks with a request to that route), and offers the dev login below it. In development the link goes to the API's own port, which works because browsers share cookies between ports.
@@ -93,7 +80,7 @@ Login uses Gamma (the IT section's account system) over OAuth 2.0 authorization 
 - The browser holds a random token in the `commit_session` cookie. The database stores only its SHA-256 hash.
 - A session ends after 7 days, or on `POST /api/logout`. Using it does not extend it.
 - The cookie is `HttpOnly`, `SameSite=Lax`, `Path=/` and `Secure`. `Secure` is left out only when the request's host is `localhost`, `127.0.0.1` or `[::1]`, so login works over local http.
-- `Lax` keeps other sites from using the cookie in their requests, but not other subdomains of the same domain. TODO(team): add CSRF protection if the app shares a domain with apps we do not trust.
+- `Lax` keeps other sites from using the cookie in their requests, but not other subdomains of the same domain. There is no CSRF protection beyond that, so the app should not share a domain with apps that are not trusted.
 
 ### Gamma login
 
@@ -138,7 +125,7 @@ GDPR does not need consent for everything, so there are two separate things:
 - `CurrentUser.of` answers 403 for a user who has not accepted the current notice, so every route that needs a login refuses until they do. Only `GET /api/me`, `POST /api/me/consent`, `GET /api/me/data` and `DELETE /api/me` use `CurrentUser.ofUnconsented`. The web app sends such a user to `/consent` from the layout and from `requireUser`.
 - Declining the notice means deleting the account (`DELETE /api/me`), which is also what the profile page's "Ta bort kontot" does. `Users.delete` removes, in one transaction, the user's food preferences, login sessions and registrations (a freed spot goes to the next in the queue, through `Event.forget`), and their access as an organizer. Events they created stay, with `events.poster_id` set to null, since others have signed up. An event without a creator is managed by admins and its other organizers.
 - The profile page shows `GET /api/me/data`: everything stored about the user, including the email address, which no other route returns.
-- TODO(team): the notice names the section as controller but has no contact address and no retention period for inactive accounts yet.
+- Open: the notice names the section as controller but has no contact address and no retention period for inactive accounts yet.
 
 ### Dev login
 
@@ -148,49 +135,17 @@ It is off by default: the endpoint does not exist, no dev users are created, and
 
 ## Local development and deployment
 
-Requirements: Java 17, Node 24 (see `web/.nvmrc`), pnpm, PostgreSQL.
+How to run, test and deploy the apps is in `README.md`.
 
-| Part | Command | Default address |
-| --- | --- | --- |
-| Database | PostgreSQL with a database named `oop` | `localhost:5432` |
-| Server | `cd server && ./mvnw package && DEV_LOGIN=true java -jar target/server.jar` | `localhost:8080` |
-| Web | `cd web && pnpm install && pnpm dev` | `localhost:5173` |
-
-- Server DB settings: `DB_URL`, `DB_USER`, `DB_PASSWORD`. The defaults match a local Postgres with user and password `postgres`.
-- `./mvnw test` runs the tests. They need no database for now.
-- Production web build: `cd web && pnpm build && pnpm start` (runs `node build`, allowing uploads up to 3 MB).
-- Production server build: `cd server && ./mvnw package`, then run the jar with the DB variables set.
-- Hosted on a Dokploy instance.
-- Pull requests with the `preview` label get a preview deployment, built from `preview/Dockerfile`. It runs its own empty PostgreSQL, the server and the web app in one container, with the same `/api` routing as production and `DEV_LOGIN=true`. Every deploy starts from an empty database and applies all migrations, so a PR's new migrations are tried without touching the shared database. After the migrations it loads demo users, events and sign-ups from `preview/seed.sql`. A schema change that breaks the file makes the preview fail to start, so update it in the same PR. Try it locally: `docker build -f preview/Dockerfile -t commit-preview . && docker run --rm -p 3000:3000 commit-preview`.
+- Production runs the server, the web app and PostgreSQL behind Traefik, from `docker-compose.prod.yml`.
+- Pull requests with the `preview` label get a preview deployment, built from `preview/Dockerfile`. It runs its own empty PostgreSQL, the server and the web app in one container, with the same `/api` routing as production and `DEV_LOGIN=true`. Every deploy starts from an empty database and applies all migrations, so a PR's new migrations are tried without touching the shared database. After the migrations it loads demo users, events and sign-ups from `preview/seed.sql`. A schema change that breaks the file makes the preview fail to start, so update it in the same PR.
 - CI (GitHub Actions) runs on every PR. Server: `./mvnw verify` (compile, tests including the architecture rules, Spotless formatting). Web: Prettier check, `svelte-check` and build.
 
-## Requirements
-
-User stories live in the GitHub issues. This is the short list they roll up to.
-
-### Required
-
-- Create, read, update and delete events (event CRUD)
-- Post events (publish them so users can see them)
-- Sign up for an event
-- Queueing system: when an event is full, sign-ups join a queue and are promoted when a spot frees up
-- Saved food preferences for end users (e.g. vegetarian), reused when signing up
-- Login with Gamma
-- Notifications and reminders
-
-### Nice to have
-
-- Filter and sort events
-- Ticket verification
-- Contacting the organizer
-- Social credit system
-- Stop abuse (limit sign-ups and posting)
-
-## MVC and package structure
+## Package structure
 
 > Describes the Java server. The Rust server replaces the packages with two crates (see [Moving to Rust](#moving-to-rust)).
 
-The course required a model-heavy MVC architecture where the model is entirely independent of the view and the controllers. We follow the same split as the course's Maven template: a `model` package that knows nothing about the rest.
+The model is independent of the view and the controllers, as the course required.
 
 | MVC part | Where it lives | Language |
 | --- | --- | --- |
@@ -202,8 +157,10 @@ The course required a model-heavy MVC architecture where the model is entirely i
 server/src/main/java/it/chalmers/commit/
 ├── model/          Domain classes and rules, and all database access (Database, Hibernate entities).
 ├── view/           JSON shapes of what the API returns.
-└── controller/     HTTP handlers. Translate HTTP to calls on the model.
-    └── http/       The HTTP machinery: Server, Router, Request, Response, Json.
+├── controller/     HTTP handlers. Translate HTTP to calls on the model.
+│   └── http/       The HTTP machinery: Server, Router, Request, Response, Json.
+├── notification/   Notifications and sending them by email (see Notifications).
+└── persistence/    The entity for notification subscriptions, the one exception to "the model classes are the entities".
 server/src/test/java/it/chalmers/commit/
 └── ArchitectureTests.java
 ```
@@ -218,8 +175,6 @@ Rules:
 - **The model's entities are the database tables.** The model classes carry the Hibernate annotations directly, and there is no separate persistence layer or mapper.
 
 ## Domain model
-
-> Draft. Names and fields will change as the code is written.
 
 Everything in this section lives in the `model` package.
 
@@ -288,7 +243,7 @@ Enums: `Authority` (ORGANIZER, ADMIN), `EventStatus` (DRAFT, PUBLISHED, CANCELLE
 - **Illegal changes are rejected by the model itself**, for example signing up twice or cancelling a sign-up that does not exist.
 - **Time is passed in.** Methods that depend on the current time take it as a parameter, so the model never reads the system clock and tests can choose the time. The controllers read the clock and pass it on, also to the views.
 
-There are no repository interfaces: the collection classes `Events` and `Users` load and save through Hibernate directly. The model defines `RegistrationHistory` for the weighted queue (see [Allocation](#allocation-strategy)), and `NotificationObserver` is planned (see [Notifications](#notifications-observer)).
+There are no repository interfaces: the collection classes `Events` and `Users` load and save through Hibernate directly. The model defines `RegistrationHistory` for the weighted queue (see [Allocation](#allocation-strategy)), and the `notification` package defines `NotificationObserver` (see [Notifications](#notifications)).
 
 ### State machines
 
@@ -329,9 +284,8 @@ stateDiagram-v2
 Editing a published event does not change its status. Only a draft can be deleted. A published event is cancelled instead, and `DELETE /events/{id}` on a non-draft event is rejected.
 
 - Sign-up is only possible while the event is `PUBLISHED` and the current time is after `signUpOpens`. "Open" is not a status of its own, it is derived from the time.
-- Cancelling an event closes sign-up and leaves its registrations as they are. Planned, not implemented: cancelling the registrations too and notifying the users.
+- Cancelling an event closes sign-up and leaves its registrations as they are. Everyone attending or in the queue gets an email (see [Notifications](#notifications)).
 - A draft is visible only to its organizer and the admins. A published event is visible to anyone, also without login, and stays visible once it is cancelled or finished. `Event.isVisibleTo` holds this rule.
-- TODO(team): should finished and cancelled events be archived at some point?
 
 ### Allocation (Strategy)
 
@@ -381,34 +335,24 @@ Example: Alice signed up 1st but has 1 no-show in a row (weight 1), Bob signed u
 - Each no-show in a row is 1 point, with no cap. Attending a finished event (an `ATTENDING` registration the organizer did not mark as a no-show) resets the weight to 0, so users recover by showing up.
 - Cancelling, late or not, gives 0 points and leaves the streak unchanged, since it frees the spot for someone else.
 - Weight is never stored. It is calculated from the user's past registrations, so it cannot get out of sync. The score is recalculated whenever the queue changes.
-- TODO(team): choose the numbers (`noShowWeight`, `lateCancelWeight`, `maxWeight`, cutoff for "late", history window). Decide whether they are global settings or set per event.
 
-### Notifications (Observer)
+### Notifications
 
-> Planned. None of this is implemented yet.
+The controllers send a `Notification` to the `NotificationSystem` in the `notification` package when something happens, and its observers deliver it. `Main` adds one that prints each notification and, when SMTP is set up, an `EmailNotifier` that emails the user at the address stored from Gamma.
 
-The model publishes a message when something happens (sign-up confirmed, promoted from the queue, event changed). Notifiers listen and deliver them. `NotificationSystem` and the `NotificationObserver` interface live in `model`. `EmailNotifier` lives in the `notification` package, so the model never knows how a message is sent.
+| Notification | Sent when | To |
+| --- | --- | --- |
+| `EVENT_ADMITTED` | Someone gets a spot, at sign-up or when promoted from the queue | The guest |
+| `SIGNUP_CANCELLED` | A guest cancels their sign-up | The guest |
+| `EVENT_CANCELLED` | A published event is cancelled | Everyone attending or in the queue |
+| `NEW_TICKETS` | Sign-up opens | Users who asked for a sign-up reminder |
 
-```mermaid
-classDiagram
-    class NotificationSystem {
-        subscribe(observer)
-        publish(message)
-    }
-    class NotificationObserver {
-        <<interface>>
-        update(message)
-    }
-    NotificationSystem o--> NotificationObserver
-    NotificationObserver <|.. EmailNotifier
-```
-
-- Reminders (e.g. "30 minutes before sign-up opens") are time-based. A scheduler outside the model checks what is due and calls the notification system, so the model stays testable without real time passing.
-- TODO(team): decide who gets a reminder, everyone or only users who opted in.
+- **Sign-up reminders** are opt-in per event, stored in `notification_subscriptions`. They can be turned on only while sign-up has not opened yet (`Event.acceptsSignupReminder`).
+- **Sign-up opening is checked once a minute** by `NewTicketsAnnouncer`, since it happens without any request. `Events.claimSignupOpenings` marks each opened event as announced (`events.new_tickets_announced`) under the event's row lock, so the reminder goes out once, also with several server processes.
+- **Emails are sent on a background thread,** so a slow mail server does not hold up requests. They are kept only in memory: a restart or a failed send loses them. The Rust server replaces this with an outbox table.
+- **Settings:** `SMTP_HOST` and `SMTP_FROM` turn email on. `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or `SMTP_APP_PASSWORD`) and `SMTP_STARTTLS` are optional. With `DEV_LOGIN=true`, `DEV_STUDENT_EMAIL` is where the dev user `student` gets its emails.
 
 ## Persistence and schema
-
-> Proposed. Users, login sessions, events and registrations are stored in the database.
 
 There is one thing to keep in sync: the database schema with the entity classes in `model`.
 
@@ -418,7 +362,7 @@ There is one thing to keep in sync: the database schema with the entity classes 
 - **Naming: `yyyyMMddHHmmss__description.sql`** (UTC), for example `20261215130000__add_event_location.sql`. The timestamp is the version, so two branches never pick the same one, which a counter did (two `016` files stopped the server from starting). The first 19 migrations keep their old numbers `001` to `019`; they sort before every timestamp. Never edit a migration that has been merged, add a new one instead.
 - **Drafting a migration:** change the entity, start the local database, then run `cd server && ./new-migration add_event_location`. It applies the existing migrations to the local database, asks Hibernate what SQL is missing to match the entities, and saves that as a new file named with the current time. Read the file before committing it: Hibernate treats a renamed column as a drop plus an add. Run it against your own local database, not the shared one.
 - **Hibernate only validates.** Set `hibernate.hbm2ddl.auto=validate`. The server then refuses to start if an entity and the schema disagree, instead of drifting silently.
-- **`update` is not safe.** It never drops or renames columns, so each teammate's local database and the Dokploy database slowly diverge from the entities. It is only acceptable during the first days, before the entities settle.
+- **`update` is not safe.** It never drops or renames columns, so local databases and production slowly diverge from the entities.
 - **Entity change and migration go in the same PR.** A change to a JPA entity without a migration is incomplete.
 
 ### Model classes and entities
@@ -464,7 +408,7 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 
 ## API
 
-> Draft. Paths, methods and rules are a starting point for the team to agree on. All endpoints are under `/api` and require login unless noted.
+All endpoints are under `/api` and require login unless noted.
 
 | Method | Path | Purpose | Who |
 | --- | --- | --- | --- |
@@ -473,6 +417,7 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | GET | `/login/gamma/callback` | Where Gamma sends the browser back. Starts the session and redirects to the web app | Anyone, no login |
 | GET | `/me/groups` | The user's groups in Gamma | Any user |
 | POST | `/logout` | End the session and remove the cookie | Anyone, no login |
+| GET | `/health` | Whether the server is up | Anyone, no login |
 | GET | `/events` | List and filter visible events, soonest first | Anyone, no login |
 | POST | `/events` | Create an event | Organizer or group member |
 | GET | `/events/{id}` | Event details | Anyone, no login |
@@ -487,12 +432,20 @@ An event can have one banner image, stored in the database (`EventBanner`, table
 | POST | `/events/{id}/signups` | Sign up for an event, with answers to its questions. Joins the queue if the event is full. `ticketOptionId` is required when the event has ticket options | Any user |
 | DELETE | `/events/{id}/signups/me` | Cancel own sign-up. Next in queue is promoted | Signed-up user |
 | GET | `/events/{id}/participants` | The attendees' nicks, left out for those who opted out. Hidden rows last, the queue left out | Any user |
+| GET | `/events/{id}/signup-reminder` | Whether the user gets an email when sign-up opens | Any user |
+| PUT | `/events/{id}/signup-reminder` | Turn the reminder on or off, body `{"enabled"}`. Only before sign-up opens | Any user |
 | GET | `/events/{id}/signups` | See attendees and queue, with the questions, everyone's answers, tickets and whether they have paid | Event's organizer or admin |
+| GET | `/events/{id}/signups.csv` | The same list as a CSV file for Excel | Event's organizer or admin |
 | PUT | `/events/{id}/signups/{userId}/paid` | Mark an attending guest as paid or not paid, body `{"paid"}` | Event's organizer or admin |
+| PUT | `/events/{id}/signups/{userId}/check-in` | Check a guest in or out, body `{"checkedIn"}`. Opens an hour before the event starts | Event's organizer or admin |
+| POST | `/events/{id}/signups/{userId}/no-show` | Mark an attendee as a no-show, after the event | Event's organizer or admin |
+| DELETE | `/events/{id}/signups/{userId}/no-show` | Undo a no-show | Event's organizer or admin |
+| POST | `/events/{id}/no-shows` | Mark everyone not checked in as a no-show, after the event. Refused if nobody is checked in | Event's organizer or admin |
 | POST | `/events/{id}/check-ins` | Check in the guest a scanned kårapp QR code belongs to, body `{"code"}`. Answers 200 with an `outcome`, also when nobody is let in | Event's organizer or admin |
 | GET | `/events/{id}/organizers` | The users who can manage the event | Event's organizer or admin |
 | PUT | `/events/{id}/organizers/{userId}` | Let another organizer manage the event. 400 if the user is a student | Event's organizer or admin |
 | DELETE | `/events/{id}/organizers/{userId}` | Take the access away. 400 for the creator | Event's organizer or admin |
+| GET | `/organizers` | Search users who can organize, by `q`, at most 10 | Organizer or group member |
 | GET | `/me` | Current user and saved food preferences (e.g. vegetarian) | Any user, also before consent |
 | POST | `/me/consent` | Accept the current privacy notice | Any user, also before consent |
 | GET | `/me/data` | Everything stored about the user | Any user, also before consent |
@@ -508,4 +461,4 @@ Both event lists accept optional `q`, `category`, `from`, and `to` query paramet
 
 The routes that work without login treat an unknown or expired session as no login, instead of answering 401, so an old cookie never stops anyone from browsing.
 
-Notifications and reminders are sent by the server and have no endpoints for now. TODO(team): add endpoints if users get to choose notification settings.
+Notifications are sent by the server. The only setting users have is the sign-up reminder per event.
