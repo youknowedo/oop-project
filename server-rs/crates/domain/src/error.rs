@@ -1,6 +1,8 @@
 //! What the rules reject.
 
-/// A change the rules do not allow. The message is shown to users.
+/// A change the rules do not allow.
+///
+/// [`Error::code`] names it for clients; the message explains it in English.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
     #[error("{0} must not be blank")]
@@ -114,6 +116,63 @@ pub enum ErrorKind {
 }
 
 impl Error {
+    /// A stable, machine-readable name for this error, in kebab case.
+    ///
+    /// It is part of the API: the server puts it in the problem's `type` as
+    /// `/problems/<code>`, and clients choose their own message by it. A code is
+    /// never changed or reused for another error; the English [`Display`](std::fmt::Display)
+    /// message is only the problem's `detail`.
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Blank(_) => "blank",
+            Self::TooLong { .. } => "too-long",
+            Self::EndNotAfterStart => "end-not-after-start",
+            Self::DeadlineAfterStart => "deadline-after-start",
+            Self::OpensNotBeforeDeadline => "opens-not-before-deadline",
+            Self::CapacityTooSmall => "capacity-too-small",
+            Self::StartInPast => "start-in-past",
+            Self::InvalidSwishNumber => "invalid-swish-number",
+            Self::UnknownTicketOption => "unknown-ticket-option",
+            Self::TicketOptionChosen(_) => "ticket-option-chosen",
+            Self::NoTicketOptions => "no-ticket-options",
+            Self::TicketRequired => "ticket-required",
+            Self::NotAnOrganizer => "not-an-organizer",
+            Self::CreatorCannotBeRemoved => "creator-cannot-be-removed",
+            Self::TooManyQuestions => "too-many-questions",
+            Self::OptionCount => "option-count",
+            Self::DuplicateOptions => "duplicate-options",
+            Self::UnknownQuestion => "unknown-question",
+            Self::AnswerRequired(_) => "answer-required",
+            Self::AnswerBlank(_) => "answer-blank",
+            Self::AnswerTooLong(_) => "answer-too-long",
+            Self::OneAnswer(_) => "one-answer",
+            Self::NotOnScale(_) => "not-on-scale",
+            Self::OptionChosenTwice(_) => "option-chosen-twice",
+            Self::NotAnOption { .. } => "not-an-option",
+            Self::AlreadyRegistered => "already-registered",
+            Self::NotRegistered => "not-registered",
+            Self::NotAnAttendee => "not-an-attendee",
+            Self::QueuedCannotPay => "queued-cannot-pay",
+            Self::IncompleteQueueOrder => "incomplete-queue-order",
+            Self::NotEditable => "not-editable",
+            Self::NotADraft => "not-a-draft",
+            Self::PublishAfterStart => "publish-after-start",
+            Self::CannotCancel => "cannot-cancel",
+            Self::SignupClosed => "signup-closed",
+            Self::QuestionsLocked => "questions-locked",
+            Self::SignupsLocked => "signups-locked",
+            Self::NotFinished => "not-finished",
+            Self::NobodyCheckedIn => "nobody-checked-in",
+            Self::CheckInClosed => "check-in-closed",
+            Self::QueueChanged => "queue-changed",
+            Self::OrganizersOnly => "organizers-only",
+            Self::ManagersOnly => "managers-only",
+            Self::OrganizerNotYourGroup => "organizer-not-your-group",
+        }
+    }
+
+    /// What kind of problem this is.
     #[must_use]
     pub fn kind(&self) -> ErrorKind {
         match self {

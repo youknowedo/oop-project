@@ -25,7 +25,7 @@ pub enum QuestionKind {
     SingleChoice(Vec<String>),
     /// One or more of the options.
     MultipleChoice(Vec<String>),
-    /// A whole number on [`SCALE`].
+    /// A whole number from 1 to 5.
     Scale,
     /// Free text that the web app lets people build one letter at a time from dropdowns, for fun.
     Scrambled,
