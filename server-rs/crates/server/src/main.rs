@@ -2,14 +2,17 @@
 
 mod api;
 mod db;
-mod settings;
 
 use anyhow::Context;
-use settings::Settings;
+use sqlx::PgPool;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
-/// Brings the database up to date, then serves the API.
+/// Brings the database up to date, then serves the API until the process gets Ctrl-C or SIGTERM,
+/// letting running requests finish.
+///
+/// Reads `DATABASE_URL`, default a local database `oop` with user and password `postgres`, and
+/// `PORT`, default 8080.
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
@@ -19,18 +22,21 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
-    let settings = Settings::from_env()?;
-    let pool = db::connect(&settings).await?;
-    db::migrate(&pool).await?;
-    serve(&settings, pool).await
-}
+    let database_url = std::env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/oop".into());
+    let port: u16 = std::env::var("PORT")
+        .map_or(Ok(8080), |port| port.parse())
+        .context("PORT is not a valid port")?;
 
-/// Serves the API until the process gets Ctrl-C or SIGTERM, then lets running requests finish.
-async fn serve(settings: &Settings, pool: sqlx::PgPool) -> anyhow::Result<()> {
-    let listener = TcpListener::bind(("0.0.0.0", settings.port))
+    let pool = PgPool::connect(&database_url)
         .await
-        .with_context(|| format!("Could not listen on port {}", settings.port))?;
-    tracing::info!("Listening on port {}", settings.port);
+        .context("Could not connect to the database")?;
+    db::migrate(&pool).await?;
+
+    let listener = TcpListener::bind(("0.0.0.0", port))
+        .await
+        .with_context(|| format!("Could not listen on port {port}"))?;
+    tracing::info!("Listening on port {port}");
     axum::serve(listener, api::router(pool))
         .with_graceful_shutdown(shutdown_signal())
         .await?;

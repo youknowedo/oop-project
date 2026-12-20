@@ -1,31 +1,17 @@
-//! The connection pool and the migrations.
+//! The migrations.
 //!
 //! The migrations in `server-rs/migrations` are embedded in the binary. Add one with
 //! `sqlx migrate add <description>` from `server-rs`. The first 31 are copies of the Java
 //! server's Flyway migrations, with the same versions and contents, so a database Flyway has
-//! migrated can be adopted.
+//! migrated can be taken over.
 
 use std::collections::BTreeSet;
-use std::time::Duration;
 
 use anyhow::{Context, bail};
 use sqlx::PgPool;
 use sqlx::migrate::Migrator;
-use sqlx::postgres::PgPoolOptions;
-
-use crate::settings::Settings;
 
 static MIGRATOR: Migrator = sqlx::migrate!("../../migrations");
-
-/// Opens the pool and checks that the database answers.
-pub async fn connect(settings: &Settings) -> anyhow::Result<PgPool> {
-    PgPoolOptions::new()
-        .max_connections(settings.database_max_connections)
-        .acquire_timeout(Duration::from_secs(5))
-        .connect(&settings.database_url)
-        .await
-        .context("Could not connect to the database")
-}
 
 /// Applies the migrations the database has not run yet, in version order.
 ///
