@@ -11,6 +11,19 @@ web/      SvelteKit frontend (TypeScript, pnpm)
 
 The web app talks to the server over HTTP. The server owns all domain logic and persistence.
 
+## Moving to Rust
+
+> Decided. Nothing of the Rust server exists yet.
+
+The project started as a course project (TDA367), which required Java and a model-heavy MVC. The course is over, so the server is being rewritten in Rust. The tag `java-final` marks the version that was handed in. The rest of this document describes the Java server until the Rust server replaces it.
+
+- **Only the server changes.** The web app stays as it is, and the Rust server keeps the API it uses: the same routes, JSON shapes, status codes, error bodies and cookies (see [API](#api)).
+- **Stack:** axum on tokio for HTTP, sqlx with PostgreSQL for database access and migrations, serde for JSON, reqwest for Gamma and lettre for email.
+- **Two crates:** `domain` holds the rules (events, registrations, the queue, questions, check-in) and does no I/O. `server` holds HTTP, database access and background jobs. The compiler then enforces what `ArchitectureTests` checks today.
+- **The database is kept.** sqlx reads the existing migration files unchanged. A database Flyway has already migrated is adopted once: sqlx records the Flyway migrations as applied without running them. Sessions keep the same cookie and token hash, so nobody is logged out.
+- **The Java server is frozen.** It only gets fixes, and the schema does not change until the Rust server has taken over, so either server can run against the same database during the switch.
+- **Email goes through an outbox.** Emails are written to a table in the same transaction as the change that causes them, and a worker sends them with retries, instead of an in-memory queue that loses them on a restart.
+
 ## Stack
 
 ### Server (`server/`)
@@ -175,9 +188,9 @@ User stories live in the GitHub issues. This is the short list they roll up to.
 
 ## MVC and package structure
 
-> Proposed. The MVC mapping needs to be confirmed with the supervisor.
+> Describes the Java server. The Rust server replaces the packages with two crates (see [Moving to Rust](#moving-to-rust)).
 
-The course requires a model-heavy MVC architecture where the model is entirely independent of the view and the controllers. We follow the same split as the course's Maven template: a `model` package that knows nothing about the rest.
+The course required a model-heavy MVC architecture where the model is entirely independent of the view and the controllers. We follow the same split as the course's Maven template: a `model` package that knows nothing about the rest.
 
 | MVC part | Where it lives | Language |
 | --- | --- | --- |
