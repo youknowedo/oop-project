@@ -178,7 +178,7 @@ pnpm build
 
 ## Hitta i koden
 
-Följ en anmälan från formuläret till modellen för att se hur [MVC-delarna](ARCHITECTURE.md#mvc-and-package-structure) hänger ihop.
+Följ en anmälan från formuläret till modellen för att se hur MVC-delarna hänger ihop.
 
 1. [Anmälningssidan](web/src/routes/events/%5Bid%5D/signup/) skickar formuläret till SvelteKit som anropar Java-servern via [events.ts](web/src/lib/server/events.ts).
 2. [SignUpController](server/src/main/java/it/chalmers/commit/controller/SignUpController.java) tar emot `POST /api/events/{id}/signups` och använder [Events](server/src/main/java/it/chalmers/commit/model/Events.java) för att uppdatera eventet i en transaktion.
@@ -189,7 +189,7 @@ Följ en anmälan från formuläret till modellen för att se hur [MVC-delarna](
 
 ## Frontendens koppling till backend
 
-All data hämtas och sparas via `web/src/lib/server/`: SvelteKit-servern anropar API:t på `API_URL` (standard `http://localhost:8080`), skickar med besökarens sessionscookie och översätter felsvar till `ApiError`. API:t beskrivs i [ARCHITECTURE.md](ARCHITECTURE.md#api).
+All data hämtas och sparas via `web/src/lib/server/`: SvelteKit-servern anropar API:t på `API_URL` (standard `http://localhost:8080`), skickar med besökarens sessionscookie och översätter felsvar till `ApiError`. Det web-appen förlitar sig på i API:t beskrivs i [ARCHITECTURE.md](ARCHITECTURE.md#what-the-web-app-relies-on).
 
 Webbläsaren gör inga `fetch`-anrop till API:t, men den går dit direkt för Gamma-inloggningen, eventens bannerbilder och CSV-filen med anmälda. I produktion ligger `/api` på samma domän, och lokalt pekar länkarna på API:ts egen port.
 
@@ -250,7 +250,7 @@ Databasen ligger i volymen `db`. `DB_PASSWORD` sätts bara när volymen skapas.
 
 Prototypen har `noindex` i sidornas metadata; ändra det när en riktig tjänst ska bli sökbar.
 
-[ARCHITECTURE.md](ARCHITECTURE.md) beskriver den större projektplanen.
+[ARCHITECTURE.md](ARCHITECTURE.md) beskriver besluten bakom projektet och varför.
 
 ## Felsökning
 
