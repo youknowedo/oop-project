@@ -29,6 +29,50 @@ jobs:
       # Compiles, runs the tests (including the architecture rules) and checks formatting.
       - run: ./mvnw --batch-mode verify
 
+  server-rs:
+    name: Rust server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server-rs
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: oop
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/oop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server-rs
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo build --locked
+      # Starts the server on an empty PostgreSQL, which applies every migration, and waits for
+      # the health check to pass.
+      - name: Start the server
+        run: |
+          target/debug/server &
+          for _ in $(seq 30); do
+            curl -sf http://localhost:8080/api/health && exit 0
+            sleep 1
+          done
+          echo "The server did not become healthy" >&2
+          exit 1
+
   web:
     name: Web
     runs-on: ubuntu-latest
