@@ -10,7 +10,7 @@ There are two apps: `server/`, a JSON API that owns all rules and data, and `web
 
 Both are served on one domain, and the reverse proxy routes by path: `/api` goes to the server and everything else to the web app.
 
-- The browser and the API are on the same origin, so no CORS is needed and the session cookie goes along by itself. In local development they run on different ports, so the server allows the web app's origin with credentials.
+- The browser and the API are on the same origin, so no CORS is needed and the session cookie goes along by itself. The server sends no CORS headers. In local development the browser reaches the API on its own port only for the Gamma login, which works because browsers share cookies between ports.
 - `/api` belongs to the server. The web app must not have routes under it.
 - Only `/api` on the server is reachable from outside. Everything there needs a login unless the route says otherwise.
 - The web app mostly calls the server from its own server side, over the private network, forwarding the user's cookie. The browser calls `/api` itself only for the Gamma login, banner images and the CSV download.
