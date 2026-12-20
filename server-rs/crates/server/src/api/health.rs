@@ -6,9 +6,9 @@ use axum::{Json, Router};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::ApiError;
+use super::{ApiError, AppState};
 
-pub fn routes() -> Router<PgPool> {
+pub fn routes() -> Router<AppState> {
     Router::new().route("/api/health", get(health))
 }
 
