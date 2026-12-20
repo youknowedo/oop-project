@@ -8,6 +8,7 @@ The Java server in `server/` is being replaced by a Rust server. See `ARCHITECTU
 
 - The Java server only gets fixes: no new features and no schema changes.
 - The Rust server keeps the API the web app uses: the same routes, JSON, status codes and cookies.
+- When a part of the Rust server is written, move the matching section of `ARCHITECTURE.md` into the doc comments of that code and remove it from the file.
 - Never edit a merged migration. A schema change comes with a new migration in the same PR, named `yyyyMMddHHmmss__description.sql` (UTC).
 
 ## Comments

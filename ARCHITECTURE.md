@@ -2,6 +2,8 @@
 
 The decisions behind the project, the reasons for them, and the outside systems and rules the code has to follow. How something is built is in the code. How to run and deploy it is in `README.md`.
 
+This file is the description of what the Rust server must do while it is written. Each section moves into the doc comments of the Rust code that implements it, and the file is deleted with the Java server.
+
 ## Apps and routing
 
 There are two apps: `server/`, a JSON API that owns all rules and data, and `web/`, a SvelteKit app that is its only client.
@@ -16,7 +18,7 @@ Both are served on one domain, and the reverse proxy routes by path: `/api` goes
 
 ## The server's language
 
-The project started as a course project (TDA367), which required Java and a model-heavy MVC. The course is over, and the server is being rewritten in Rust. The tag `java-final` marks the version that was handed in.
+The project started as a course project (TDA367), which required Java and a model-heavy MVC. The course is over, and the server is being rewritten in Rust. The tag `java-final` marks the version that was handed in. The steps are tracked in issue #193.
 
 - **Only the server changes.** The web app stays as it is, so the new server keeps the API: routes, JSON, status codes, error bodies and cookies (see [What the web app relies on](#what-the-web-app-relies-on)).
 - **The database is kept.** The new server reads the existing migration files unchanged, and a database that is already migrated is adopted without running them again. Sessions keep the same cookie and token hash, so nobody is logged out.
