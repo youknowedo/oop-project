@@ -20,8 +20,8 @@ Both are served on one domain, and the reverse proxy routes by path: `/api` goes
 
 The project started as a course project (TDA367), which required Java and a model-heavy MVC. The course is over, and the server is being rewritten in Rust. The tag `java-final` marks the version that was handed in. The steps are tracked in issue #193.
 
-- **Only the server changes.** The web app stays as it is, so the new server keeps the API: routes, JSON, status codes, error bodies and cookies (see [What the web app relies on](#what-the-web-app-relies-on)).
-- **The database is kept.** The new server reads the existing migration files unchanged, and a database that is already migrated is adopted without running them again. Sessions keep the same cookie and token hash, so nobody is logged out.
+- **A Rust server, not a translation.** It follows Rust's and its libraries' conventions instead of copying how the Java server did things. Where that changes the API, the web app is changed to match before the switch (see [What the web app relies on](#what-the-web-app-relies-on)).
+- **The data is kept.** The new server starts from copies of the existing migrations, with the same versions and contents, and a database that is already migrated is adopted without running them again. Sessions keep the same cookie and token hash, so nobody is logged out.
 - **The Java server is frozen** until the switch. It only gets fixes and the schema does not change, so either server can run against the same database and switching back is only a redeploy.
 - **axum and sqlx.** The hardest queries are already hand-written PostgreSQL (text search, row locks, `on conflict`), so plain SQL checked at compile time fits better than an ORM.
 - **The rules have no I/O.** They live apart from HTTP and the database and get the current time passed in, so they can be tested without either and with any time.
@@ -147,7 +147,7 @@ Organizers let guests in by scanning the personal QR code in the Chalmers Studen
 
 ## What the web app relies on
 
-Things in the API the web app depends on that are easy to break when changing the server:
+Things in today's API that the web app depends on. Changing one means changing the web app too:
 
 - Errors are `{"error": "message"}`: 400 for invalid input, 409 for a change the current state does not allow, 404 for an unknown path and 405 for a wrong method.
 - The web app checks for the dev login by a `GET` to its route answering 405, and for Gamma login by its route answering exactly 302 (404 when off).
