@@ -29,6 +29,40 @@ jobs:
       # Compiles, runs the tests (including the architecture rules) and checks formatting.
       - run: ./mvnw --batch-mode verify
 
+  server-rs:
+    name: Rust server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server-rs
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: oop
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/oop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server-rs
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      # Applies every migration to an empty PostgreSQL, as a new deployment would.
+      - run: cargo run --locked -- migrate
+
   web:
     name: Web
     runs-on: ubuntu-latest

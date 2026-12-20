@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Pre-commit formatting. Formats staged files with the same tools CI checks with
-# (Spotless for server, Prettier for web) and re-stages them. If a file is only
-# partly staged, it is checked but not rewritten, so unstaged edits never slip
-# into the commit. Enable with scripts/install-hooks.sh.
+# (Spotless for server, rustfmt for server-rs, Prettier for web) and re-stages
+# them. If a file is only partly staged, it is checked but not rewritten, so
+# unstaged edits never slip into the commit. Enable with scripts/install-hooks.sh.
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -30,6 +30,24 @@ if [ -n "$server_files" ]; then
 		regex=$(printf '%s\n' "$server_files" | sed -e 's|/|[/\\\\]|g' -e 's|^|.*|' | paste -sd'|' -)
 		(cd server && ./mvnw --batch-mode --quiet spotless:apply "-DspotlessFiles=$regex") || failed=1
 		printf '%s\n' "$server_files" | xargs git add --
+	fi
+fi
+
+# Rust server: rustfmt.
+rust_files=$(staged 'server-rs/*.rs')
+if [ -n "$rust_files" ]; then
+	if ! command -v rustfmt >/dev/null; then
+		echo "pre-commit: skipping Rust formatting, install Rust first" >&2
+	elif [ -n "$(printf '%s\n' "$rust_files" | partial)" ]; then
+		echo "pre-commit: some Rust files are partly staged, checking instead of formatting"
+		(cd server-rs && cargo fmt --check) || {
+			echo "  fix with: (cd server-rs && cargo fmt), then re-stage" >&2
+			failed=1
+		}
+	else
+		echo "pre-commit: formatting Rust files (rustfmt)"
+		printf '%s\n' "$rust_files" | xargs rustfmt --edition 2024 || failed=1
+		printf '%s\n' "$rust_files" | xargs git add --
 	fi
 fi
 
