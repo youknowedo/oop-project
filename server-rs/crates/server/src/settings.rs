@@ -1,44 +1,27 @@
-//! Settings from environment variables.
+//! Settings, from command-line flags or environment variables.
 
-use anyhow::Context;
-
-/// The server's settings. Each field documents its environment variable and default.
+/// The server's settings.
+#[derive(clap::Args)]
 pub struct Settings {
-    /// `PORT`, default 8080.
+    /// The port to serve the API on.
+    #[arg(long, env = "PORT", default_value_t = 8080, global = true)]
     pub port: u16,
-    /// `DATABASE_URL`, default a local database `oop` with user and password `postgres`.
+
+    /// The PostgreSQL database, as a `postgres://` URL.
+    #[arg(
+        long,
+        env = "DATABASE_URL",
+        default_value = "postgres://postgres:postgres@localhost:5432/oop",
+        global = true
+    )]
     pub database_url: String,
-    /// `DATABASE_MAX_CONNECTIONS`, default 10. Requests wait for a free connection beyond that.
+
+    /// How many database connections to keep at most. Requests wait for a free one beyond that.
+    #[arg(
+        long,
+        env = "DATABASE_MAX_CONNECTIONS",
+        default_value_t = 10,
+        global = true
+    )]
     pub database_max_connections: u32,
-}
-
-impl Settings {
-    /// Reads the settings, and fails with the variable's name when one cannot be parsed.
-    pub fn from_env() -> anyhow::Result<Self> {
-        Ok(Self {
-            port: parsed("PORT", 8080)?,
-            database_url: var("DATABASE_URL")
-                .unwrap_or_else(|| "postgres://postgres:postgres@localhost:5432/oop".into()),
-            database_max_connections: parsed("DATABASE_MAX_CONNECTIONS", 10)?,
-        })
-    }
-}
-
-/// The variable's value, treating an empty one as unset.
-fn var(name: &str) -> Option<String> {
-    std::env::var(name)
-        .ok()
-        .filter(|value| !value.trim().is_empty())
-}
-
-fn parsed<T: std::str::FromStr>(name: &str, default: T) -> anyhow::Result<T>
-where
-    T::Err: std::error::Error + Send + Sync + 'static,
-{
-    var(name).map_or(Ok(default), |value| {
-        value
-            .trim()
-            .parse()
-            .with_context(|| format!("{name} is not valid: {value:?}"))
-    })
 }

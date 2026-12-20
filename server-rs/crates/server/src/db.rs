@@ -1,8 +1,9 @@
 //! The connection pool and the migrations.
 //!
-//! The migrations are the SQL files the Java server's Flyway runs, read from where they are and
-//! embedded in the binary. sqlx keeps track of them in `_sqlx_migrations`, where Flyway uses
-//! `flyway_schema_history`.
+//! The migrations in `server-rs/migrations` are embedded in the binary. Add one with
+//! `sqlx migrate add <description>` from `server-rs`. The first 31 are copies of the Java
+//! server's Flyway migrations, with the same versions and contents, so a database Flyway has
+//! migrated can be adopted.
 
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -14,9 +15,7 @@ use sqlx::postgres::PgPoolOptions;
 
 use crate::settings::Settings;
 
-/// Every migration, in version order. A version is the file name's number, so `001` to `019`
-/// sort before the timestamped ones.
-static MIGRATOR: Migrator = sqlx::migrate!("../../../server/src/main/resources/db/migration");
+static MIGRATOR: Migrator = sqlx::migrate!("../../migrations");
 
 /// Opens the pool and checks that the database answers.
 pub async fn connect(settings: &Settings) -> anyhow::Result<PgPool> {

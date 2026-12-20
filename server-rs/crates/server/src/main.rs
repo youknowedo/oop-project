@@ -1,20 +1,36 @@
 //! The commit API server.
-//!
-//! Run without arguments to apply any new migrations and serve the API. The other commands are
-//! for deployment:
-//!
-//! - `migrate` applies new migrations and exits.
-//! - `adopt` takes over a database that the Java server's Flyway has migrated, once, before the
-//!   first start. See [`db::adopt`].
 
 mod api;
 mod db;
 mod settings;
 
-use anyhow::{Context, bail};
+use anyhow::Context;
+use clap::{Parser, Subcommand};
 use settings::Settings;
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
+
+/// The commit API server. Every option can also be set with the environment variable in its help.
+#[derive(Parser)]
+#[command(version)]
+struct Cli {
+    #[command(subcommand)]
+    command: Option<Command>,
+
+    #[command(flatten)]
+    settings: Settings,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Apply new migrations, then serve the API. The default.
+    Serve,
+    /// Apply new migrations and exit.
+    Migrate,
+    /// Take over a database the Java server's Flyway has migrated. Run once, before the first
+    /// start.
+    Adopt,
+}
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -25,18 +41,16 @@ async fn main() -> anyhow::Result<()> {
         )
         .init();
 
-    let settings = Settings::from_env()?;
-    let command = std::env::args().nth(1);
+    let Cli { command, settings } = Cli::parse();
     let pool = db::connect(&settings).await?;
 
-    match command.as_deref() {
-        None | Some("serve") => {
+    match command.unwrap_or(Command::Serve) {
+        Command::Serve => {
             db::migrate(&pool).await?;
             serve(&settings, pool).await
         }
-        Some("migrate") => db::migrate(&pool).await,
-        Some("adopt") => db::adopt(&pool).await,
-        Some(other) => bail!("Unknown command {other:?}. Use serve, migrate or adopt"),
+        Command::Migrate => db::migrate(&pool).await,
+        Command::Adopt => db::adopt(&pool).await,
     }
 }
 
