@@ -7,12 +7,15 @@
 
 use std::collections::HashMap;
 
+use chrono::NaiveTime;
 use domain::{
     Allocation, Answers, Category, DateTime, Event, EventId, EventInfo, EventRecord, PastOutcome,
     Question, QuestionId, QuestionKind, Registration, RegistrationId, RegistrationStatus,
-    StoredStatus, TicketOption, TicketOptionId, UserId,
+    StoredStatus, TicketOption, TicketOptionId, User, UserId,
 };
-use sqlx::PgConnection;
+use sqlx::{PgConnection, Postgres, QueryBuilder};
+
+use super::banners;
 
 #[derive(sqlx::FromRow)]
 struct EventRow {
@@ -70,11 +73,37 @@ pub async fn lock(
     id: &EventId,
     now: DateTime,
 ) -> sqlx::Result<Option<Event>> {
-    let Some(row): Option<EventRow> =
-        sqlx::query_as("select * from events where id = $1 for update")
-            .bind(&id.0)
-            .fetch_optional(&mut *conn)
-            .await?
+    load(conn, id, now, true).await
+}
+
+/// Loads the event without locking it, for reading. Use [`lock`] to change an event.
+pub async fn find(
+    conn: &mut PgConnection,
+    id: &EventId,
+    now: DateTime,
+) -> sqlx::Result<Option<Event>> {
+    load(conn, id, now, false).await
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one query per part of the event, then putting them together"
+)]
+async fn load(
+    conn: &mut PgConnection,
+    id: &EventId,
+    now: DateTime,
+    for_update: bool,
+) -> sqlx::Result<Option<Event>> {
+    let query = if for_update {
+        "select * from events where id = $1 for update"
+    } else {
+        "select * from events where id = $1"
+    };
+    let Some(row): Option<EventRow> = sqlx::query_as(query)
+        .bind(&id.0)
+        .fetch_optional(&mut *conn)
+        .await?
     else {
         return Ok(None);
     };
@@ -653,4 +682,168 @@ fn unsigned(value: i32) -> sqlx::Result<u32> {
 
 fn signed(value: u32) -> sqlx::Result<i32> {
     i32::try_from(value).map_err(|error| sqlx::Error::Encode(error.into()))
+}
+
+/// Which events a list holds and in what order, as the query parameters of `GET /api/events` and
+/// `GET /api/me/events` give them.
+#[derive(Debug, Default)]
+pub struct Listing {
+    /// Every word must appear in the name, description, summary, location or category label.
+    pub words: Vec<String>,
+    pub category: Option<Category>,
+    /// Events that start on or after this day.
+    pub from: Option<chrono::NaiveDate>,
+    /// Events that start on or before this day.
+    pub to: Option<chrono::NaiveDate>,
+    pub sort: Sort,
+    pub offset: i64,
+    pub limit: Option<i64>,
+    /// Leave out drafts, cancelled and finished events.
+    pub listed_only: bool,
+    /// Leave out finished events only.
+    pub hide_finished: bool,
+}
+
+/// The orders a list can have. Events that are equal in one of them come soonest first.
+#[derive(Debug, Default, Clone, Copy)]
+pub enum Sort {
+    #[default]
+    StartAsc,
+    StartDesc,
+    NameAsc,
+    NameDesc,
+    PriceAsc,
+    PriceDesc,
+}
+
+impl Sort {
+    /// The `order by` columns. Names are compared in Swedish alphabetical order, ignoring case,
+    /// and events without a price come last.
+    fn order(self) -> &'static str {
+        match self {
+            Self::StartAsc => "e.start_date asc",
+            Self::StartDesc => "e.start_date desc",
+            Self::NameAsc => "lower(e.name) collate \"sv-SE-x-icu\" asc",
+            Self::NameDesc => "lower(e.name) collate \"sv-SE-x-icu\" desc",
+            Self::PriceAsc => "e.price asc nulls last",
+            Self::PriceDesc => "e.price desc nulls last",
+        }
+    }
+}
+
+/// Whose drafts a list includes.
+#[derive(Debug, Clone, Copy)]
+pub enum Audience<'a> {
+    /// The events the viewer may see: every one that has been published, and the drafts the
+    /// viewer organizes. An admin sees every draft.
+    Viewer(Option<&'a User>),
+    /// Only the events the user organizes, drafts included.
+    Organized(&'a User),
+}
+
+/// The IDs of the events in the list, in order.
+pub async fn list(
+    conn: &mut PgConnection,
+    audience: Audience<'_>,
+    listing: &Listing,
+    now: DateTime,
+) -> sqlx::Result<Vec<EventId>> {
+    let mut query = QueryBuilder::<Postgres>::new("select e.id from events e where ");
+    match audience {
+        Audience::Viewer(None) => {
+            query.push("e.status <> 'DRAFT'");
+        }
+        Audience::Viewer(Some(user)) if user.is_admin() => {
+            query.push("true");
+        }
+        Audience::Viewer(Some(user)) => {
+            query.push("(e.status <> 'DRAFT' or ");
+            push_organized_by(&mut query, user);
+            query.push(")");
+        }
+        Audience::Organized(user) => push_organized_by(&mut query, user),
+    }
+    if let Some(category) = listing.category {
+        query
+            .push(" and e.category = ")
+            .push_bind(category_name(category));
+    }
+    if let Some(from) = listing.from {
+        query
+            .push(" and e.start_date >= ")
+            .push_bind(from.and_time(NaiveTime::MIN));
+    }
+    if let Some(to) = listing.to {
+        let end = to.succ_opt().unwrap_or(to).and_time(NaiveTime::MIN);
+        query.push(" and e.start_date < ").push_bind(end);
+    }
+    for word in &listing.words {
+        query
+            .push(
+                " and strpos(lower(concat(e.name, ' ', e.description, ' ', e.summary, ' ', \
+                 e.location, ' ', case e.category when 'SITTNING' then 'Sittning' \
+                 when 'PUB' then 'Pub & häng' when 'STUDY_LIFE' then 'Studieliv' end)), lower(",
+            )
+            .push_bind(word.as_str())
+            .push(")) > 0");
+    }
+    if listing.listed_only {
+        query
+            .push(" and e.status = 'PUBLISHED' and e.end_date > ")
+            .push_bind(now);
+    } else if listing.hide_finished {
+        query
+            .push(" and not (e.status = 'PUBLISHED' and e.end_date <= ")
+            .push_bind(now)
+            .push(")");
+    }
+    query
+        .push(" order by ")
+        .push(listing.sort.order())
+        .push(", e.start_date, e.id offset ")
+        .push_bind(listing.offset);
+    if let Some(limit) = listing.limit {
+        query.push(" limit ").push_bind(limit);
+    }
+    let ids: Vec<String> = query.build_query_scalar().fetch_all(conn).await?;
+    Ok(ids.into_iter().map(EventId).collect())
+}
+
+/// Adds the condition that the user is one of the event's organizers, by name or through the
+/// group named as its organizer.
+fn push_organized_by(query: &mut QueryBuilder<Postgres>, user: &User) {
+    query
+        .push("(exists (select 1 from event_organizers o where o.event_id = e.id and o.user_id = ")
+        .push_bind(user.id.0.clone())
+        .push(") or e.organizer = any(")
+        .push_bind(user.groups.iter().cloned().collect::<Vec<String>>())
+        .push("))");
+}
+
+/// Deletes the event and everything that belongs to it, including its banner.
+pub async fn delete(conn: &mut PgConnection, id: &EventId) -> sqlx::Result<()> {
+    let banner: Option<String> = sqlx::query_scalar("select banner_id from events where id = $1")
+        .bind(&id.0)
+        .fetch_one(&mut *conn)
+        .await?;
+    for statement in [
+        "delete from signup_answers where registration_id in \
+         (select id from registrations where event_id = $1)",
+        "delete from registrations where event_id = $1",
+        "delete from signup_question_options where question_id in \
+         (select id from signup_questions where event_id = $1)",
+        "delete from signup_questions where event_id = $1",
+        "delete from ticket_options where event_id = $1",
+        "delete from event_organizers where event_id = $1",
+        "delete from events where id = $1",
+    ] {
+        sqlx::query(statement)
+            .bind(&id.0)
+            .execute(&mut *conn)
+            .await?;
+    }
+    if let Some(banner) = banner {
+        banners::delete(conn, &banner).await?;
+    }
+    Ok(())
 }

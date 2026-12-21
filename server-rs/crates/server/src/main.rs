@@ -4,6 +4,7 @@ mod api;
 mod clock;
 mod db;
 mod gamma;
+mod notify;
 
 use anyhow::Context;
 use api::AppState;
