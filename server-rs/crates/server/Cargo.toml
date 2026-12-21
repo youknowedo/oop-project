@@ -15,6 +15,7 @@ chrono-tz = "0.10"
 cookie = "0.18"
 domain = { path = "../domain" }
 form_urlencoded = "1"
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls-tls", "hostname"] }
 rand = "0.10"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "form"] }
 serde.workspace = true
@@ -22,7 +23,7 @@ serde_json.workspace = true
 sha2 = "0.11"
 sqlx.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["sync", "time"] }
 tower-http.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

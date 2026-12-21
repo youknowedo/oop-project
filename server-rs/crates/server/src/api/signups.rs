@@ -26,12 +26,15 @@ use domain::{
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
-use super::events::{EventView, QuestionView, TicketOptionView, change, lock_visible};
+use super::events::{
+    EventView, QuestionView, TicketOptionView, change, change_and_tell, lock_visible,
+};
 use super::session::CurrentUser;
 use super::{ApiError, AppState, wall_time};
+use crate::clock;
 use crate::db::events;
 use crate::db::registrants::{self, Registrant};
-use crate::{clock, notify};
+use crate::notify::{self, Notice};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -162,29 +165,38 @@ async fn sign_up(
         now,
     )?;
     events::save(&mut tx, event.record()).await?;
+    if status == RegistrationStatus::Attending {
+        let notice = Notice::admitted(&event.record().name, std::slice::from_ref(&user.id));
+        notify::enqueue(&mut tx, &[notice]).await?;
+    }
     tx.commit().await?;
 
-    if status == RegistrationStatus::Attending {
-        notify::admitted(&event.record().name, std::slice::from_ref(&user.id));
-    }
     let view = MyRegistrationView::of(&event, &user.id, now).ok_or(ApiError::NotFound)?;
     Ok((StatusCode::CREATED, Json(view)))
 }
 
 /// Cancels the current user's sign-up. A freed spot goes to the next in the queue, who is told,
-/// see [`notify::admitted`]. The user is told too, see [`notify::signup_cancelled`].
+/// see [`Notice::admitted`]. The user is told too, see [`Notice::signup_cancelled`].
 async fn cancel(
     State(pool): State<PgPool>,
     CurrentUser(account): CurrentUser,
     Path(id): Path<String>,
 ) -> Result<Json<EventView>, ApiError> {
     let user = &account.user;
-    let (event, admitted) = change(&pool, id, user, |event, now| {
-        event.cancel_signup(&user.id, now)
-    })
+    let (event, _) = change_and_tell(
+        &pool,
+        id,
+        user,
+        |event, now| event.cancel_signup(&user.id, now),
+        |event, admitted| {
+            let name = &event.record().name;
+            vec![
+                Notice::signup_cancelled(name, &user.id),
+                Notice::admitted(name, admitted),
+            ]
+        },
+    )
     .await?;
-    notify::signup_cancelled(&event.record().name, &user.id);
-    notify::admitted(&event.record().name, &admitted);
     Ok(Json(EventView::of(&event, clock::now())))
 }
 

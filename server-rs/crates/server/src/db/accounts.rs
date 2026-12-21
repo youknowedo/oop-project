@@ -358,6 +358,7 @@ pub async fn delete(
         "user_groups",
         "user_food_preferences",
         "notification_subscriptions",
+        "notification_outbox",
     ] {
         sqlx::query(AssertSqlSafe(format!(
             "delete from {table} where user_id = $1"

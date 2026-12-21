@@ -6,6 +6,7 @@ mod health;
 mod login;
 mod me;
 mod organizers;
+mod reminders;
 mod session;
 mod signups;
 mod wall_time;
@@ -43,7 +44,8 @@ pub fn router(state: AppState, dev_login: bool) -> Router {
         .merge(me::routes())
         .merge(events::routes())
         .merge(organizers::routes())
-        .merge(signups::routes());
+        .merge(signups::routes())
+        .merge(reminders::routes());
     if dev_login {
         router = router.merge(login::dev_routes());
     }
