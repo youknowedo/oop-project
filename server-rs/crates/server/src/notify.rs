@@ -26,3 +26,12 @@ pub fn event_cancelled(event_name: &str, users: &[UserId]) {
         );
     }
 }
+
+/// A user whose own sign-up was cancelled, by themselves.
+pub fn signup_cancelled(event_name: &str, user: &UserId) {
+    tracing::debug!(
+        event = event_name,
+        user = user.0,
+        "sign-up cancelled: not sent yet"
+    );
+}

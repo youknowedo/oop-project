@@ -218,14 +218,45 @@ async fn set_weights(
     if queued.is_empty() {
         return Ok(());
     }
+    let mut history = past_outcomes(conn, id, &queued).await?;
+    for registration in registrations
+        .iter_mut()
+        .filter(|registration| registration.status == RegistrationStatus::Queued)
+    {
+        let outcomes = history.remove(&registration.user.0).unwrap_or_default();
+        registration.weight = domain::weight(outcomes, now);
+    }
+    Ok(())
+}
+
+/// The weight of a user who is about to sign up for the event, see [`domain::weight`].
+pub async fn weight_of(
+    conn: &mut PgConnection,
+    id: &EventId,
+    user: &UserId,
+    now: DateTime,
+) -> sqlx::Result<u32> {
+    let mut history = past_outcomes(conn, id, &[user.0.as_str()]).await?;
+    Ok(domain::weight(
+        history.remove(&user.0).unwrap_or_default(),
+        now,
+    ))
+}
+
+/// How the users' registrations for other events ended, by user, in one query. Events that have
+/// not started are left to [`domain::weight`], which ignores them.
+async fn past_outcomes(
+    conn: &mut PgConnection,
+    id: &EventId,
+    users: &[&str],
+) -> sqlx::Result<HashMap<String, Vec<PastOutcome>>> {
     let rows: Vec<(String, String, DateTime)> = sqlx::query_as(
         "select r.user_id, r.status, e.start_date from registrations r \
          join events e on e.id = r.event_id \
-         where r.user_id = any($1) and r.event_id <> $2 and e.start_date <= $3",
+         where r.user_id = any($1) and r.event_id <> $2",
     )
-    .bind(&queued)
+    .bind(users)
     .bind(&id.0)
-    .bind(now)
     .fetch_all(&mut *conn)
     .await?;
     let mut history: HashMap<String, Vec<PastOutcome>> = HashMap::new();
@@ -235,14 +266,7 @@ async fn set_weights(
             event_start,
         });
     }
-    for registration in registrations
-        .iter_mut()
-        .filter(|registration| registration.status == RegistrationStatus::Queued)
-    {
-        let outcomes = history.remove(&registration.user.0).unwrap_or_default();
-        registration.weight = domain::weight(outcomes, now);
-    }
-    Ok(())
+    Ok(history)
 }
 
 /// Saves the event as the record holds it, adding it if it is new. Ticket options, questions and

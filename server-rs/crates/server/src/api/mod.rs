@@ -7,6 +7,7 @@ mod login;
 mod me;
 mod organizers;
 mod session;
+mod signups;
 mod wall_time;
 
 use axum::Router;
@@ -41,7 +42,8 @@ pub fn router(state: AppState, dev_login: bool) -> Router {
         .merge(login::routes(state.gamma.is_some()))
         .merge(me::routes())
         .merge(events::routes())
-        .merge(organizers::routes());
+        .merge(organizers::routes())
+        .merge(signups::routes());
     if dev_login {
         router = router.merge(login::dev_routes());
     }
