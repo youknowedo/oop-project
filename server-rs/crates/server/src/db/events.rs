@@ -261,10 +261,10 @@ pub async fn save(conn: &mut PgConnection, record: &EventRecord) -> sqlx::Result
     .await?;
 
     save_organizers(conn, record).await?;
-    save_ticket_options(conn, record).await?;
-    save_questions(conn, record).await?;
+    let ticket_options = save_ticket_options(conn, record).await?;
+    let questions = save_questions(conn, record).await?;
     save_registrations(conn, record).await?;
-    remove_unused(conn, record).await
+    remove_unused(conn, record, &ticket_options, &questions).await
 }
 
 async fn save_organizers(conn: &mut PgConnection, record: &EventRecord) -> sqlx::Result<()> {
@@ -289,9 +289,13 @@ async fn save_organizers(conn: &mut PgConnection, record: &EventRecord) -> sqlx:
     Ok(())
 }
 
-/// Updates and adds the ticket options. Removed ones go in [`remove_unused`], once no registration
-/// refers to them.
-async fn save_ticket_options(conn: &mut PgConnection, record: &EventRecord) -> sqlx::Result<()> {
+/// Updates and adds the ticket options, and returns the IDs of all of them. Removed ones go in
+/// [`remove_unused`], once no registration refers to them.
+async fn save_ticket_options(
+    conn: &mut PgConnection,
+    record: &EventRecord,
+) -> sqlx::Result<Vec<i64>> {
+    let mut ids = Vec::new();
     for option in &record.ticket_options {
         let price = signed(option.price)?;
         if let Some(TicketOptionId(option_id)) = option.id {
@@ -304,21 +308,27 @@ async fn save_ticket_options(conn: &mut PgConnection, record: &EventRecord) -> s
             .bind(price)
             .execute(&mut *conn)
             .await?;
+            ids.push(option_id);
         } else {
-            sqlx::query("insert into ticket_options (event_id, name, price) values ($1, $2, $3)")
-                .bind(&record.id.0)
-                .bind(&option.name)
-                .bind(price)
-                .execute(&mut *conn)
-                .await?;
+            let option_id = sqlx::query_scalar(
+                "insert into ticket_options (event_id, name, price) values ($1, $2, $3) \
+                 returning id",
+            )
+            .bind(&record.id.0)
+            .bind(&option.name)
+            .bind(price)
+            .fetch_one(&mut *conn)
+            .await?;
+            ids.push(option_id);
         }
     }
-    Ok(())
+    Ok(ids)
 }
 
-/// Updates and adds the questions, at their place in the record. Removed ones go in
-/// [`remove_unused`].
-async fn save_questions(conn: &mut PgConnection, record: &EventRecord) -> sqlx::Result<()> {
+/// Updates and adds the questions, at their place in the record, and returns the IDs of all of
+/// them. Removed ones go in [`remove_unused`].
+async fn save_questions(conn: &mut PgConnection, record: &EventRecord) -> sqlx::Result<Vec<i64>> {
+    let mut ids = Vec::new();
     for (position, question) in record.questions.iter().enumerate() {
         let position =
             i32::try_from(position).map_err(|error| sqlx::Error::Encode(error.into()))?;
@@ -362,8 +372,9 @@ async fn save_questions(conn: &mut PgConnection, record: &EventRecord) -> sqlx::
         .bind(question.kind.options())
         .execute(&mut *conn)
         .await?;
+        ids.push(question_id);
     }
-    Ok(())
+    Ok(ids)
 }
 
 /// Removes the stored registrations the record no longer has, updates and adds the rest, and
@@ -458,29 +469,24 @@ async fn save_registrations(conn: &mut PgConnection, record: &EventRecord) -> sq
     Ok(())
 }
 
-/// Removes the ticket options and questions the record no longer has. Registrations that referred
-/// to them have been saved by now.
-async fn remove_unused(conn: &mut PgConnection, record: &EventRecord) -> sqlx::Result<()> {
-    let ticket_options: Vec<i64> = record
-        .ticket_options
-        .iter()
-        .filter_map(|option| option.id.map(|TicketOptionId(id)| id))
-        .collect();
+/// Removes the ticket options and questions the record no longer has, which is every stored one
+/// not among the IDs just saved. Registrations that referred to them have been saved by now.
+async fn remove_unused(
+    conn: &mut PgConnection,
+    record: &EventRecord,
+    ticket_options: &[i64],
+    questions: &[i64],
+) -> sqlx::Result<()> {
     sqlx::query("delete from ticket_options where event_id = $1 and id <> all($2)")
         .bind(&record.id.0)
-        .bind(&ticket_options)
+        .bind(ticket_options)
         .execute(&mut *conn)
         .await?;
 
-    let questions: Vec<i64> = record
-        .questions
-        .iter()
-        .filter_map(|question| question.id.map(|QuestionId(id)| id))
-        .collect();
     let removed: Vec<i64> =
         sqlx::query_scalar("select id from signup_questions where event_id = $1 and id <> all($2)")
             .bind(&record.id.0)
-            .bind(&questions)
+            .bind(questions)
             .fetch_all(&mut *conn)
             .await?;
     sqlx::query("delete from signup_question_options where question_id = any($1)")
