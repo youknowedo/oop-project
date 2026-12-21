@@ -25,9 +25,10 @@ use sqlx::{PgConnection, PgPool};
 
 use super::session::{CurrentUser, MaybeUser};
 use super::{ApiError, AppState, wall_time};
+use crate::clock;
 use crate::db::banners::{self, Banner};
 use crate::db::events::{self, Audience, Listing, Sort};
-use crate::{clock, notify};
+use crate::notify::{self, Notice};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -518,29 +519,47 @@ pub(super) async fn change<T>(
     user: &User,
     change: impl FnOnce(&mut Event, DateTime) -> domain::Result<T>,
 ) -> Result<(Event, T), ApiError> {
+    change_and_tell(pool, id, user, change, |_, _| Vec::new()).await
+}
+
+/// Like [`change`], and `tell` says from the changed event and what the change returned who is to
+/// be notified. The notices are queued in the same transaction as the change, see [`notify`].
+pub(super) async fn change_and_tell<T>(
+    pool: &PgPool,
+    id: String,
+    user: &User,
+    change: impl FnOnce(&mut Event, DateTime) -> domain::Result<T>,
+    tell: impl FnOnce(&Event, &T) -> Vec<Notice>,
+) -> Result<(Event, T), ApiError> {
     let now = clock::now();
     let mut tx = pool.begin().await?;
     let mut event = lock_visible(&mut tx, id, user, now).await?;
     let result = change(&mut event, now)?;
     events::save(&mut tx, event.record()).await?;
+    notify::enqueue(&mut tx, &tell(&event, &result)).await?;
     tx.commit().await?;
     Ok((event, result))
 }
 
 /// Edits the event. A raised capacity admits users from the queue, and they are told, see
-/// [`notify::admitted`].
+/// [`Notice::admitted`].
 async fn update(
     State(pool): State<PgPool>,
     CurrentUser(account): CurrentUser,
     Path(id): Path<String>,
     WithRejection(Json(body), _): WithRejection<Json<EventBody>, ApiError>,
 ) -> Result<Json<EventView>, ApiError> {
-    let (event, admitted) = change(&pool, id, &account.user, |event, now| {
-        let details = body.details(Some(event.record().allocation));
-        event.update(&account.user, details, now)
-    })
+    let (event, _) = change_and_tell(
+        &pool,
+        id,
+        &account.user,
+        |event, now| {
+            let details = body.details(Some(event.record().allocation));
+            event.update(&account.user, details, now)
+        },
+        |event, admitted| vec![Notice::admitted(&event.record().name, admitted)],
+    )
     .await?;
-    notify::admitted(&event.record().name, &admitted);
     Ok(Json(EventView::of(&event, clock::now())))
 }
 
@@ -581,7 +600,7 @@ enum Removed {
 
 /// Deletes a draft, and cancels a published event that has not started, keeping its
 /// registrations. The people who had a spot or a place in the queue are told, see
-/// [`notify::event_cancelled`].
+/// [`Notice::event_cancelled`].
 async fn cancel_or_delete(
     State(pool): State<PgPool>,
     CurrentUser(account): CurrentUser,
@@ -609,8 +628,9 @@ async fn cancel_or_delete(
     };
     event.cancel(&account.user, now)?;
     events::save(&mut tx, event.record()).await?;
+    let notice = Notice::event_cancelled(&event.record().name, &recipients);
+    notify::enqueue(&mut tx, &[notice]).await?;
     tx.commit().await?;
-    notify::event_cancelled(&event.record().name, &recipients);
     Ok(Json(Removed::Cancelled(Box::new(EventView::of(
         &event,
         clock::now(),

@@ -13,7 +13,7 @@ use domain::{
     Question, QuestionId, QuestionKind, Registration, RegistrationId, RegistrationStatus,
     StoredStatus, TicketOption, TicketOptionId, User, UserId,
 };
-use sqlx::{PgConnection, Postgres, QueryBuilder};
+use sqlx::{PgConnection, PgExecutor, Postgres, QueryBuilder};
 
 use super::banners;
 
@@ -74,6 +74,24 @@ pub async fn lock(
     now: DateTime,
 ) -> sqlx::Result<Option<Event>> {
     load(conn, id, now, true).await
+}
+
+/// The events whose sign-up is open and has not been announced to the subscribers yet.
+///
+/// This only narrows down which events to lock and ask; [`Event::claim_new_tickets_announcement`]
+/// decides.
+pub async fn open_unannounced(
+    executor: impl PgExecutor<'_>,
+    now: DateTime,
+) -> sqlx::Result<Vec<EventId>> {
+    let ids: Vec<String> = sqlx::query_scalar(
+        "select id from events where not new_tickets_announced and status = 'PUBLISHED' \
+         and (signup_opens is null or signup_opens <= $1) and signup_deadline > $1",
+    )
+    .bind(now)
+    .fetch_all(executor)
+    .await?;
+    Ok(ids.into_iter().map(EventId).collect())
 }
 
 /// Loads the event without locking it, for reading. Use [`lock`] to change an event.

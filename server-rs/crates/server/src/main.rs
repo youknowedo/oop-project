@@ -4,14 +4,19 @@ mod api;
 mod clock;
 mod db;
 mod gamma;
+mod mail;
 mod notify;
+mod worker;
 
 use anyhow::Context;
 use api::AppState;
 use gamma::Gamma;
+use mail::Mailer;
 use sqlx::PgPool;
 use tokio::net::TcpListener;
+use tokio::sync::watch;
 use tracing_subscriber::EnvFilter;
+use worker::Worker;
 
 /// Brings the database up to date, then serves the API until the process gets Ctrl-C or SIGTERM,
 /// letting running requests finish.
@@ -29,6 +34,10 @@ use tracing_subscriber::EnvFilter;
 /// - `GAMMA_URL`, default `https://auth.chalmers.it`.
 /// - `GAMMA_API_KEY`, `<id>:<token>` for Gamma's client API, which tells users' groups and
 ///   authorities. Without it they are kept as they are stored.
+/// - `SMTP_HOST`, `SMTP_FROM`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` (or
+///   `SMTP_APP_PASSWORD`) and `SMTP_STARTTLS`, see [`mail::Config::from_env`]. Notifications are
+///   mailed only when `SMTP_HOST` is set, and dropped otherwise.
+/// - `DEV_STUDENT_EMAIL`, with dev login on, where mails to the dev user `student` go.
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt()
@@ -72,6 +81,23 @@ async fn main() -> anyhow::Result<()> {
         tracing::warn!("Dev login is on: anyone can log in as a dev user");
     }
 
+    let mailer = mail::Config::from_env(env)?
+        .map(Mailer::new)
+        .transpose()
+        .context("Could not set up the mail server connection")?;
+    if mailer.is_none() {
+        tracing::info!("Mail is off: set SMTP_HOST and SMTP_FROM");
+    }
+    let (stop_worker, shutdown) = watch::channel(false);
+    let worker = tokio::spawn(
+        Worker {
+            pool: pool.clone(),
+            mailer,
+            dev_student_email: env("DEV_STUDENT_EMAIL").filter(|_| dev_login),
+        }
+        .run(shutdown),
+    );
+
     let listener = TcpListener::bind(("0.0.0.0", port))
         .await
         .with_context(|| format!("Could not listen on port {port}"))?;
@@ -84,6 +110,8 @@ async fn main() -> anyhow::Result<()> {
     axum::serve(listener, api::router(state, dev_login))
         .with_graceful_shutdown(shutdown_signal())
         .await?;
+    stop_worker.send_replace(true);
+    worker.await.context("The notification worker panicked")?;
     Ok(())
 }
 
