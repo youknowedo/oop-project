@@ -1,10 +1,13 @@
 //! The HTTP API under `/api`.
 
 mod error;
+mod events;
 mod health;
 mod login;
 mod me;
+mod organizers;
 mod session;
+mod wall_time;
 
 use axum::Router;
 use axum::extract::FromRef;
@@ -36,7 +39,9 @@ pub fn router(state: AppState, dev_login: bool) -> Router {
     let mut router = Router::new()
         .merge(health::routes())
         .merge(login::routes(state.gamma.is_some()))
-        .merge(me::routes());
+        .merge(me::routes())
+        .merge(events::routes())
+        .merge(organizers::routes());
     if dev_login {
         router = router.merge(login::dev_routes());
     }

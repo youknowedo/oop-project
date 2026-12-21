@@ -33,10 +33,6 @@ pub struct UserBeforeConsent(pub Account);
 /// The user making the request, if they are logged in and have accepted the privacy notice. For
 /// the routes that work without login. A session that is unknown, ended or expired counts as not
 /// logged in.
-#[expect(
-    dead_code,
-    reason = "the event routes, which work without login, are not ported yet"
-)]
 pub struct MaybeUser(pub Option<Account>);
 
 impl<S> FromRequestParts<S> for MaybeUser

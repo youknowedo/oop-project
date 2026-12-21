@@ -425,3 +425,60 @@ pub async fn organized_events(
     .fetch_all(executor)
     .await
 }
+
+/// A user as the organizer pages show them, without anything private.
+#[derive(Debug, sqlx::FromRow)]
+pub struct Person {
+    pub id: String,
+    pub name: String,
+    pub nick: String,
+    /// Whether the user is in the group asked about, when the query was about one.
+    pub in_group: bool,
+}
+
+/// The users with the IDs, and everyone who was in the group the last time their groups were
+/// fetched from Gamma, by name.
+pub async fn people(
+    executor: impl PgExecutor<'_>,
+    ids: &[&str],
+    group: &str,
+) -> sqlx::Result<Vec<Person>> {
+    sqlx::query_as(
+        "select u.id, u.name, u.nick, \
+         exists (select 1 from user_groups g where g.user_id = u.id and g.group_name = $2) \
+             as in_group \
+         from users u where u.id = any($1) \
+         or exists (select 1 from user_groups g where g.user_id = u.id and g.group_name = $2) \
+         order by u.name, u.id",
+    )
+    .bind(ids)
+    .bind(group)
+    .fetch_all(executor)
+    .await
+}
+
+/// Up to `limit` users who can organize events and whose name or nick contains the text, ignoring
+/// case, by name. Percent, underscore and backslash in the text are matched as they are written.
+pub async fn search_organizers(
+    executor: impl PgExecutor<'_>,
+    text: &str,
+    limit: i64,
+) -> sqlx::Result<Vec<Person>> {
+    let escaped = text
+        .trim()
+        .to_lowercase()
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_");
+    sqlx::query_as(
+        "select u.id, u.name, u.nick, false as in_group from users u \
+         where (exists (select 1 from user_authorities a where a.user_id = u.id) \
+                or exists (select 1 from user_groups g where g.user_id = u.id)) \
+         and (lower(u.name) like $1 escape '\\' or lower(u.nick) like $1 escape '\\') \
+         order by u.name, u.id limit $2",
+    )
+    .bind(format!("%{escaped}%"))
+    .bind(limit)
+    .fetch_all(executor)
+    .await
+}
