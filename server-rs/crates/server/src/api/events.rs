@@ -17,8 +17,8 @@ use axum::{Json, Router};
 use axum_extra::extract::WithRejection;
 use chrono::NaiveDate;
 use domain::{
-    Allocation, Category, DateTime, Event, EventDetails, EventId, EventInfo, QuestionDraft,
-    QuestionKind, Status, TicketOptionChange, TicketOptionId, User,
+    Allocation, Category, DateTime, Event, EventDetails, EventId, EventInfo, Question,
+    QuestionDraft, QuestionKind, Status, TicketOption, TicketOptionChange, TicketOptionId, User,
 };
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, PgPool};
@@ -94,18 +94,28 @@ pub struct EventView {
 }
 
 #[derive(Serialize)]
-struct TicketOptionView {
+pub struct TicketOptionView {
     id: i64,
     name: String,
     price: u32,
+}
+
+impl TicketOptionView {
+    pub fn of(option: &TicketOption) -> Self {
+        Self {
+            id: option.id.map_or(0, |id| id.0),
+            name: option.name.clone(),
+            price: option.price,
+        }
+    }
 }
 
 /// A question people answer when they sign up, as the web app reads it. Only the choice types
 /// have options.
 #[derive(Serialize)]
 pub struct QuestionView {
-    id: i64,
-    prompt: String,
+    pub(super) id: i64,
+    pub(super) prompt: String,
     #[serde(rename = "type")]
     kind: QuestionType,
     required: bool,
@@ -130,14 +140,7 @@ impl EventView {
             includes_food: info.includes_food,
             payment_instructions: info.payment_instructions.clone(),
             swish_number: info.swish_number.clone(),
-            ticket_options: event
-                .ticket_options()
-                .map(|option| TicketOptionView {
-                    id: option.id.map_or(0, |id| id.0),
-                    name: option.name.clone(),
-                    price: option.price,
-                })
-                .collect(),
+            ticket_options: event.ticket_options().map(TicketOptionView::of).collect(),
             date: record.start,
             end_date: record.end,
             signup_opens: record.signup_opens,
@@ -160,17 +163,19 @@ impl EventView {
                 .map(|organizer| organizer.0.clone())
                 .collect(),
             banner_id: record.banner_id.clone(),
-            questions: record
-                .questions
-                .iter()
-                .map(|question| QuestionView {
-                    id: question.id.map_or(0, |id| id.0),
-                    prompt: question.prompt.clone(),
-                    kind: (&question.kind).into(),
-                    required: question.required,
-                    options: question.kind.options().to_vec(),
-                })
-                .collect(),
+            questions: record.questions.iter().map(QuestionView::of).collect(),
+        }
+    }
+}
+
+impl QuestionView {
+    pub fn of(question: &Question) -> Self {
+        Self {
+            id: question.id.map_or(0, |id| id.0),
+            prompt: question.prompt.clone(),
+            kind: (&question.kind).into(),
+            required: question.required,
+            options: question.kind.options().to_vec(),
         }
     }
 }

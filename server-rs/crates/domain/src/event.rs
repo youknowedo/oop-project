@@ -808,7 +808,10 @@ impl Event {
         }
     }
 
-    fn require_check_in_open(&self, now: DateTime) -> Result<()> {
+    /// Fails unless check-in is open: the event is published or finished, and starts within an
+    /// hour or has started. Public so a scanned code that leads to nobody is still refused when
+    /// check-in is closed.
+    pub fn require_check_in_open(&self, now: DateTime) -> Result<()> {
         let held = matches!(self.status_at(now), Status::Published | Status::Finished);
         if held && now >= self.record.start - TimeDelta::hours(1) {
             Ok(())
